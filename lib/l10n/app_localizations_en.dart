@@ -831,6 +831,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerControllerAny => 'Any keyboard';
 
   @override
+  String get mixerControllerAnyShort => 'ALL';
+
+  @override
+  String pedalInvert(String name) {
+    return 'Reverse the pedal of $name';
+  }
+
+  @override
+  String get pedalInvertHint =>
+      'Turn on if notes are held while the pedal is up.';
+
+  @override
   String get mixerRemovePart => 'Remove this part';
 
   @override

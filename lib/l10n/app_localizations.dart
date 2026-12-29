@@ -1540,6 +1540,24 @@ abstract class AppLocalizations {
   /// **'Any keyboard'**
   String get mixerControllerAny;
 
+  /// No description provided for @mixerControllerAnyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'ALL'**
+  String get mixerControllerAnyShort;
+
+  /// No description provided for @pedalInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse the pedal of {name}'**
+  String pedalInvert(String name);
+
+  /// No description provided for @pedalInvertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on if notes are held while the pedal is up.'**
+  String get pedalInvertHint;
+
   /// No description provided for @mixerRemovePart.
   ///
   /// In en, this message translates to:

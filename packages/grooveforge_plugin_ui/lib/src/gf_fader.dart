@@ -33,6 +33,7 @@ class GFFader extends StatefulWidget {
     this.labelFontSize = 12.0,
     this.valueFontSize = 11.0,
     this.enabled = true,
+    this.scale = 1.0,
   });
 
   /// Current value, in [min]..[max].
@@ -62,6 +63,10 @@ class GFFader extends StatefulWidget {
   /// False greys the fader and ignores drags: the value is set elsewhere.
   final bool enabled;
 
+  /// How much larger than usual the cap, the groove and the scale are drawn,
+  /// for a fader to be caught without looking.
+  final double scale;
+
   /// Width of the fader's drawing: the cap and the ticks either side.
   static const double trackWidth = 36.0;
 
@@ -88,7 +93,7 @@ class _GFFaderState extends State<GFFader> {
   /// Moves the value by the drag: the whole track covers the whole range,
   /// so the cap stays under the finger.
   void _onDragUpdate(DragUpdateDetails details) {
-    final travel = widget.height - _FaderPainter.capHeight;
+    final travel = widget.height - _FaderPainter.capHeight * widget.scale;
     if (travel <= 0) return;
     final change = -details.delta.dy / travel * _range;
     final next = ((_dragValue ?? widget.value) + change)
@@ -115,12 +120,13 @@ class _GFFaderState extends State<GFFader> {
       onEnd: widget.enabled ? _onDragEnd : null,
       onDoubleTap: widget.enabled ? _reset : null,
       child: SizedBox(
-        width: GFFader.trackWidth,
+        width: GFFader.trackWidth * widget.scale,
         height: widget.height,
         child: CustomPaint(
           painter: _FaderPainter(
             value: _fraction(value),
             origin: widget.origin.clamp(0.0, 1.0),
+            scale: widget.scale,
           ),
         ),
       ),
@@ -173,11 +179,18 @@ class _GFFaderState extends State<GFFader> {
 
 /// Paints the groove, its scale, the glowing strip and the cap.
 class _FaderPainter extends CustomPainter {
-  _FaderPainter({required this.value, required this.origin});
+  _FaderPainter({
+    required this.value,
+    required this.origin,
+    required this.scale,
+  });
 
   /// Position of the cap and of the origin, as fractions from the bottom.
   final double value;
   final double origin;
+
+  /// Enlargement of the whole drawing, see [GFFader.scale].
+  final double scale;
 
   /// The cap's size: wide enough to grab, short enough to show the strip.
   static const double capHeight = 18.0;
@@ -190,7 +203,10 @@ class _FaderPainter extends CustomPainter {
   static const int tickSteps = 8;
 
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size fullSize) {
+    // Everything below is drawn at the usual size, on an enlarged canvas.
+    canvas.scale(scale);
+    final size = fullSize / scale;
     final cx = size.width / 2;
     // The cap's centre travels from half a cap below the top to half a cap
     // above the bottom, so it never leaves the widget.
@@ -321,5 +337,5 @@ class _FaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FaderPainter old) =>
-      old.value != value || old.origin != origin;
+      old.value != value || old.origin != origin || old.scale != scale;
 }

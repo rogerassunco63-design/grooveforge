@@ -94,6 +94,13 @@ class MidiService {
   /// sound.
   final ValueNotifier<List<String>> controllers = ValueNotifier(const []);
 
+  /// Names of the controllers whose sustain pedal works the wrong way round:
+  /// held when released. Makers wire pedals one way or the other.
+  final ValueNotifier<Set<String>> invertedPedals = ValueNotifier(const {});
+
+  /// Preference key of [invertedPedals].
+  static const String _invertedPedalsKey = 'midi_inverted_pedals';
+
   /// Name of each device opened in this session, by id.
   final Map<String, String> _namesById = {};
 
@@ -157,9 +164,7 @@ class MidiService {
     }
 
     _midiCommand.onMidiDataReceived?.listen((packet) {
-      if (onMidiDataReceived != null) {
-        onMidiDataReceived!(packet);
-      }
+      onMidiDataReceived?.call(_withPedalFixed(packet));
     });
     
     _tryAutoConnect();
@@ -225,6 +230,8 @@ class MidiService {
   /// left.
   Future<void> _loadRemembered() async {
     final prefs = await SharedPreferences.getInstance();
+    invertedPedals.value =
+        (prefs.getStringList(_invertedPedalsKey) ?? const []).toSet();
     final saved = prefs.getString(_rememberedKey);
     final last = prefs.getString(_lastDeviceNameKey);
     if (saved != null) {
@@ -234,6 +241,39 @@ class MidiService {
     }
     controllers.value = _remembered.keys.toList();
   }
+
+  /// Sets whether the pedal of [controller] is turned the other way round.
+  Future<void> setPedalInverted(String controller, bool inverted) async {
+    invertedPedals.value = {
+      ...invertedPedals.value.where((name) => name != controller),
+      if (inverted) controller,
+    };
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _invertedPedalsKey,
+      invertedPedals.value.toList(),
+    );
+  }
+
+  /// [packet], with its pedal turned round if its controller needs it.
+  MidiPacket _withPedalFixed(MidiPacket packet) {
+    if (invertedPedals.value.isEmpty || !isPedal(packet.data)) return packet;
+    if (!invertedPedals.value.contains(controllerOf(packet))) return packet;
+    return MidiPacket(
+      invertPedal(packet.data),
+      packet.timestamp,
+      packet.device,
+    );
+  }
+
+  /// Whether [data] is a move of the sustain pedal, controller 64.
+  static bool isPedal(List<int> data) =>
+      data.length >= 3 && data[0] & 0xF0 == 0xB0 && data[1] == 64;
+
+  /// The pedal move [data] the other way round: down for up. Works for a
+  /// pedal with positions in between too.
+  static Uint8List invertPedal(List<int> data) =>
+      Uint8List.fromList(data)..[2] = 127 - data[2];
 
   /// Announces and saves a change to [_remembered].
   Future<void> _saveRemembered() async {
@@ -651,6 +691,7 @@ class MidiService {
     _pollingTimer?.cancel();
     _rescanTimer?.cancel();
     controllers.dispose();
+    invertedPedals.dispose();
     _bleWatchTimer?.cancel();
     _lifecycleListener?.dispose();
     _devicesChangedController.close();

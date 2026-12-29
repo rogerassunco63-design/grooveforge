@@ -59,33 +59,103 @@ class MixerStrip extends StatelessWidget {
   bool get _hasControllerChoice =>
       mixer.controllers.length > 1 || part.mix.controller != null;
 
+  /// Under this height, the switches stand beside the fader rather than over
+  /// it: on a phone lying on its side they would leave it no room.
+  static const double _shortHeight = 420;
+
+  /// Least width in which switches and fader fit side by side.
+  static const double _besideWidth = 108;
+
   @override
   Widget build(BuildContext context) {
     final color = partColor(number);
+    final resting = mixer.isResting(part);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1D26),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: resting ? const Color(0xFF17161D) : const Color(0xFF1E1D26),
+        border: Border.all(color: color.withValues(alpha: resting ? 0.15 : 0.6)),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Column(
-        children: [
-          _StripHeader(part: part, number: number, color: color),
-          _LoadingBar(channel: part.midiChannel - 1, color: color),
-          _KeySummary(mix: part.mix),
-          if (_hasControllerChoice)
-            MixerControllerMenu(mixer: mixer, part: part),
-          _StripSwitches(mixer: mixer, part: part, color: color),
-          MixerPanSlider(
-            pan: part.mix.pan,
-            onChanged: (pan) =>
-                mixer.update(part.id, (mix) => mix.copyWith(pan: pan)),
-          ),
-          Expanded(child: _StripFader(mixer: mixer, part: part)),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final beside = constraints.maxHeight < _shortHeight &&
+              constraints.maxWidth >= _besideWidth;
+          return Column(
+            children: [
+              Opacity(
+                opacity: resting ? 0.45 : 1,
+                child: _StripHeader(part: part, number: number, color: color),
+              ),
+              _LoadingBar(channel: part.midiChannel - 1, color: color),
+              if (beside)
+                Expanded(child: _buildBeside(color))
+              else
+                ..._buildStacked(color),
+            ],
+          );
+        },
       ),
     );
   }
+
+  /// Everything over the fader, on a tall strip.
+  List<Widget> _buildStacked(Color color) => [
+        _KeySummary(mix: part.mix),
+        if (_hasControllerChoice) MixerControllerMenu(mixer: mixer, part: part),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              for (final control in _switches(color)) Expanded(child: control),
+            ],
+          ),
+        ),
+        MixerPanSlider(
+          pan: part.mix.pan,
+          onChanged: (pan) =>
+              mixer.update(part.id, (mix) => mix.copyWith(pan: pan)),
+        ),
+        Expanded(child: _StripFader(mixer: mixer, part: part)),
+      ];
+
+  /// The switches in a column next to a fader as tall as the strip. Pan, set
+  /// once and left alone, is in the part's settings.
+  Widget _buildBeside(Color color) => Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 2, 0, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final control in _switches(color))
+                    Expanded(child: control),
+                  if (_hasControllerChoice)
+                    Expanded(
+                      child: MixerControllerMenu(
+                        mixer: mixer,
+                        part: part,
+                        isSquare: true,
+                      ),
+                    ),
+                  if (_KeySummary.isNeeded(part.mix)) _KeySummary(mix: part.mix),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 64,
+            child: _StripFader(mixer: mixer, part: part, scale: 1.5),
+          ),
+        ],
+      );
+
+  /// Mute, solo and on.
+  List<Widget> _switches(Color color) => [
+        for (final kind in _SwitchKind.values)
+          _PartSwitch(mixer: mixer, part: part, color: color, kind: kind),
+      ];
 }
 
 /// A thin moving line while the part's sound loads, and the same room without
@@ -168,6 +238,10 @@ class _KeySummary extends StatelessWidget {
 
   final KeyboardMix mix;
 
+  /// Whether [mix] has anything to sum up.
+  static bool isNeeded(KeyboardMix mix) =>
+      !mix.hasFullRange || mix.transpose != 0;
+
   @override
   Widget build(BuildContext context) {
     final range = mix.hasFullRange
@@ -187,56 +261,57 @@ class _KeySummary extends StatelessWidget {
   }
 }
 
-/// Mute, solo and layer.
-class _StripSwitches extends StatelessWidget {
-  const _StripSwitches({
+/// What a switch of a strip does.
+enum _SwitchKind { mute, solo, on }
+
+/// One of a part's switches.
+class _PartSwitch extends StatelessWidget {
+  const _PartSwitch({
     required this.mixer,
     required this.part,
     required this.color,
+    required this.kind,
   });
 
   final KeyboardMixer mixer;
   final GrooveForgeKeyboardPlugin part;
+
+  /// The part's colour, which lights its "on" switch.
   final Color color;
+  final _SwitchKind kind;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final mix = part.mix;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          _StripSwitch(
-            tooltip: l10n.mixerMute,
-            label: l10n.mixerMuteShort,
-            icon: mix.muted ? Icons.volume_off : Icons.volume_up,
-            isOn: mix.muted,
-            color: Colors.redAccent,
-            onTap: () =>
-                mixer.update(part.id, (m) => m.copyWith(muted: !m.muted)),
-          ),
-          _StripSwitch(
-            tooltip: l10n.mixerSolo,
-            label: l10n.mixerSoloShort,
-            icon: Icons.headphones,
-            isOn: mix.solo,
-            color: Colors.amber,
-            onTap: () =>
-                mixer.update(part.id, (m) => m.copyWith(solo: !m.solo)),
-          ),
-          _StripSwitch(
-            tooltip: l10n.mixerLayer,
-            label: l10n.mixerLayerShort,
-            icon: Icons.power_settings_new,
-            isOn: mix.layered,
-            color: color,
-            onTap: () =>
-                mixer.update(part.id, (m) => m.copyWith(layered: !m.layered)),
-          ),
-        ],
-      ),
-    );
+    return switch (kind) {
+      _SwitchKind.mute => _StripSwitch(
+          tooltip: l10n.mixerMute,
+          label: l10n.mixerMuteShort,
+          icon: mix.muted ? Icons.volume_off : Icons.volume_up,
+          isOn: mix.muted,
+          color: Colors.redAccent,
+          onTap: () =>
+              mixer.update(part.id, (m) => m.copyWith(muted: !m.muted)),
+        ),
+      _SwitchKind.solo => _StripSwitch(
+          tooltip: l10n.mixerSolo,
+          label: l10n.mixerSoloShort,
+          icon: Icons.headphones,
+          isOn: mix.solo,
+          color: Colors.amber,
+          onTap: () => mixer.update(part.id, (m) => m.copyWith(solo: !m.solo)),
+        ),
+      _SwitchKind.on => _StripSwitch(
+          tooltip: l10n.mixerLayer,
+          label: l10n.mixerLayerShort,
+          icon: Icons.power_settings_new,
+          isOn: mix.layered,
+          color: color,
+          onTap: () =>
+              mixer.update(part.id, (m) => m.copyWith(layered: !m.layered)),
+        ),
+    };
   }
 }
 
@@ -263,56 +338,62 @@ class _StripSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = isOn ? Colors.black : Colors.white70;
-    return Expanded(
-        child: Padding(
-          padding: const EdgeInsets.all(2),
-          child: Tooltip(
-            message: tooltip,
-            child: Semantics(
-              button: true,
-              toggled: isOn,
-              child: Material(
-                color: isOn ? color : Colors.white10,
-                borderRadius: BorderRadius.circular(6),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: onTap,
-                  child: SizedBox(
-                    height: 36,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(icon, size: 17, color: ink),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 9,
-                              height: 1.2,
-                              fontWeight: FontWeight.bold,
-                              color: ink,
-                            ),
-                          ),
+    return Padding(
+      padding: const EdgeInsets.all(2),
+      child: Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          toggled: isOn,
+          child: Material(
+            color: isOn ? color : Colors.white10,
+            borderRadius: BorderRadius.circular(6),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: onTap,
+              // At least this tall, and more where there is room.
+              child: SizedBox(
+                height: 36,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    children: [
+                      Icon(icon, size: 17, color: ink),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 9,
+                          height: 1.2,
+                          fontWeight: FontWeight.bold,
+                          color: ink,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
           ),
         ),
-      );  }
+      ),
+    );
+  }
 }
 
 /// The level fader, as long as the strip allows, dimmed while the part is
 /// silenced by its mute or by another part's solo.
 class _StripFader extends StatelessWidget {
-  const _StripFader({required this.mixer, required this.part});
+  const _StripFader({
+    required this.mixer,
+    required this.part,
+    this.scale = 1,
+  });
 
   final KeyboardMixer mixer;
   final GrooveForgeKeyboardPlugin part;
+
+  /// How much larger than usual the fader is drawn.
+  final double scale;
 
   /// Height the fader's number takes under its track.
   static const double _labelHeight = 28;
@@ -327,8 +408,7 @@ class _StripFader extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) => Center(
           child: Opacity(
-            opacity:
-                mixer.isAudible(part) && !mixer.isSwitchedOff(part) ? 1 : 0.4,
+            opacity: mixer.isResting(part) ? 0.4 : 1,
             child: GFFader(
               value: part.mix.volume.toDouble(),
               min: 0,
@@ -336,6 +416,7 @@ class _StripFader extends StatelessWidget {
               // A double tap brings the level back to where it started.
               origin: KeyboardMix.defaultVolume / 127,
               label: '${part.mix.volume}',
+              scale: scale,
               height: max(40, constraints.maxHeight - _labelHeight),
               onChanged: _setVolume,
             ),

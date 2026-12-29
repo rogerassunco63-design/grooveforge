@@ -188,6 +188,12 @@ class KeyboardMixer extends ChangeNotifier {
     return part.mix.solo || !parts.any((p) => p.mix.solo);
   }
 
+  /// Whether [part] is not one of those sounding now: silenced, or off while
+  /// others are on. Shown dimmed.
+  bool isResting(GrooveForgeKeyboardPlugin part) =>
+      !isAudible(part) ||
+      (!part.mix.layered && parts.any((p) => p.mix.layered));
+
   /// Gives every channel the level and keys of its part.
   ///
   /// All sixteen, so a channel whose keyboard was removed or moved goes back

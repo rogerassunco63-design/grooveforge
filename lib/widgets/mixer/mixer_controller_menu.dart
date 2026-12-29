@@ -12,10 +12,15 @@ class MixerControllerMenu extends StatelessWidget {
     super.key,
     required this.mixer,
     required this.part,
+    this.isSquare = false,
   });
 
   final KeyboardMixer mixer;
   final GrooveForgeKeyboardPlugin part;
+
+  /// Whether it is drawn like a strip's switches, icon over name, rather than
+  /// as a line.
+  final bool isSquare;
 
   /// Stands for any controller: a menu cannot return null as a choice.
   static const String _any = '';
@@ -45,14 +50,16 @@ class MixerControllerMenu extends StatelessWidget {
         for (final name in _names)
           PopupMenuItem(value: name, child: Text(name)),
       ],
-      child: Container(
+      child: isSquare ? _buildSquare(l10n, color) : _buildLine(l10n, color),
+    );
+  }
+
+  /// The name beside its icon.
+  Widget _buildLine(AppLocalizations l10n, Color color) => Container(
         height: 26,
         margin: const EdgeInsets.fromLTRB(6, 2, 6, 2),
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          color: Colors.white10,
-          borderRadius: BorderRadius.circular(6),
-        ),
+        decoration: _decoration,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -60,7 +67,7 @@ class MixerControllerMenu extends StatelessWidget {
             const SizedBox(width: 4),
             Flexible(
               child: Text(
-                chosen ?? l10n.mixerControllerAny,
+                part.mix.controller ?? l10n.mixerControllerAny,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11, color: color),
@@ -68,7 +75,36 @@ class MixerControllerMenu extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
+      );
+
+  /// The name under its icon.
+  Widget _buildSquare(AppLocalizations l10n, Color color) => Container(
+        margin: const EdgeInsets.all(2),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: _decoration,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: FittedBox(child: Icon(Icons.cable, size: 17, color: color)),
+            ),
+            Text(
+              part.mix.controller ?? l10n.mixerControllerAnyShort,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9,
+                height: 1.2,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      );
+
+  static final BoxDecoration _decoration = BoxDecoration(
+    color: Colors.white10,
+    borderRadius: BorderRadius.circular(6),
+  );
 }

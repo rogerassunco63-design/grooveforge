@@ -27,6 +27,7 @@ import '../widgets/credits_dialog.dart';
 import '../constants/distribution.dart';
 import '../services/donation_pitch.dart';
 import '../widgets/liberapay_button.dart';
+import '../widgets/pedal_polarity_tiles.dart';
 import '../widgets/play_tip_dialog.dart';
 import '../services/play_tips.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -378,16 +379,21 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             ),
             const SizedBox(height: 8),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.cable, color: Colors.blue),
-                title: Text(loc.connectMidiDevice),
-                subtitle: Text(
-                  _connectedDevices.isEmpty
-                      ? loc.notConnected
-                      : _connectedDevices.join(', '),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: _showMidiDevicesDialog,
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.cable, color: Colors.blue),
+                    title: Text(loc.connectMidiDevice),
+                    subtitle: Text(
+                      _connectedDevices.isEmpty
+                          ? loc.notConnected
+                          : _connectedDevices.join(', '),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _showMidiDevicesDialog,
+                  ),
+                  const PedalPolarityTiles(),
+                ],
               ),
             ),
             const SizedBox(height: 32),

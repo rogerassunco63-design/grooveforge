@@ -1550,6 +1550,14 @@ class AudioEngine extends ChangeNotifier {
     return path;
   }
 
+  /// Lifts the sustain pedal on every channel, for when what the pedal means
+  /// has just changed and a held note would wait for a release long gone.
+  void liftPedals() {
+    for (var channel = 0; channel < 16; channel++) {
+      setControlChange(channel: channel, controller: 64, value: 0);
+    }
+  }
+
   /// Takes the soundfont at [path] out of the app. An SFZ package is also
   /// deleted from the device: the app's copy of it can take gigabytes.
   Future<void> unloadSoundfont(String path) async {

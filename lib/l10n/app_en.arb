@@ -441,6 +441,16 @@
   "mixerKeys": "Keys played",
   "mixerController": "Played by",
   "mixerControllerAny": "Any keyboard",
+  "mixerControllerAnyShort": "ALL",
+  "pedalInvert": "Reverse the pedal of {name}",
+  "@pedalInvert": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pedalInvertHint": "Turn on if notes are held while the pedal is up.",
   "mixerRemovePart": "Remove this part",
   "mixerEmpty": "No sound to mix yet. Add one to start.",
   "mixerMuteShort": "MUTE",

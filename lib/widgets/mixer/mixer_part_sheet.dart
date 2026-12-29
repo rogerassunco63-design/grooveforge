@@ -9,6 +9,7 @@ import '../../services/rack_state.dart';
 import '../rack/grooveforge_keyboard_slot_ui.dart';
 import '../virtual_piano.dart' show midiNoteName;
 import 'mixer_controller_menu.dart';
+import 'mixer_pan_slider.dart';
 import 'mixer_sound_picker.dart';
 
 /// A transposition with its sign ("+12", "-5").
@@ -116,6 +117,17 @@ class _PartSettings extends StatelessWidget {
           children: [
             Expanded(child: Text(l10n.mixerController)),
             Flexible(child: MixerControllerMenu(mixer: _mixer, part: part)),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(child: Text(l10n.mixerPan)),
+            Expanded(
+              child: MixerPanSlider(
+                pan: part.mix.pan,
+                onChanged: (pan) => _update((mix) => mix.copyWith(pan: pan)),
+              ),
+            ),
           ],
         ),
         _TransposeRow(mix: part.mix, onChanged: _update),

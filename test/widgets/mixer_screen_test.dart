@@ -24,6 +24,7 @@ import 'package:grooveforge/services/audio_graph.dart';
 import 'package:grooveforge/services/mixer_scenes.dart';
 import 'package:grooveforge/services/rack_state.dart';
 import 'package:grooveforge/services/transport_engine.dart';
+import 'package:grooveforge/widgets/mixer/mixer_strip.dart';
 
 import '../support/recording_midi_sink.dart';
 
@@ -239,15 +240,33 @@ void main() {
 
   testWidgets('a part is given to one of two controllers', (tester) async {
     await withMixer(tester, size: const Size(890, 411), count: 2, body: () async {
-      expect(find.text('Any keyboard'), findsNothing);
+      expect(find.byIcon(Icons.cable), findsNothing);
       rack.mixer.controllers = const ['microKEY', 'SMK37 Pro'];
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Any keyboard').last);
+      await tester.tap(find.byIcon(Icons.cable).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('SMK37 Pro'));
       await tester.pumpAndSettle();
       expect(mixOf(0).controller, isNull);
       expect(mixOf(1).controller, 'SMK37 Pro');
+    });
+  });
+
+  testWidgets('a phone on its side gives its height to the faders',
+      (tester) async {
+    await withMixer(tester, size: const Size(870, 340), count: 5, body: () async {
+      rack.mixer
+        ..controllers = const ['microKEY', 'SMK37 Pro']
+        ..update('part-0', (m) => m.copyWith(layered: true));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final strip = tester.getSize(find.byType(MixerStrip).first);
+      final fader = tester.getSize(find.byType(GFFader).first);
+      expect(fader.height, greaterThan(strip.height * 0.7));
+      // Only the first part is on: the others are shown at rest.
+      final parts = rack.mixer.parts;
+      expect(parts.map(rack.mixer.isResting), [false, true, true, true, true]);
+      await picture(tester, 'phone_landscape_short');
     });
   });
 

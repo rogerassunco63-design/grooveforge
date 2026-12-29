@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Preferences: a sustain pedal that works the wrong way round can be reversed, for each controller.
+- Mixer, on a phone lying on its side: the switches stand beside the faders, which are larger and as tall as the screen allows. Parts that are not sounding are dimmed.
 - SFZ instruments on Android, imported in the mixer from a folder or a .zip. Each .sfz file of a package is a sound to choose, like the presets of a soundfont, and large ones play from storage instead of filling the memory.
 - Several MIDI controllers can be connected together, by cable or Bluetooth, and all come back by themselves. In the mixer, each sound can be given to one of them.
 - My sounds has the master fader too.

@@ -16,6 +16,9 @@ class MixerMasterStrip extends StatelessWidget {
   /// Width of the strip, with its margin.
   static const double _width = 68;
 
+  /// Under this height the fader is drawn larger, like those of the parts.
+  static const double _shortHeight = 420;
+
   /// Height the fader's number takes under its track.
   static const double _labelHeight = 28;
 
@@ -63,6 +66,7 @@ class MixerMasterStrip extends StatelessWidget {
               // A double tap goes back to the calibrated level.
               origin: 1 / AudioEngine.kFluidSynthGainMax,
               label: '${(gain * 100).round()}',
+              scale: constraints.maxHeight < _shortHeight ? 1.5 : 1,
               height: max(40, constraints.maxHeight - _labelHeight),
               onChanged: (value) => engine.fluidSynthGain.value = value,
             ),

@@ -8,6 +8,8 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Préférences : une pédale de sustain qui marche à l'envers peut être inversée, pour chaque contrôleur.
+- Table de mixage, sur un téléphone couché : les interrupteurs sont à côté des faders, plus grands et aussi hauts que l'écran le permet. Les parties qui ne sonnent pas sont estompées.
 - Des instruments SFZ sur Android, importés dans la table de mixage depuis un dossier ou un .zip. Chaque fichier .sfz d'un paquet est un son à choisir, comme les presets d'une soundfont, et les gros instruments sont lus depuis le stockage au lieu de remplir la mémoire.
 - Plusieurs contrôleurs MIDI peuvent être connectés ensemble, par câble ou en Bluetooth, et tous se reconnectent seuls. Dans la table de mixage, chaque son peut être confié à l'un d'eux.
 - Mes sons a aussi le fader général.
