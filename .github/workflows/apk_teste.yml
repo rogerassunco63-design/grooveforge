@@ -42,6 +42,12 @@ jobs:
             -keystore ~/.android/debug.keystore -storepass android -keypass android \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
+      # flutter_midi_pro's Gradle file calls ccache by name.
+      - name: Setup ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-android-ccache
+          max-size: 2G
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'
