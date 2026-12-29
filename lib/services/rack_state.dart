@@ -30,6 +30,7 @@ import 'cc_mapping_service.dart';
 import 'cc_param_registry.dart';
 import 'custom_plugin_library.dart';
 import 'drum_pattern_registry.dart';
+import 'keyboard_mixer.dart';
 import 'native_instrument_controller.dart';
 import 'transport_engine.dart';
 import 'vst_host_service.dart';
@@ -134,7 +135,11 @@ class RackState extends ChangeNotifier {
   /// use since even 1/32 at 240 BPM is ~31 ms.
   Timer? _midiFxTicker;
 
+  /// The keyboards as mixer parts: levels, key ranges and layers.
+  late final KeyboardMixer mixer;
+
   RackState(this._engine, this._transport, this._audioGraph) {
+    mixer = KeyboardMixer(this, _engine);
     _audioGraph.endsSignal = _cableEndsSignal;
     _engine.riffSink = _RiffRouter(this);
     // Every note an instrument sounds is reported here, then handed to the
@@ -443,6 +448,7 @@ class RackState extends ChangeNotifier {
     for (final slotId in _audioEffectInstances.keys.toList()) {
       _disposeAudioEffectPlugin(slotId);
     }
+    mixer.dispose();
     super.dispose();
   }
 
@@ -1668,6 +1674,10 @@ class RackState extends ChangeNotifier {
   void _notifyChanged() {
     Timer.run(() => onChanged?.call());
   }
+
+  /// Queues an autosave without rebuilding the rack, for a change its widgets
+  /// do not show (a mixer fader on the move).
+  void scheduleSave() => _notifyChanged();
 
   /// Public helper for plugin slot widgets that need to trigger both a
   /// [notifyListeners] rebuild and an autosave without calling the protected

@@ -1448,6 +1448,96 @@ abstract class AppLocalizations {
   /// **'Cables run beside the modules in parallel lanes, like a wiring diagram, instead of hanging between the jacks'**
   String get prefsPatchCablesInLanesSubtitle;
 
+  /// No description provided for @mixerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer'**
+  String get mixerTitle;
+
+  /// No description provided for @mixerAddPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a sound'**
+  String get mixerAddPart;
+
+  /// No description provided for @mixerPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String mixerPart(int number);
+
+  /// No description provided for @mixerMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mixerMute;
+
+  /// No description provided for @mixerSolo.
+  ///
+  /// In en, this message translates to:
+  /// **'Solo'**
+  String get mixerSolo;
+
+  /// No description provided for @mixerLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Play with the other parts'**
+  String get mixerLayer;
+
+  /// No description provided for @mixerLayerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Parts with this on sound together from any of their keyboards.'**
+  String get mixerLayerHint;
+
+  /// No description provided for @mixerPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan'**
+  String get mixerPan;
+
+  /// No description provided for @mixerVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get mixerVolume;
+
+  /// No description provided for @mixerTranspose.
+  ///
+  /// In en, this message translates to:
+  /// **'Transpose (semitones)'**
+  String get mixerTranspose;
+
+  /// No description provided for @mixerTransposeDown.
+  ///
+  /// In en, this message translates to:
+  /// **'One semitone down'**
+  String get mixerTransposeDown;
+
+  /// No description provided for @mixerTransposeUp.
+  ///
+  /// In en, this message translates to:
+  /// **'One semitone up'**
+  String get mixerTransposeUp;
+
+  /// No description provided for @mixerKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys played'**
+  String get mixerKeys;
+
+  /// No description provided for @mixerRemovePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this part'**
+  String get mixerRemovePart;
+
+  /// No description provided for @mixerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No sound to mix yet. Add one to start.'**
+  String get mixerEmpty;
+
   /// No description provided for @rackTitle.
   ///
   /// In en, this message translates to:

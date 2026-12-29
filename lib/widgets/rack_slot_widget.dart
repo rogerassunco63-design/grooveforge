@@ -1244,8 +1244,20 @@ class _PianoBody extends StatelessWidget {
   /// Instruments on this keyboard's channel already have it.
   void _forwardToOtherChannels(BuildContext context, TimestampedMidiEvent e) {
     final rack = context.read<RackState>();
+    _sendToLayers(rack, e);
     for (final target in rack.cabledInstruments(plugin, otherChannelsOnly: true)) {
       _sendEventToTarget(context, target, e);
+    }
+  }
+
+  /// Plays [e] on the mixer parts layered with this keyboard.
+  void _sendToLayers(RackState rack, TimestampedMidiEvent e) {
+    if (e.isNoteOn) {
+      rack.mixer.layerNoteOn(plugin, e.data1, e.data2);
+    } else if (e.isNoteOff) {
+      rack.mixer.layerNoteOff(plugin, e.data1);
+    } else if (e.isPitchBend) {
+      rack.mixer.layerPitchBend(plugin, e.pitchBendValue);
     }
   }
 
@@ -1325,6 +1337,7 @@ class _PianoBody extends StatelessWidget {
       context.read<VstHostService>().pitchBend(plugin.id, 0, rawValue);
     } else {
       engine.setPitchBend(channel: channelIndex, value: rawValue);
+      context.read<RackState>().mixer.layerPitchBend(plugin, rawValue);
       _dispatchMidiPitchBend(context, rawValue, skipOwnChannel: true);
     }
   }
@@ -1349,6 +1362,10 @@ class _PianoBody extends StatelessWidget {
     } else {
       engine.setControlChange(
           channel: channelIndex, controller: effectiveCc, value: value);
+      context
+          .read<RackState>()
+          .mixer
+          .layerControlChange(plugin, effectiveCc, value);
       _dispatchMidiCC(context, effectiveCc, value, skipOwnChannel: true);
     }
   }

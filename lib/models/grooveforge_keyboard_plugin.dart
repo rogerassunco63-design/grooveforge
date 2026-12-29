@@ -1,5 +1,6 @@
 import '../audio/audio_source_descriptor.dart';
 import 'keyboard_display_config.dart';
+import 'keyboard_mix.dart';
 import 'plugin_instance.dart';
 
 /// The built-in GrooveForge Keyboard plugin, available on all platforms.
@@ -44,6 +45,10 @@ class GrooveForgeKeyboardPlugin
   /// still fall back to global prefs. Persisted in the project .gf file.
   KeyboardDisplayConfig? keyboardConfig;
 
+  /// This keyboard's strip in the mixer: level, pan, key range, layering.
+  /// Changed through the rack's `KeyboardMixer`, which tells the synth.
+  KeyboardMix mix;
+
   GrooveForgeKeyboardPlugin({
     required this.id,
     required this.midiChannel,
@@ -51,6 +56,7 @@ class GrooveForgeKeyboardPlugin
     this.bank = 0,
     this.program = 0,
     this.keyboardConfig,
+    this.mix = const KeyboardMix(),
   });
 
   @override
@@ -67,6 +73,7 @@ class GrooveForgeKeyboardPlugin
       'program': program,
       if (keyboardConfig != null)
         'keyboardConfig': keyboardConfig!.toJson(),
+      if (mix.toJson().isNotEmpty) 'mix': mix.toJson(),
     },
   };
 
@@ -74,6 +81,7 @@ class GrooveForgeKeyboardPlugin
     final state = (json['state'] as Map<String, dynamic>?) ?? {};
     final sf = state['soundfontPath'] as String?;
     final cfgJson = state['keyboardConfig'] as Map<String, dynamic>?;
+    final mixJson = state['mix'] as Map<String, dynamic>?;
     return GrooveForgeKeyboardPlugin(
       id: json['id'] as String,
       midiChannel: (json['midiChannel'] as num?)?.toInt() ?? 1,
@@ -84,6 +92,7 @@ class GrooveForgeKeyboardPlugin
       program: (state['program'] as num?)?.toInt() ?? 0,
       keyboardConfig:
           cfgJson != null ? KeyboardDisplayConfig.fromJson(cfgJson) : null,
+      mix: mixJson != null ? KeyboardMix.fromJson(mixJson) : const KeyboardMix(),
     );
   }
 
@@ -96,6 +105,7 @@ class GrooveForgeKeyboardPlugin
     int? program,
     KeyboardDisplayConfig? keyboardConfig,
     bool clearKeyboardConfig = false,
+    KeyboardMix? mix,
   }) => GrooveForgeKeyboardPlugin(
     id: id ?? this.id,
     midiChannel: midiChannel ?? this.midiChannel,
@@ -106,5 +116,6 @@ class GrooveForgeKeyboardPlugin
     keyboardConfig: clearKeyboardConfig
         ? null
         : (keyboardConfig ?? this.keyboardConfig),
+    mix: mix ?? this.mix,
   );
 }

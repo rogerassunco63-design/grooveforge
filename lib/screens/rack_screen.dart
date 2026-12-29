@@ -26,6 +26,7 @@ import '../services/audio_graph.dart';
 import '../services/audio_looper_engine.dart';
 import '../services/cc_mapping_service.dart';
 import 'cc_preferences.dart';
+import 'mixer_screen.dart';
 import '../services/bass_generator_engine.dart';
 import '../services/drum_generator_engine.dart';
 import '../services/looper_engine.dart';
@@ -756,6 +757,7 @@ class _RackScreenState extends State<RackScreen> {
       // FluidSynth plays the note on the keyboard's channel (this returns
       // false for it below); the MIDI OUT cables carry it on to the rest.
       for (final gfk in gfkSynthSlots) {
+        _layerExternalNote(gfk, note, velocity, isNoteOn: isNoteOn);
         if (!_synthCableSources.contains(gfk.id)) continue;
         _routeExternalMidiFromSynthSlot(
           source: gfk,
@@ -779,6 +781,12 @@ class _RackScreenState extends State<RackScreen> {
         );
       }
       for (final src in gfkSynthSlots) {
+        _layerExternalExpression(
+          src,
+          command: command,
+          data1: packet.data[1],
+          data2: packet.data.length >= 3 ? packet.data[2] : 0,
+        );
         if (!_synthCableSources.contains(src.id)) continue;
         _routeExpressionThroughPatchMidiSource(
           source: src,
@@ -973,6 +981,41 @@ class _RackScreenState extends State<RackScreen> {
       rack: _rackState,
       skipOwnChannel: true,
     );
+  }
+
+  /// Plays a note from a controller on the mixer parts layered with [source],
+  /// which plays it itself through the engine.
+  void _layerExternalNote(
+    PluginInstance source,
+    int note,
+    int velocity, {
+    required bool isNoteOn,
+  }) {
+    if (isNoteOn) {
+      _rackState.mixer.layerNoteOn(source, note, velocity);
+    } else {
+      _rackState.mixer.layerNoteOff(source, note);
+    }
+  }
+
+  /// Sends a pitch bend, controller or aftertouch message to the mixer parts
+  /// layered with [source], converted as
+  /// [_dispatchExpressionToEngineChannel] does for cabled instruments.
+  void _layerExternalExpression(
+    PluginInstance source, {
+    required int command,
+    required int data1,
+    required int data2,
+  }) {
+    final mixer = _rackState.mixer;
+    switch (command) {
+      case 0xE0:
+        mixer.layerPitchBend(source, (data2 << 7) | data1);
+      case 0xB0:
+        mixer.layerControlChange(source, data1, data2);
+      case 0xD0:
+        mixer.layerControlChange(source, _engine.aftertouchDestCc.value, data1);
+    }
   }
 
   /// Plays [note] on every instrument cabled to [source]'s MIDI OUT. MIDI FX,
@@ -1249,6 +1292,15 @@ class _RackScreenState extends State<RackScreen> {
               ),
             ],
           ),
+    );
+  }
+
+  /// Opens the mixer over the rack, which stays alive underneath and goes on
+  /// taking notes from the controllers.
+  void _openMixer() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const MixerScreen()),
     );
   }
 
@@ -1640,6 +1692,11 @@ class _RackScreenState extends State<RackScreen> {
               tooltip: l10n.rehearsalsTabLabel,
               onPressed: () => RehearsalsLayer.open(context),
             ),
+          IconButton(
+            icon: const Icon(Icons.tune),
+            tooltip: l10n.mixerTitle,
+            onPressed: _openMixer,
+          ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.folder_open),
             tooltip: l10n.rackMenuProject,
@@ -1659,6 +1716,8 @@ class _RackScreenState extends State<RackScreen> {
                   if (mounted) await showProjectHistoryDialog(context);
                 case 'rehearse':
                   if (mounted) RehearsalsLayer.open(context);
+                case 'guide':
+                  if (mounted) _showUserGuide();
               }
             },
             itemBuilder:
@@ -1739,6 +1798,17 @@ class _RackScreenState extends State<RackScreen> {
                       ),
                     ),
                   ],
+                  // A phone's bar gives the guide's place to the mixer.
+                  if (MediaQuery.sizeOf(context).width < 600)
+                    PopupMenuItem(
+                      value: 'guide',
+                      child: ListTile(
+                        leading: const Icon(Icons.help_outline),
+                        title: Text(l10n.synthTooltipUserGuide),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                      ),
+                    ),
                 ],
           ),
           IconButton(
@@ -1752,11 +1822,12 @@ class _RackScreenState extends State<RackScreen> {
                   ),
                 ),
           ),
-          IconButton(
-            icon: const Icon(Icons.help_outline),
-            tooltip: l10n.synthTooltipUserGuide,
-            onPressed: _showUserGuide,
-          ),
+          if (MediaQuery.sizeOf(context).width >= 600)
+            IconButton(
+              icon: const Icon(Icons.help_outline),
+              tooltip: l10n.synthTooltipUserGuide,
+              onPressed: _showUserGuide,
+            ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: l10n.synthTooltipSettings,

@@ -1,0 +1,264 @@
+// Tests for the mixer: what each part's settings send to the synth, which
+// keys sound, and that no note is left hanging when settings change under a
+// held key.
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:grooveforge/constants/soundfont_sentinels.dart';
+import 'package:grooveforge/models/audio_port_id.dart';
+import 'package:grooveforge/models/grooveforge_keyboard_plugin.dart';
+import 'package:grooveforge/models/keyboard_mix.dart';
+import 'package:grooveforge/services/audio_engine.dart';
+import 'package:grooveforge/services/audio_graph.dart';
+import 'package:grooveforge/services/keyboard_mixer.dart';
+import 'package:grooveforge/services/rack_state.dart';
+import 'package:grooveforge/services/transport_engine.dart';
+
+import '../support/recording_midi_sink.dart';
+
+/// A soundfont path the engine believes is loaded.
+const _sf = '/data/soundfonts/default.sf2';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late AudioEngine engine;
+  late AudioGraph graph;
+  late RackState rack;
+  late KeyboardMixer mixer;
+  late RecordingMidiSink sink;
+
+  /// Adds a keyboard on [channel] (1-based) whose notes reach [sink].
+  GrooveForgeKeyboardPlugin addKeyboard(
+    String id,
+    int channel, [
+    KeyboardMix mix = const KeyboardMix(),
+  ]) {
+    final keyboard = GrooveForgeKeyboardPlugin(
+      id: id,
+      midiChannel: channel,
+      soundfontPath: _sf,
+    );
+    rack.addPlugin(keyboard);
+    engine.channels[channel - 1].soundfontPath = riffMode;
+    mixer.update(id, (_) => mix);
+    return keyboard;
+  }
+
+  /// Plays or releases [key] on [source] as the rack does for a controller.
+  void press(GrooveForgeKeyboardPlugin source, int key) {
+    mixer.layerNoteOn(source, key, 90);
+    engine.playNote(channel: source.midiChannel - 1, key: key, velocity: 90);
+  }
+
+  void release(GrooveForgeKeyboardPlugin source, int key) {
+    mixer.layerNoteOff(source, key);
+    engine.stopNote(channel: source.midiChannel - 1, key: key);
+  }
+
+  setUp(() {
+    engine = AudioEngine()..loadedSoundfonts.add(_sf);
+    graph = AudioGraph();
+    rack = RackState(engine, TransportEngine(), graph);
+    mixer = rack.mixer;
+    engine.riffSink = sink = RecordingMidiSink();
+  });
+
+  tearDown(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    rack.dispose();
+  });
+
+  group('levels', () {
+    test('an untouched rack sends the synth nothing', () {
+      addKeyboard('piano', 1);
+      expect(sink.take(), isEmpty);
+    });
+
+    test('a fader and a pan go out once, as control changes', () {
+      addKeyboard('piano', 1);
+      mixer.update('piano', (m) => m.copyWith(volume: 80, pan: 20));
+      expect(sink.take(), ['cc 0 7 80', 'cc 0 10 20']);
+      mixer.update('piano', (m) => m.copyWith(volume: 80));
+      expect(sink.take(), isEmpty);
+    });
+
+    test('mute silences the part and gives its level back', () {
+      addKeyboard('piano', 1, const KeyboardMix(volume: 80));
+      sink.take();
+      mixer.update('piano', (m) => m.copyWith(muted: true));
+      mixer.update('piano', (m) => m.copyWith(muted: false));
+      expect(sink.take(), ['cc 0 7 0', 'cc 0 7 80']);
+    });
+
+    test('solo silences the others, not itself', () {
+      addKeyboard('piano', 1);
+      addKeyboard('pad', 2);
+      sink.take();
+      mixer.update('pad', (m) => m.copyWith(solo: true));
+      expect(sink.take(), ['cc 0 7 0']);
+      mixer.update('pad', (m) => m.copyWith(solo: false));
+      expect(sink.take(), ['cc 0 7 100']);
+    });
+
+    test("a controller's volume knob moves the fader", () {
+      final piano = addKeyboard('piano', 1);
+      engine.setControlChange(channel: 0, controller: 7, value: 33);
+      expect(piano.mix.volume, 33);
+      expect(sink.take(), ['cc 0 7 33']);
+      // Sustain is not the mixer's business.
+      engine.setControlChange(channel: 0, controller: 64, value: 127);
+      expect(sink.take(), ['cc 0 64 127']);
+    });
+
+    test('a removed part leaves its channel at the normal level', () {
+      addKeyboard('piano', 1, const KeyboardMix(volume: 10, lowKey: 60));
+      sink.take();
+      rack.removePlugin('piano');
+      expect(sink.take(), ['cc 0 7 100']);
+      engine.playNote(channel: 0, key: 40, velocity: 90);
+      expect(sink.take(), ['on 0 40 90']);
+    });
+  });
+
+  group('keys', () {
+    test('a part answers its own range only, both ends included', () {
+      final bass = addKeyboard(
+        'bass',
+        1,
+        const KeyboardMix(lowKey: 36, highKey: 59),
+      );
+      for (final key in [35, 36, 59, 60]) {
+        press(bass, key);
+        release(bass, key);
+      }
+      expect(sink.take(), ['on 0 36 90', 'off 0 36', 'on 0 59 90', 'off 0 59']);
+    });
+
+    test('transposition is undone at release, even if changed meanwhile', () {
+      final part = addKeyboard('part', 1, const KeyboardMix(transpose: 12));
+      press(part, 60);
+      mixer.update('part', (m) => m.copyWith(transpose: 0));
+      release(part, 60);
+      expect(sink.take(), ['on 0 72 90', 'off 0 72']);
+    });
+
+    test('narrowing the range does not leave a held note hanging', () {
+      final part = addKeyboard('part', 1);
+      press(part, 40);
+      mixer.update('part', (m) => m.copyWith(lowKey: 60));
+      release(part, 40);
+      expect(sink.take(), ['on 0 40 90', 'off 0 40']);
+    });
+
+    test('a loop replays its pitches as they were recorded', () {
+      addKeyboard('part', 1, const KeyboardMix(lowKey: 60, transpose: 12));
+      engine.playNote(channel: 0, key: 40, velocity: 90, snap: false);
+      expect(sink.take(), ['on 0 40 90']);
+    });
+  });
+
+  group('layers', () {
+    const layered = KeyboardMix(layered: true);
+
+    test('layered parts sound together, the others stay out', () {
+      final piano = addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      addKeyboard('brass', 3);
+      press(piano, 60);
+      release(piano, 60);
+      expect(sink.take(), ['on 1 60 90', 'on 0 60 90', 'off 1 60', 'off 0 60']);
+    });
+
+    test('each part keeps its own keys and transposition', () {
+      final right = addKeyboard(
+        'right',
+        1,
+        const KeyboardMix(layered: true, lowKey: 60),
+      );
+      addKeyboard(
+        'left',
+        2,
+        const KeyboardMix(layered: true, highKey: 59, transpose: -12),
+      );
+      press(right, 72);
+      press(right, 48);
+      expect(sink.take(), ['on 0 72 90', 'on 1 36 90']);
+    });
+
+    test('leaving the layer under a held key still releases it', () {
+      final piano = addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      press(piano, 60);
+      mixer.update('pad', (m) => m.copyWith(layered: false));
+      sink.take();
+      release(piano, 60);
+      expect(sink.take(), ['off 1 60', 'off 0 60']);
+    });
+
+    test('a cabled part is not played twice', () {
+      final piano = addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      graph.connect('piano', AudioPortId.midiOut, 'pad', AudioPortId.midiIn);
+      mixer.layerNoteOn(piano, 60, 90);
+      expect(sink.take(), isEmpty);
+    });
+
+    test('sustain and bend follow, level does not', () {
+      final piano = addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      mixer.layerControlChange(piano, 64, 127);
+      mixer.layerPitchBend(piano, 8192);
+      mixer.layerControlChange(piano, 7, 10);
+      expect(sink.take(), ['cc 1 64 127', 'bend 1 0.0']);
+    });
+  });
+
+  group('parts', () {
+    test('a second part joins the first, up to six', () {
+      final piano = addKeyboard('piano', 1);
+      expect(mixer.addPart()!.mix.layered, isTrue);
+      expect(piano.mix.layered, isTrue);
+      while (mixer.canAddPart) {
+        mixer.addPart();
+      }
+      expect(mixer.parts, hasLength(KeyboardMixer.partCount));
+      expect(mixer.addPart(), isNull);
+    });
+
+    test('a keyboard without a sound is not a part', () {
+      rack.addPlugin(GrooveForgeKeyboardPlugin(
+        id: 'silent',
+        midiChannel: 1,
+        soundfontPath: kMidiControllerOnlySoundfont,
+      ));
+      expect(mixer.parts, isEmpty);
+    });
+
+    test('the mix is saved with the project, and only when set', () {
+      final keyboard = GrooveForgeKeyboardPlugin(id: 'a', midiChannel: 1);
+      expect(keyboard.toJson()['state'], isNot(contains('mix')));
+      const mix = KeyboardMix(
+        volume: 70,
+        pan: 10,
+        muted: true,
+        solo: true,
+        layered: true,
+        lowKey: 48,
+        highKey: 72,
+        transpose: -5,
+      );
+      final copy = GrooveForgeKeyboardPlugin.fromJson(
+        keyboard.copyWith(mix: mix).toJson(),
+      );
+      expect(copy.mix.toJson(), mix.toJson());
+      expect(copy.mix.toJson(), hasLength(8));
+    });
+
+    test('a damaged file cannot give an impossible mix', () {
+      final mix = KeyboardMix.fromJson({'volume': 900, 'transpose': -99});
+      expect(mix.volume, 127);
+      expect(mix.transpose, -KeyboardMix.maxTranspose);
+    });
+  });
+}

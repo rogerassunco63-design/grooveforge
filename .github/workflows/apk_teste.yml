@@ -14,6 +14,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Analysis, tests, and pictures of the mixer (as base64 in the log).
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - name: Generated translations are up to date
+        run: git diff --exit-code -- lib/l10n
+      - name: Analyze
+        if: always()
+        run: flutter analyze
+      - name: Test
+        if: always()
+        run: flutter test
+        env:
+          GF_PREVIEW_DIR: ${{ runner.temp }}/previews
+      - name: Pictures
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/previews/*.png; do
+            echo "PNG-BEGIN $(basename "$f")"; base64 -w 180 "$f"; echo "PNG-END"
+          done
+
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60

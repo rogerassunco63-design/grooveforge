@@ -783,6 +783,54 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cables run beside the modules in parallel lanes, like a wiring diagram, instead of hanging between the jacks';
 
   @override
+  String get mixerTitle => 'Mixer';
+
+  @override
+  String get mixerAddPart => 'Add a sound';
+
+  @override
+  String mixerPart(int number) {
+    return 'Part $number';
+  }
+
+  @override
+  String get mixerMute => 'Mute';
+
+  @override
+  String get mixerSolo => 'Solo';
+
+  @override
+  String get mixerLayer => 'Play with the other parts';
+
+  @override
+  String get mixerLayerHint =>
+      'Parts with this on sound together from any of their keyboards.';
+
+  @override
+  String get mixerPan => 'Pan';
+
+  @override
+  String get mixerVolume => 'Volume';
+
+  @override
+  String get mixerTranspose => 'Transpose (semitones)';
+
+  @override
+  String get mixerTransposeDown => 'One semitone down';
+
+  @override
+  String get mixerTransposeUp => 'One semitone up';
+
+  @override
+  String get mixerKeys => 'Keys played';
+
+  @override
+  String get mixerRemovePart => 'Remove this part';
+
+  @override
+  String get mixerEmpty => 'No sound to mix yet. Add one to start.';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

@@ -16,6 +16,7 @@ import 'package:grooveforge/constants/soundfont_sentinels.dart';
 import 'package:grooveforge/models/chord_detector.dart';
 import 'package:grooveforge/models/engine_toast.dart';
 import 'package:grooveforge/models/gm_instruments.dart';
+import 'package:grooveforge/models/keyboard_mix.dart';
 import 'package:grooveforge/models/usb_direct_output_status.dart';
 import 'package:grooveforge/services/audio_input_ffi.dart';
 import 'package:grooveforge/services/live_input_feedback_guard.dart';
@@ -281,6 +282,25 @@ class ChannelState {
         ..soundfontPath = json['soundfontPath']
         ..program = json['program'] ?? 0
         ..bank = json['bank'] ?? 0;
+}
+
+/// The keys a channel answers, and the semitones it adds to them.
+///
+/// Set by the mixer to split a keyboard between sounds, or to play a layer an
+/// octave away.
+class ChannelZone {
+  /// Creates a zone; by default every key, at its own pitch.
+  const ChannelZone({this.lowKey = 0, this.highKey = 127, this.transpose = 0});
+
+  /// Lowest and highest keys answered, both included.
+  final int lowKey;
+  final int highKey;
+
+  /// Semitones added to the key played.
+  final int transpose;
+
+  /// Whether the channel answers [key].
+  bool contains(int key) => key >= lowKey && key <= highKey;
 }
 
 /// The core service managing MIDI routing, audio synthesis, and intelligent playback features.
@@ -1734,6 +1754,9 @@ class AudioEngine extends ChangeNotifier {
     final activeTuning = _channelTunings[channel];
     if (activeTuning != null) _sendTuning(channel, activeTuning);
 
+    // And at the default level: put the part's fader back where it was.
+    _reapplyChannelLevel(channel);
+
     debugPrint('AudioEngine: dedicated synth for ch$channel → sfId=$sfId ($path)');
     channelSynthsRevision.value++;
   }
@@ -2074,6 +2097,16 @@ class AudioEngine extends ChangeNotifier {
     final midiControllerOnly = channels[channel].soundfontPath ==
         kMidiControllerOnlySoundfont;
 
+    // The mixer gives a part its own keys (a split) and transposition. A loop
+    // replays pitches that already went through both, hence [snap].
+    final zone = _channelZones[channel];
+    if (snap && !zone.contains(key)) {
+      _keysOutsideZone[channel].add(key);
+      return;
+    }
+    if (snap) _keysOutsideZone[channel].remove(key);
+    final zoneKey = snap ? (key + zone.transpose).clamp(0, 127).toInt() : key;
+
     // (Historical) Pre-emptively reset pitch bend and modulation CC to
     // neutral before the note-on, so a new voice never inherits stale
     // expressive state from a previous gesture. Dropped in v2.12.6 because
@@ -2102,22 +2135,22 @@ class AudioEngine extends ChangeNotifier {
     final sfPath = channels[channel].soundfontPath;
     final isNativeOsc = sfPath == stylophoneMode || sfPath == thereminMode;
     final skipSnap = isNativeOsc || !snap;
-    int keyToPlay = key;
-    final xenSnapped = skipSnap ? null : _snapKeyToXen(channel, key);
+    int keyToPlay = zoneKey;
+    final xenSnapped = skipSnap ? null : _snapKeyToXen(channel, zoneKey);
     if (xenSnapped != null) {
       keyToPlay = xenSnapped;
     } else if (!skipSnap &&
         channels[channel].isScaleLocked.value &&
         channels[channel].lastChord.value != null) {
       keyToPlay = _snapKeyToScale(
-        key,
+        zoneKey,
         channels[channel].lastChord.value!,
         channels[channel].currentScaleType.value,
       );
     } else if (!skipSnap) {
       for (final entry in gfpaJamEntries.value) {
         if (entry.followerCh == channel) {
-          keyToPlay = _snapKeyToGfpaJam(key, entry);
+          keyToPlay = _snapKeyToGfpaJam(zoneKey, entry);
           break;
         }
       }
@@ -2232,6 +2265,10 @@ class AudioEngine extends ChangeNotifier {
     bool snap = true,
     bool recordable = true,
   }) {
+    // A key outside the part's range never sounded: nothing to stop. Its
+    // number may be the pitch another, transposed key is playing.
+    if (snap && _keysOutsideZone[channel].remove(key)) return;
+
     int keyToStop = key;
     if (snap && channels[channel].activeKeyMappings.containsKey(key)) {
       keyToStop = channels[channel].activeKeyMappings.remove(key)!;
@@ -3080,6 +3117,17 @@ class AudioEngine extends ChangeNotifier {
     required int controller,
     required int value,
   }) {
+    // A volume or pan knob moves the part's fader, so the two always agree.
+    final isLevel = controller == volumeCc || controller == panCc;
+    if (isLevel &&
+        (onMixerControl?.call(channel, controller, value) ?? false)) {
+      return;
+    }
+    _routeControlChange(channel, controller, value);
+  }
+
+  /// Hands a controller to whatever instrument sounds on [channel].
+  void _routeControlChange(int channel, int controller, int value) {
     final ccPath = channels[channel].soundfontPath;
     if (ccPath == riffMode) {
       // The guitar takes the mod wheel as vibrato and the sustain pedal.
@@ -3125,6 +3173,62 @@ class AudioEngine extends ChangeNotifier {
       if (sfId == -1) sfId = 1;
       _synthControlChange(sfId, channel, controller, value);
     }
+  }
+
+  // ─── Mixer ────────────────────────────────────────────────────────────────
+
+  /// The MIDI controllers for a channel's level and stereo position.
+  static const int volumeCc = 7;
+  static const int panCc = 10;
+
+  /// Asked first about a volume or pan controller on a channel (0-based). It
+  /// returns true when a mixer part took the value; set by the rack's mixer.
+  bool Function(int channel, int controller, int value)? onMixerControl;
+
+  /// The keys and transposition of each channel's mixer part.
+  final List<ChannelZone> _channelZones =
+      List.filled(16, const ChannelZone(), growable: false);
+
+  /// Keys held down that the channel's part does not answer, so releasing
+  /// them stops nothing.
+  final List<Set<int>> _keysOutsideZone =
+      List.generate(16, (_) => <int>{}, growable: false);
+
+  /// The level and pan last sent to each channel that is not at the default.
+  final Map<int, ({int volume, int pan})> _channelLevels = {};
+
+  /// Sets which keys [channel] answers and how far it transposes them. Notes
+  /// already held keep the pitch they started with.
+  void setChannelZone(int channel, ChannelZone zone) =>
+      _channelZones[channel] = zone;
+
+  /// Sets the level and pan of [channel], each 0–127. Only a change reaches
+  /// the synth, so a rack nobody mixed sends nothing at all.
+  void setChannelLevel(int channel, {required int volume, required int pan}) {
+    final old = _channelLevels[channel] ?? _defaultLevel;
+    if (volume != old.volume) _routeControlChange(channel, volumeCc, volume);
+    if (pan != old.pan) _routeControlChange(channel, panCc, pan);
+    final level = (volume: volume, pan: pan);
+    if (level == _defaultLevel) {
+      _channelLevels.remove(channel);
+    } else {
+      _channelLevels[channel] = level;
+    }
+  }
+
+  /// A MIDI channel's level and pan before anyone changes them.
+  static const ({int volume, int pan}) _defaultLevel = (
+    volume: KeyboardMix.defaultVolume,
+    pan: KeyboardMix.centrePan,
+  );
+
+  /// Sends the level of [channel] again to a synth that was just created,
+  /// which starts at the default.
+  void _reapplyChannelLevel(int channel) {
+    final level = _channelLevels[channel];
+    if (level == null) return;
+    _routeControlChange(channel, volumeCc, level.volume);
+    _routeControlChange(channel, panCc, level.pan);
   }
 
   // ─── Microtonal tuning ────────────────────────────────────────────────────

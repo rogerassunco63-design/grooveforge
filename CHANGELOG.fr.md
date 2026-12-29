@@ -7,6 +7,12 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 
 ## [X.x.x]
 
+### Ajouté
+- Table de mixage (l'icône des curseurs dans la barre du rack) : chaque clavier est une partie avec son fader, son panoramique, son muet et son solo, jusqu'à six sur un écran. Les parties peuvent jouer ensemble depuis un seul clavier, sans câbles, et chacune peut avoir sa propre étendue de touches (un split) et sa transposition. Les potentiomètres de volume et de panoramique d'un contrôleur déplacent la partie de leur canal.
+
+### Modifié
+- Sur un téléphone, la table de mixage prend la place du guide dans la barre du rack ; le guide est maintenant dans le menu du projet.
+
 ### Architecture
 - Un APK de test peut être compilé sur GitHub sans les clés de publication. Il s'installe à côté de l'application publiée, sous le nom GrooveForge Teste.
 

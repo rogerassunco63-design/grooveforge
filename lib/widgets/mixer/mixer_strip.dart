@@ -1,0 +1,283 @@
+import 'dart:math' show max;
+
+import 'package:flutter/material.dart';
+import 'package:grooveforge_plugin_ui/grooveforge_plugin_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../models/grooveforge_keyboard_plugin.dart';
+import '../../models/keyboard_mix.dart';
+import '../../services/audio_engine.dart';
+import '../../services/keyboard_mixer.dart';
+import '../virtual_piano.dart' show midiNoteName;
+import 'mixer_pan_slider.dart';
+import 'mixer_part_sheet.dart';
+
+/// The colour of each part, repeated past the sixth, so a glance finds the
+/// right strip on stage.
+const List<Color> _partColors = [
+  Color(0xFFFFB74D),
+  Color(0xFF4DD0E1),
+  Color(0xFFBA9CFF),
+  Color(0xFF81C784),
+  Color(0xFFFF8A80),
+  Color(0xFF90A4FF),
+];
+
+/// One part of the mixer: its sound, its switches, its pan and its fader.
+///
+/// What is set once and left alone (the sound, the key range, transposition)
+/// is a tap away on the name, which keeps the fader long.
+class MixerStrip extends StatelessWidget {
+  /// Creates the strip of [part], shown as number [number].
+  const MixerStrip({
+    super.key,
+    required this.mixer,
+    required this.part,
+    required this.number,
+  });
+
+  final KeyboardMixer mixer;
+  final GrooveForgeKeyboardPlugin part;
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _partColors[(number - 1) % _partColors.length];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1D26),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        children: [
+          _StripHeader(part: part, number: number, color: color),
+          _KeySummary(mix: part.mix),
+          _StripSwitches(mixer: mixer, part: part, color: color),
+          MixerPanSlider(
+            pan: part.mix.pan,
+            onChanged: (pan) =>
+                mixer.update(part.id, (mix) => mix.copyWith(pan: pan)),
+          ),
+          Expanded(child: _StripFader(mixer: mixer, part: part)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The part's number and sound, lit while it plays. A tap opens its settings.
+class _StripHeader extends StatelessWidget {
+  const _StripHeader({
+    required this.part,
+    required this.number,
+    required this.color,
+  });
+
+  final GrooveForgeKeyboardPlugin part;
+  final int number;
+  final Color color;
+
+  /// The name the player gave the keyboard, or else its sound's.
+  String _name(AudioEngine engine) =>
+      part.customName ??
+      engine.programNamesForChannel(part.midiChannel - 1)[part.program] ??
+      part.displayName;
+
+  @override
+  Widget build(BuildContext context) {
+    final engine = context.read<AudioEngine>();
+    return ListenableBuilder(
+      listenable: engine.activeNotesRevision,
+      builder: (context, _) {
+        final playing =
+            engine.channels[part.midiChannel - 1].activeNotes.value.isNotEmpty;
+        return Material(
+          color: color.withValues(alpha: playing ? 0.55 : 0.18),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+          child: InkWell(
+            onTap: () => showMixerPartSheet(context, part.id),
+            child: Container(
+              height: 46,
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              alignment: Alignment.center,
+              child: Text(
+                '$number · ${_name(engine)}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  height: 1.2,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// A reminder of the key range and transposition, blank when neither is set:
+/// a part that ignores half the keys would otherwise look broken.
+class _KeySummary extends StatelessWidget {
+  const _KeySummary({required this.mix});
+
+  final KeyboardMix mix;
+
+  @override
+  Widget build(BuildContext context) {
+    final range = mix.hasFullRange
+        ? ''
+        : '${midiNoteName(mix.lowKey)}–${midiNoteName(mix.highKey)}';
+    final shift = mix.transpose == 0 ? '' : signedSemitones(mix.transpose);
+    return SizedBox(
+      height: 16,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          [range, shift].where((text) => text.isNotEmpty).join('  '),
+          style: const TextStyle(fontSize: 11, color: Colors.white70),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mute, solo and layer.
+class _StripSwitches extends StatelessWidget {
+  const _StripSwitches({
+    required this.mixer,
+    required this.part,
+    required this.color,
+  });
+
+  final KeyboardMixer mixer;
+  final GrooveForgeKeyboardPlugin part;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final mix = part.mix;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Row(
+        children: [
+          _StripSwitch(
+            tooltip: l10n.mixerMute,
+            icon: mix.muted ? Icons.volume_off : Icons.volume_up,
+            isOn: mix.muted,
+            color: Colors.redAccent,
+            onTap: () =>
+                mixer.update(part.id, (m) => m.copyWith(muted: !m.muted)),
+          ),
+          _StripSwitch(
+            tooltip: l10n.mixerSolo,
+            icon: Icons.headphones,
+            isOn: mix.solo,
+            color: Colors.amber,
+            onTap: () =>
+                mixer.update(part.id, (m) => m.copyWith(solo: !m.solo)),
+          ),
+          _StripSwitch(
+            tooltip: l10n.mixerLayer,
+            icon: Icons.layers,
+            isOn: mix.layered,
+            color: color,
+            onTap: () =>
+                mixer.update(part.id, (m) => m.copyWith(layered: !m.layered)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One square switch, filled with its colour when on.
+class _StripSwitch extends StatelessWidget {
+  const _StripSwitch({
+    required this.tooltip,
+    required this.icon,
+    required this.isOn,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final bool isOn;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Tooltip(
+            message: tooltip,
+            child: Semantics(
+              button: true,
+              toggled: isOn,
+              child: Material(
+                color: isOn ? color : Colors.white10,
+                borderRadius: BorderRadius.circular(6),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: onTap,
+                  child: SizedBox(
+                    height: 36,
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: isOn ? Colors.black : Colors.white70,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// The level fader, as long as the strip allows, dimmed while the part is
+/// silenced by its mute or by another part's solo.
+class _StripFader extends StatelessWidget {
+  const _StripFader({required this.mixer, required this.part});
+
+  final KeyboardMixer mixer;
+  final GrooveForgeKeyboardPlugin part;
+
+  /// Height the fader's number takes under its track.
+  static const double _labelHeight = 28;
+
+  /// Sets the level. The fader works in fractions, MIDI in whole steps.
+  void _setVolume(double value) => mixer.update(
+        part.id,
+        (mix) => mix.copyWith(volume: value.round()),
+      );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => Center(
+          child: Opacity(
+            opacity: mixer.isAudible(part) ? 1 : 0.4,
+            child: GFFader(
+              value: part.mix.volume.toDouble(),
+              min: 0,
+              max: 127,
+              // A double tap brings the level back to where it started.
+              origin: KeyboardMix.defaultVolume / 127,
+              label: '${part.mix.volume}',
+              height: max(40, constraints.maxHeight - _labelHeight),
+              onChanged: _setVolume,
+            ),
+          ),
+        ),
+      );
+}

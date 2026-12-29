@@ -8,7 +8,8 @@ bool _isBlack(int note) {
   return n == 1 || n == 3 || n == 6 || n == 8 || n == 10;
 }
 
-String _noteName(int note) {
+/// The name of a MIDI note with its octave, middle C (60) being C4.
+String midiNoteName(int note) {
   const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   return '${names[note % 12]}${(note ~/ 12) - 1}';
 }
@@ -742,7 +743,7 @@ class _PianoKeysPainter extends CustomPainter {
       final isActive = snappedNotes.contains(note);
       final isRoot = rootPitchClass != null && note % 12 == rootPitchClass;
       if (isActive || isRoot) {
-        _label(canvas, _noteName(note),
+        _label(canvas, midiNoteName(note),
             isActive ? Colors.indigo.shade900 : Colors.blueAccent,
             isActive ? 10 : 9,
             x + wkw / 2, keyHeight);
@@ -767,7 +768,7 @@ class _PianoKeysPainter extends CustomPainter {
       final isActive = snappedNotes.contains(note);
       final isRoot = rootPitchClass != null && note % 12 == rootPitchClass;
       if (isActive || isRoot) {
-        _label(canvas, _noteName(note),
+        _label(canvas, midiNoteName(note),
             isActive ? Colors.white : Colors.blueAccent,
             8,
             x + bkw / 2, bh);

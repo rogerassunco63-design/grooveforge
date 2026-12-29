@@ -786,6 +786,54 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les câbles longent les modules dans des couloirs parallèles, comme un schéma de câblage, au lieu de pendre entre les prises';
 
   @override
+  String get mixerTitle => 'Table de mixage';
+
+  @override
+  String get mixerAddPart => 'Ajouter un son';
+
+  @override
+  String mixerPart(int number) {
+    return 'Partie $number';
+  }
+
+  @override
+  String get mixerMute => 'Muet';
+
+  @override
+  String get mixerSolo => 'Solo';
+
+  @override
+  String get mixerLayer => 'Jouer avec les autres parties';
+
+  @override
+  String get mixerLayerHint =>
+      'Les parties où ce réglage est actif sonnent ensemble depuis n\'importe lequel de leurs claviers.';
+
+  @override
+  String get mixerPan => 'Panoramique';
+
+  @override
+  String get mixerVolume => 'Volume';
+
+  @override
+  String get mixerTranspose => 'Transposition (demi-tons)';
+
+  @override
+  String get mixerTransposeDown => 'Un demi-ton plus bas';
+
+  @override
+  String get mixerTransposeUp => 'Un demi-ton plus haut';
+
+  @override
+  String get mixerKeys => 'Touches jouées';
+
+  @override
+  String get mixerRemovePart => 'Retirer cette partie';
+
+  @override
+  String get mixerEmpty => 'Aucun son à mixer. Ajoutez-en un pour commencer.';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

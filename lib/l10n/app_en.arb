@@ -419,6 +419,28 @@
   "prefsCollapseRackOnDragSubtitle": "Every module folds while you hold one, so the whole rack fits on screen; in the patch view they keep their sockets",
   "prefsPatchCablesInLanesTitle": "Route patch cables in lanes",
   "prefsPatchCablesInLanesSubtitle": "Cables run beside the modules in parallel lanes, like a wiring diagram, instead of hanging between the jacks",
+  "mixerTitle": "Mixer",
+  "mixerAddPart": "Add a sound",
+  "mixerPart": "Part {number}",
+  "@mixerPart": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mixerMute": "Mute",
+  "mixerSolo": "Solo",
+  "mixerLayer": "Play with the other parts",
+  "mixerLayerHint": "Parts with this on sound together from any of their keyboards.",
+  "mixerPan": "Pan",
+  "mixerVolume": "Volume",
+  "mixerTranspose": "Transpose (semitones)",
+  "mixerTransposeDown": "One semitone down",
+  "mixerTransposeUp": "One semitone up",
+  "mixerKeys": "Keys played",
+  "mixerRemovePart": "Remove this part",
+  "mixerEmpty": "No sound to mix yet. Add one to start.",
   "rackTitle": "Rack",
   "rackAddPlugin": "Add Plugin",
   "rackAddGrooveForgeKeyboard": "GrooveForge Keyboard",
