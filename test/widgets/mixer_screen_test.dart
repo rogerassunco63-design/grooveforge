@@ -13,6 +13,7 @@ import 'package:flutter/services.dart' show FontLoader, SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grooveforge_plugin_ui/grooveforge_plugin_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:grooveforge/l10n/app_localizations.dart';
 import 'package:grooveforge/models/grooveforge_keyboard_plugin.dart';
@@ -20,6 +21,7 @@ import 'package:grooveforge/models/keyboard_mix.dart';
 import 'package:grooveforge/screens/mixer_screen.dart';
 import 'package:grooveforge/services/audio_engine.dart';
 import 'package:grooveforge/services/audio_graph.dart';
+import 'package:grooveforge/services/mixer_scenes.dart';
 import 'package:grooveforge/services/rack_state.dart';
 import 'package:grooveforge/services/transport_engine.dart';
 
@@ -48,6 +50,7 @@ Future<void> _loadFonts() async {
 
 void main() {
   setUpAll(_loadFonts);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   late AudioEngine engine;
   late RackState rack;
@@ -142,10 +145,13 @@ void main() {
           ..update('part-5', (m) => m.copyWith(lowKey: 28, highKey: 59));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.byType(GFFader), findsNWidgets(6));
-        // All of it on screen, none hidden below.
-        final last = tester.getRect(find.byType(GFFader).last);
-        expect(last.bottom, lessThanOrEqualTo(size.height));
+        // The six parts and the master.
+        expect(find.byType(GFFader), findsNWidgets(7));
+        // All of them on screen, none hidden below.
+        for (var i = 0; i < 7; i++) {
+          final fader = tester.getRect(find.byType(GFFader).at(i));
+          expect(fader.bottom, lessThanOrEqualTo(size.height));
+        }
         await picture(tester, name);
       });
     });
@@ -167,8 +173,11 @@ void main() {
         ));
     await withMixer(tester, size: const Size(411, 890), count: 1, body: () async {
       expect(asked.single, hasLength(2));
+      // The button holds it upright instead.
+      await tester.tap(find.byIcon(Icons.screen_rotation));
+      await tester.pumpAndSettle();
+      expect(asked.last, ['DeviceOrientation.portraitUp']);
     });
-    expect(asked, hasLength(2));
     expect(asked.last, isEmpty);
   });
 
@@ -195,6 +204,9 @@ void main() {
         expect(find.text('Adicionar som'), findsOneWidget);
         await tester.tap(find.byIcon(Icons.add));
         await tester.pumpAndSettle();
+        await picture(tester, 'sound_list_pt');
+        await tester.tap(find.byIcon(Icons.piano));
+        await tester.pumpAndSettle();
         expect(find.text('Canal 2'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await picture(tester, 'part_settings_pt');
@@ -205,6 +217,8 @@ void main() {
   testWidgets('adding a sound opens its settings', (tester) async {
     await withMixer(tester, size: const Size(411, 890), count: 1, body: () async {
       await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.piano));
       await tester.pumpAndSettle();
       expect(rack.mixer.parts, hasLength(2));
       expect(find.text('Part 2'), findsOneWidget);
@@ -221,4 +235,56 @@ void main() {
       expect(rack.mixer.parts, hasLength(1));
     });
   });
+
+  testWidgets('the master fader sets the level of everything', (tester) async {
+    await withMixer(tester, size: const Size(890, 411), count: 1, body: () async {
+      final before = engine.fluidSynthGain.value;
+      await tester.drag(find.byType(GFFader).last, const Offset(0, 40));
+      expect(engine.fluidSynthGain.value, lessThan(before));
+      expect(mixOf(0).volume, KeyboardMix.defaultVolume);
+    });
+  });
+
+  for (final (name, size) in [
+    ('scenes_landscape', const Size(890, 411)),
+    ('scenes_portrait', const Size(411, 890)),
+  ]) {
+    testWidgets('a scene is saved, then called with one touch: $name',
+        (tester) async {
+      await withMixer(
+        tester,
+        size: size,
+        count: 3,
+        locale: const Locale('pt'),
+        body: () async {
+          await tester.tap(find.text('Meus sons'));
+          await tester.pumpAndSettle();
+
+          // A free place takes the mixer as it is, under the name typed.
+          await tester.tap(find.byIcon(Icons.add).first);
+          await tester.pumpAndSettle();
+          await tester.enterText(find.byType(TextField), 'Piano + Pad');
+          await tester.tap(find.text('SALVAR'));
+          await tester.pumpAndSettle();
+          expect(find.text('Piano + Pad'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
+
+          // The mixer changes, and one touch brings it back.
+          rack
+            ..removePlugin('part-2')
+            ..setPluginPatch('part-0', 20);
+          await tester.tap(find.text('Piano + Pad'));
+          await tester.pumpAndSettle();
+          expect(rack.mixer.parts.map((p) => p.program), [0, 4, 89]);
+
+          await tester.longPress(find.text('Piano + Pad'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.byIcon(Icons.delete_outline));
+          await tester.pumpAndSettle();
+          expect(MixerScenes.instance[0], isNull);
+        },
+      );
+    });
+  }
 }

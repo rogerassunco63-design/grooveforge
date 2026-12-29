@@ -833,6 +833,46 @@ class AppLocalizationsPt extends AppLocalizations {
       'Ainda não há som no mixer. Adicione um para começar.';
 
   @override
+  String get mixerMuteShort => 'MUDO';
+
+  @override
+  String get mixerSoloShort => 'SOLO';
+
+  @override
+  String get mixerLayerShort => 'JUNTO';
+
+  @override
+  String get mixerBrowse => 'Buscar timbre no aparelho (.sf2)';
+
+  @override
+  String get mixerTurn => 'Girar o mixer';
+
+  @override
+  String get mixerOpensFirstTitle => 'Abrir no mixer';
+
+  @override
+  String get mixerOpensFirstSubtitle =>
+      'O app já abre no mixer. A seta de voltar leva ao rack.';
+
+  @override
+  String get mixerScenes => 'Meus sons';
+
+  @override
+  String get mixerScenesPrevious => 'Página anterior';
+
+  @override
+  String get mixerScenesNext => 'Próxima página';
+
+  @override
+  String get mixerSceneReplace => 'Substituir pelo mixer atual';
+
+  @override
+  String get mixerSceneName => 'Nome deste som';
+
+  @override
+  String get mixerMaster => 'MASTER';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

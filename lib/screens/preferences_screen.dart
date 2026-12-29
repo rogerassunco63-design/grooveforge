@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/file_picker_service.dart';
+import '../services/mixer_preferences.dart';
 import 'package:flutter_midi_command/flutter_midi_command.dart';
 import 'package:grooveforge/services/midi_service.dart';
 import 'package:grooveforge/services/audio_engine.dart';
@@ -351,6 +352,20 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   trailing: Switch(
                     value: density.compact,
                     onChanged: density.setCompact,
+                  ),
+                ),
+              ),
+            ),
+            Card(
+              child: ListenableBuilder(
+                listenable: MixerPreferences.instance,
+                builder: (context, _) => _ResponsivePreferenceRow(
+                  icon: const Icon(Icons.tune, color: Colors.tealAccent),
+                  title: loc.mixerOpensFirstTitle,
+                  subtitle: loc.mixerOpensFirstSubtitle,
+                  trailing: Switch(
+                    value: MixerPreferences.instance.opensFirst,
+                    onChanged: MixerPreferences.instance.setOpensFirst,
                   ),
                 ),
               ),

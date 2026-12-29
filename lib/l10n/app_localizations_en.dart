@@ -831,6 +831,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerEmpty => 'No sound to mix yet. Add one to start.';
 
   @override
+  String get mixerMuteShort => 'MUTE';
+
+  @override
+  String get mixerSoloShort => 'SOLO';
+
+  @override
+  String get mixerLayerShort => 'LAYER';
+
+  @override
+  String get mixerBrowse => 'Find a sound on this device (.sf2)';
+
+  @override
+  String get mixerTurn => 'Turn the mixer';
+
+  @override
+  String get mixerOpensFirstTitle => 'Start in the mixer';
+
+  @override
+  String get mixerOpensFirstSubtitle =>
+      'The app opens on the mixer. Its back arrow leads to the rack.';
+
+  @override
+  String get mixerScenes => 'My sounds';
+
+  @override
+  String get mixerScenesPrevious => 'Previous page';
+
+  @override
+  String get mixerScenesNext => 'Next page';
+
+  @override
+  String get mixerSceneReplace => 'Replace with the current mixer';
+
+  @override
+  String get mixerSceneName => 'Name of this sound';
+
+  @override
+  String get mixerMaster => 'MASTER';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

@@ -1462,6 +1462,12 @@ class AudioEngine extends ChangeNotifier {
 
       try {
         sf2Presets[targetPath] = await Sf2Parser.parsePresets(targetPath);
+        // Channels already on this file could not check their preset exists
+        // until now (see [playablePatch]).
+        for (var channel = 0; channel < channels.length; channel++) {
+          if (channels[channel].soundfontPath != targetPath) continue;
+          _applyChannelInstrument(channel);
+        }
       } catch (e) {
         debugPrint('Error parsing SF2 presets: $e');
       }
@@ -1555,10 +1561,12 @@ class AudioEngine extends ChangeNotifier {
         state.soundfontPath == kMidiControllerOnlySoundfont) {
       return;
     }
+    final patch = playablePatch(channel);
     if (!kIsWeb && (Platform.isLinux || Platform.isMacOS || Platform.isWindows)) {
       int? sfId = _sfPathToIdLinux[state.soundfontPath!];
       if (sfId != null) {
-        AudioInputFFI().keyboardProgramSelect(channel, sfId, state.bank, state.program);
+        AudioInputFFI()
+            .keyboardProgramSelect(channel, sfId, patch.bank, patch.program);
       }
     } else {
       // On Android, prefer the channel's dedicated synth. Until it exists
@@ -1572,11 +1580,34 @@ class AudioEngine extends ChangeNotifier {
         _midiPro.selectInstrument(
           sfId: sfId,
           channel: channel,
-          bank: state.bank,
-          program: state.program,
+          bank: patch.bank,
+          program: patch.program,
         );
       }
     }
+  }
+
+  /// The bank and program [channel] (0-based) really plays: the ones chosen,
+  /// or the first its soundfont has when it lacks them.
+  ///
+  /// Many soundfonts hold a single piano. Asked for a preset that is not in
+  /// the file, FluidSynth selects none and the channel goes silent, while the
+  /// pickers show the first preset as if it were playing.
+  ({int bank, int program}) playablePatch(int channel) {
+    final state = channels[channel];
+    final chosen = (bank: state.bank, program: state.program);
+    final presets = sf2Presets[state.soundfontPath];
+    if (presets == null || presets.isEmpty) return chosen;
+
+    final bank = presets.containsKey(state.bank)
+        ? state.bank
+        : presets.keys.reduce(min);
+    final programs = presets[bank]!.keys;
+    if (programs.isEmpty) return chosen;
+    final program = programs.contains(state.program)
+        ? state.program
+        : programs.reduce(min);
+    return (bank: bank, program: program);
   }
 
   // ─── Synth dispatch (Android, iOS, web) ────────────────────────────────────

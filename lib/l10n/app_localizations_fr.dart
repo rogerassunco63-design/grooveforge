@@ -834,6 +834,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerEmpty => 'Aucun son à mixer. Ajoutez-en un pour commencer.';
 
   @override
+  String get mixerMuteShort => 'MUET';
+
+  @override
+  String get mixerSoloShort => 'SOLO';
+
+  @override
+  String get mixerLayerShort => 'ENSEMBLE';
+
+  @override
+  String get mixerBrowse => 'Chercher un son sur cet appareil (.sf2)';
+
+  @override
+  String get mixerTurn => 'Tourner la table de mixage';
+
+  @override
+  String get mixerOpensFirstTitle => 'Démarrer dans la table de mixage';
+
+  @override
+  String get mixerOpensFirstSubtitle =>
+      'L\'application s\'ouvre sur la table de mixage. Sa flèche de retour mène au rack.';
+
+  @override
+  String get mixerScenes => 'Mes sons';
+
+  @override
+  String get mixerScenesPrevious => 'Page précédente';
+
+  @override
+  String get mixerScenesNext => 'Page suivante';
+
+  @override
+  String get mixerSceneReplace => 'Remplacer par la table actuelle';
+
+  @override
+  String get mixerSceneName => 'Nom de ce son';
+
+  @override
+  String get mixerMaster => 'MASTER';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

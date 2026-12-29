@@ -353,6 +353,7 @@ class _AddPluginSheetContentState extends State<_AddPluginSheetContent> {
                   GrooveForgeKeyboardPlugin(
                     id: rack.generateSlotId(),
                     midiChannel: ch,
+                    mix: rack.mixer.mixForNewKeyboard,
                   ),
                 );
               },

@@ -6,16 +6,18 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/keyboard_mixer.dart';
+import '../services/mixer_preferences.dart';
 import '../services/rack_state.dart';
-import '../widgets/mixer/mixer_part_sheet.dart';
+import '../widgets/mixer/mixer_master_strip.dart';
+import '../widgets/mixer/mixer_sound_picker.dart';
 import '../widgets/mixer/mixer_strip.dart';
+import 'mixer_scenes_screen.dart';
+import 'preferences_screen.dart';
 
 /// The mixer: every keyboard of the rack as a strip with a fader, to balance
 /// sounds that play together and switch between them on stage.
 ///
-/// Opened over the rack, which goes on taking notes underneath. On a phone it
-/// lies on its side, even with the system's rotation locked: six strips side
-/// by side are what a mixer looks like.
+/// Opened over the rack, which goes on taking notes underneath.
 class MixerScreen extends StatefulWidget {
   /// Creates the mixer of the rack found in the providers.
   const MixerScreen({super.key});
@@ -28,27 +30,52 @@ class _MixerScreenState extends State<MixerScreen> {
   /// Under this width, measured on the short side, a screen is a phone's.
   static const double _phoneSide = 600;
 
-  /// Whether the screen was turned, and must be given back on the way out.
-  bool _turned = false;
+  /// Whether this is a phone, whose mixer is held one way. Null until the
+  /// first layout. A tablet or a window is left as it is.
+  bool? _isPhone;
+
+  MixerPreferences get _preferences => MixerPreferences.instance;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Runs again when the screen has turned: once is enough.
-    if (_turned || MediaQuery.sizeOf(context).shortestSide >= _phoneSide) return;
-    _turned = true;
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    if (_isPhone != null) return;
+    _isPhone = MediaQuery.sizeOf(context).shortestSide < _phoneSide;
+    if (!_isPhone!) return;
+    _preferences.addListener(_turnScreen);
+    _preferences.load();
   }
+
+  /// Holds the screen the way the player chose, even with the system's
+  /// rotation locked.
+  void _turnScreen() => SystemChrome.setPreferredOrientations(
+        _preferences.landscape
+            ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+            : [DeviceOrientation.portraitUp],
+      );
 
   @override
   void dispose() {
-    // An empty list hands the choice back to the system.
-    if (_turned) SystemChrome.setPreferredOrientations([]);
+    if (_isPhone ?? false) {
+      _preferences.removeListener(_turnScreen);
+      // An empty list hands the choice back to the system.
+      SystemChrome.setPreferredOrientations([]);
+    }
     super.dispose();
   }
+
+  /// Opens the wall of scenes over the mixer.
+  void _openScenes() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const MixerScenesScreen()),
+      );
+
+  /// Opens the app's preferences over the mixer.
+  void _openPreferences() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const PreferencesScreen()),
+      );
 
   /// Under this height the title bar shrinks: a phone lying on its side.
   static const double _shortHeight = 480;
@@ -62,6 +89,25 @@ class _MixerScreenState extends State<MixerScreen> {
       appBar: AppBar(
         toolbarHeight: short ? 40 : null,
         title: Text(l10n.mixerTitle),
+        actions: [
+          TextButton.icon(
+            onPressed: _openScenes,
+            icon: const Icon(Icons.grid_view),
+            label: Text(l10n.mixerScenes),
+          ),
+          if (_isPhone ?? false)
+            IconButton(
+              icon: const Icon(Icons.screen_rotation),
+              tooltip: l10n.mixerTurn,
+              onPressed: () =>
+                  _preferences.setLandscape(!_preferences.landscape),
+            ),
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: l10n.synthTooltipSettings,
+            onPressed: _openPreferences,
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -69,7 +115,12 @@ class _MixerScreenState extends State<MixerScreen> {
         // for the faders themselves.
         child: ListenableBuilder(
           listenable: Listenable.merge([rack, rack.mixer]),
-          builder: (context, _) => _MixerGrid(mixer: rack.mixer),
+          builder: (context, _) => Row(
+            children: [
+              Expanded(child: _MixerGrid(mixer: rack.mixer)),
+              const MixerMasterStrip(),
+            ],
+          ),
         ),
       ),
     );
@@ -87,7 +138,7 @@ class _MixerGrid extends StatelessWidget {
   static const double _minStripHeight = 230;
 
   /// Width from which six strips fit side by side.
-  static const double _wide = 600;
+  static const double _wide = 520;
 
   /// Space around each strip.
   static const double _gap = 4;
@@ -103,7 +154,7 @@ class _MixerGrid extends StatelessWidget {
           part: part,
           number: index + 1,
         ),
-      if (mixer.canAddPart) _AddPartTile(mixer: mixer, isFirst: parts.isEmpty),
+      if (mixer.canAddPart) _AddPartTile(isFirst: parts.isEmpty),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -139,26 +190,16 @@ class _MixerGrid extends StatelessWidget {
 
 /// The empty strip that adds a part and lets the player pick its sound.
 class _AddPartTile extends StatelessWidget {
-  const _AddPartTile({required this.mixer, required this.isFirst});
-
-  final KeyboardMixer mixer;
+  const _AddPartTile({required this.isFirst});
 
   /// Whether the mixer is empty, which deserves a word of explanation.
   final bool isFirst;
-
-  /// Adds the part, then opens its settings: it starts on the first sound,
-  /// which is rarely the one wanted.
-  void _add(BuildContext context) {
-    final part = mixer.addPart();
-    if (part == null) return;
-    showMixerPartSheet(context, part.id);
-  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return OutlinedButton(
-      onPressed: () => _add(context),
+      onPressed: () => addMixerSound(context),
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.all(8),
         side: const BorderSide(color: Colors.white24),

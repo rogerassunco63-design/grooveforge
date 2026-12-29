@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../constants/soundfont_sentinels.dart';
 import '../models/grooveforge_keyboard_plugin.dart';
 import '../models/keyboard_mix.dart';
+import '../models/mixer_scene.dart';
 import '../models/plugin_instance.dart';
 import 'audio_engine.dart';
 import 'rack_state.dart';
@@ -64,27 +65,88 @@ class KeyboardMixer extends ChangeNotifier {
     _rack.scheduleSave();
   }
 
-  /// Adds a keyboard that plays together with the first one, and returns it,
-  /// or null when there is no room ([canAddPart]).
+  /// The mix of a keyboard added from the rack: it joins the layer when there
+  /// is one, so it is heard with the sounds already playing together.
+  KeyboardMix get mixForNewKeyboard =>
+      KeyboardMix(layered: parts.any((p) => p.mix.layered));
+
+  /// Adds a keyboard on [soundfontPath] that plays together with the others,
+  /// and returns it, or null when there is no room ([canAddPart]).
   ///
-  /// A second part is wanted under the same keys: a pad behind a piano. A
-  /// lone first part therefore joins the layer; with several parts, the
-  /// player has already chosen which ones do.
-  GrooveForgeKeyboardPlugin? addPart() {
+  /// A new part is wanted under the same keys: a pad behind a piano. When no
+  /// part is layered yet, all of them join, or the new one would be layered
+  /// with nothing and stay silent.
+  GrooveForgeKeyboardPlugin? addPart({String? soundfontPath}) {
     if (!canAddPart) return null;
     final existing = parts;
-    if (existing.length == 1) {
-      existing.single.mix = existing.single.mix.copyWith(layered: true);
+    if (!existing.any((p) => p.mix.layered)) {
+      for (final part in existing) {
+        part.mix = part.mix.copyWith(layered: true);
+      }
     }
     final part = GrooveForgeKeyboardPlugin(
       id: _rack.generateSlotId(),
       midiChannel: _rack.nextAvailableMidiChannel(),
-      soundfontPath: _engine.loadedSoundfonts.firstOrNull,
+      soundfontPath: soundfontPath ?? _engine.loadedSoundfonts.firstOrNull,
       mix: const KeyboardMix(layered: true),
     );
     _rack.addPlugin(part);
     notifyListeners();
     return part;
+  }
+
+  /// Turns the mixer into [scene]: its sounds, levels, layers and key ranges.
+  ///
+  /// Keyboards are reused in place, and only added or removed for the
+  /// difference: one that keeps its soundfont changes sound at once, where a
+  /// new one would have to load the file.
+  void applyScene(MixerScene scene) {
+    final wanted = scene.parts;
+    if (wanted.isEmpty) return;
+    for (final extra in parts.skip(wanted.length).toList()) {
+      _rack.removePlugin(extra.id);
+    }
+    final existing = parts;
+    for (final (index, scenePart) in wanted.indexed) {
+      if (index < existing.length) {
+        _changeInto(existing[index], scenePart);
+      } else {
+        _addScenePart(scenePart);
+      }
+    }
+    notifyListeners();
+  }
+
+  /// The soundfont of [part], or the default one if its file is gone.
+  String? _soundfontOf(ScenePart part) =>
+      _engine.loadedSoundfonts.contains(part.soundfontPath)
+          ? part.soundfontPath
+          : _engine.loadedSoundfonts.firstOrNull;
+
+  /// Gives [keyboard] the sound and mix of [part].
+  void _changeInto(GrooveForgeKeyboardPlugin keyboard, ScenePart part) {
+    keyboard
+      ..program = part.program
+      ..bank = part.bank
+      ..customName = part.customName
+      ..mix = part.mix;
+    _rack.setPluginSoundfont(keyboard.id, _soundfontOf(part));
+  }
+
+  /// Adds a keyboard with the sound and mix of [part], on a free channel.
+  void _addScenePart(ScenePart part) {
+    final channel = _rack.nextAvailableMidiChannel();
+    if (channel == -1) return;
+    _rack.addPlugin(
+      GrooveForgeKeyboardPlugin(
+        id: _rack.generateSlotId(),
+        midiChannel: channel,
+        soundfontPath: _soundfontOf(part),
+        bank: part.bank,
+        program: part.program,
+        mix: part.mix,
+      )..customName = part.customName,
+    );
   }
 
   /// Whether [part] is heard: not muted, and solo if any part is.

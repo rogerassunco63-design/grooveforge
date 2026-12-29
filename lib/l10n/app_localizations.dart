@@ -1540,6 +1540,84 @@ abstract class AppLocalizations {
   /// **'No sound to mix yet. Add one to start.'**
   String get mixerEmpty;
 
+  /// No description provided for @mixerMuteShort.
+  ///
+  /// In en, this message translates to:
+  /// **'MUTE'**
+  String get mixerMuteShort;
+
+  /// No description provided for @mixerSoloShort.
+  ///
+  /// In en, this message translates to:
+  /// **'SOLO'**
+  String get mixerSoloShort;
+
+  /// No description provided for @mixerLayerShort.
+  ///
+  /// In en, this message translates to:
+  /// **'LAYER'**
+  String get mixerLayerShort;
+
+  /// No description provided for @mixerBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a sound on this device (.sf2)'**
+  String get mixerBrowse;
+
+  /// No description provided for @mixerTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the mixer'**
+  String get mixerTurn;
+
+  /// No description provided for @mixerOpensFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start in the mixer'**
+  String get mixerOpensFirstTitle;
+
+  /// No description provided for @mixerOpensFirstSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The app opens on the mixer. Its back arrow leads to the rack.'**
+  String get mixerOpensFirstSubtitle;
+
+  /// No description provided for @mixerScenes.
+  ///
+  /// In en, this message translates to:
+  /// **'My sounds'**
+  String get mixerScenes;
+
+  /// No description provided for @mixerScenesPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get mixerScenesPrevious;
+
+  /// No description provided for @mixerScenesNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get mixerScenesNext;
+
+  /// No description provided for @mixerSceneReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with the current mixer'**
+  String get mixerSceneReplace;
+
+  /// No description provided for @mixerSceneName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this sound'**
+  String get mixerSceneName;
+
+  /// No description provided for @mixerMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'MASTER'**
+  String get mixerMaster;
+
   /// No description provided for @rackTitle.
   ///
   /// In en, this message translates to:

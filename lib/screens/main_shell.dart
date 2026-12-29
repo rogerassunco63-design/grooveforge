@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/audio_latency_monitor.dart';
+import '../services/mixer_preferences.dart';
 import '../widgets/rehearsals_layer.dart';
+import 'mixer_screen.dart';
 import 'rack_screen.dart';
 import 'rehearsals_screen.dart';
 
@@ -99,6 +101,24 @@ class _MainShellState extends State<MainShell> {
     // than from a screen because the indicator lives in more than one, and a
     // latch taken while the rack was on screen still matters in Rehearsals.
     AudioLatencyMonitor.instance.start();
+    _openMixerFirst();
+  }
+
+  /// Starts the app in the mixer, unless the player turned that off. The rack
+  /// is built underneath, where the mixer's back arrow leads.
+  Future<void> _openMixerFirst() async {
+    final preferences = MixerPreferences.instance;
+    await preferences.load();
+    // A route cannot be pushed while the shell's first frame is being built.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !preferences.opensFirst) return;
+    Navigator.push(
+      context,
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => const MixerScreen(),
+        transitionDuration: Duration.zero,
+      ),
+    );
   }
 
   /// Rebuilds after the current frame rather than inside it.

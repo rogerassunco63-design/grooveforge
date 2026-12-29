@@ -24,6 +24,18 @@ const List<Color> _partColors = [
   Color(0xFF90A4FF),
 ];
 
+/// The colour of part [number], counted from 1.
+Color partColor(int number) => _partColors[(number - 1) % _partColors.length];
+
+/// What to call [part]: the name the player gave it, or else its sound's.
+String mixerPartName(AudioEngine engine, GrooveForgeKeyboardPlugin part) {
+  final channel = part.midiChannel - 1;
+  final program = engine.playablePatch(channel).program;
+  return part.customName ??
+      engine.programNamesForChannel(channel)[program] ??
+      part.displayName;
+}
+
 /// One part of the mixer: its sound, its switches, its pan and its fader.
 ///
 /// What is set once and left alone (the sound, the key range, transposition)
@@ -43,7 +55,7 @@ class MixerStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _partColors[(number - 1) % _partColors.length];
+    final color = partColor(number);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: const Color(0xFF1E1D26),
@@ -79,12 +91,6 @@ class _StripHeader extends StatelessWidget {
   final int number;
   final Color color;
 
-  /// The name the player gave the keyboard, or else its sound's.
-  String _name(AudioEngine engine) =>
-      part.customName ??
-      engine.programNamesForChannel(part.midiChannel - 1)[part.program] ??
-      part.displayName;
-
   @override
   Widget build(BuildContext context) {
     final engine = context.read<AudioEngine>();
@@ -104,7 +110,7 @@ class _StripHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               alignment: Alignment.center,
               child: Text(
-                '$number · ${_name(engine)}',
+                '$number · ${mixerPartName(engine, part)}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -170,6 +176,7 @@ class _StripSwitches extends StatelessWidget {
         children: [
           _StripSwitch(
             tooltip: l10n.mixerMute,
+            label: l10n.mixerMuteShort,
             icon: mix.muted ? Icons.volume_off : Icons.volume_up,
             isOn: mix.muted,
             color: Colors.redAccent,
@@ -178,6 +185,7 @@ class _StripSwitches extends StatelessWidget {
           ),
           _StripSwitch(
             tooltip: l10n.mixerSolo,
+            label: l10n.mixerSoloShort,
             icon: Icons.headphones,
             isOn: mix.solo,
             color: Colors.amber,
@@ -186,6 +194,7 @@ class _StripSwitches extends StatelessWidget {
           ),
           _StripSwitch(
             tooltip: l10n.mixerLayer,
+            label: l10n.mixerLayerShort,
             icon: Icons.layers,
             isOn: mix.layered,
             color: color,
@@ -202,6 +211,7 @@ class _StripSwitches extends StatelessWidget {
 class _StripSwitch extends StatelessWidget {
   const _StripSwitch({
     required this.tooltip,
+    required this.label,
     required this.icon,
     required this.isOn,
     required this.color,
@@ -209,13 +219,18 @@ class _StripSwitch extends StatelessWidget {
   });
 
   final String tooltip;
+
+  /// The word under the icon: what a switch does must be read, not guessed.
+  final String label;
   final IconData icon;
   final bool isOn;
   final Color color;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Expanded(
+  Widget build(BuildContext context) {
+    final ink = isOn ? Colors.black : Colors.white70;
+    return Expanded(
         child: Padding(
           padding: const EdgeInsets.all(2),
           child: Tooltip(
@@ -231,10 +246,23 @@ class _StripSwitch extends StatelessWidget {
                   onTap: onTap,
                   child: SizedBox(
                     height: 36,
-                    child: Icon(
-                      icon,
-                      size: 18,
-                      color: isOn ? Colors.black : Colors.white70,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, size: 17, color: ink),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 9,
+                              height: 1.2,
+                              fontWeight: FontWeight.bold,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -242,7 +270,7 @@ class _StripSwitch extends StatelessWidget {
             ),
           ),
         ),
-      );
+      );  }
 }
 
 /// The level fader, as long as the strip allows, dimmed while the part is

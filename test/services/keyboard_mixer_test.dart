@@ -8,6 +8,7 @@ import 'package:grooveforge/constants/soundfont_sentinels.dart';
 import 'package:grooveforge/models/audio_port_id.dart';
 import 'package:grooveforge/models/grooveforge_keyboard_plugin.dart';
 import 'package:grooveforge/models/keyboard_mix.dart';
+import 'package:grooveforge/models/mixer_scene.dart';
 import 'package:grooveforge/services/audio_engine.dart';
 import 'package:grooveforge/services/audio_graph.dart';
 import 'package:grooveforge/services/keyboard_mixer.dart';
@@ -224,6 +225,74 @@ void main() {
       }
       expect(mixer.parts, hasLength(KeyboardMixer.partCount));
       expect(mixer.addPart(), isNull);
+    });
+
+    test('a third and a fourth sound play with the first two', () {
+      // Two keyboards from the rack, never layered.
+      final piano = addKeyboard('piano', 1);
+      addKeyboard('strings', 2);
+      mixer
+        ..addPart()
+        ..addPart();
+      for (final channel in engine.channels) {
+        channel.soundfontPath = riffMode;
+      }
+      press(piano, 60);
+      expect(sink.take(), hasLength(4));
+    });
+
+    test('a keyboard added from the rack joins an existing layer', () {
+      addKeyboard('piano', 1);
+      expect(mixer.mixForNewKeyboard.layered, isFalse);
+      mixer.addPart();
+      expect(mixer.mixForNewKeyboard.layered, isTrue);
+    });
+
+    test('a scene comes back whole after a trip through storage', () {
+      final piano = addKeyboard(
+        'piano',
+        1,
+        const KeyboardMix(layered: true, lowKey: 60, transpose: 12),
+      );
+      final pad = mixer.addPart()!;
+      rack.setPluginPatch(pad.id, 89);
+      final scene = MixerScene.fromJson(MixerScene(
+        name: 'Piano + Pad',
+        parts: mixer.parts.map(ScenePart.of).toList(),
+      ).toJson());
+
+      rack
+        ..removePlugin(pad.id)
+        ..setPluginPatch('piano', 20);
+      mixer.update('piano', (_) => const KeyboardMix());
+      mixer.applyScene(scene);
+
+      expect(mixer.parts, hasLength(2));
+      expect(mixer.parts.first, same(piano));
+      expect(piano.program, 0);
+      expect(piano.mix.lowKey, 60);
+      expect(piano.mix.transpose, 12);
+      expect(mixer.parts.last.program, 89);
+
+      // A smaller scene takes the extra keyboards away.
+      mixer.applyScene(MixerScene(name: 'Piano', parts: [scene.parts.first]));
+      expect(mixer.parts, [same(piano)]);
+    });
+
+    test('a sound missing from the file gives way to one it has', () {
+      engine.sf2Presets[_sf] = {
+        1: {5: 'Grand'},
+      };
+      addKeyboard('piano', 1);
+      engine.channels[0]
+        ..soundfontPath = _sf
+        ..bank = 0
+        ..program = 48;
+      expect(engine.playablePatch(0), (bank: 1, program: 5));
+      engine.channels[0]
+        ..bank = 1
+        ..program = 5;
+      expect(engine.playablePatch(0), (bank: 1, program: 5));
     });
 
     test('a keyboard without a sound is not a part', () {
