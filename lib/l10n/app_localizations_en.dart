@@ -849,6 +849,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerBrowse => 'Find a sound on this device (.sf2)';
 
   @override
+  String get mixerChangeSound => 'Choose another sound';
+
+  @override
+  String get sfzImportFolder => 'Import SFZ instruments from a folder';
+
+  @override
+  String get sfzImportZip => 'Import SFZ instruments from a .zip';
+
+  @override
+  String sfzCopying(int megabytes) {
+    return 'Copying… $megabytes MB';
+  }
+
+  @override
+  String get sfzNoInstrument => 'No .sfz file was found there.';
+
+  @override
+  String get sfzNotAZip =>
+      'This file is not a .zip. Unpack it first, then import the folder.';
+
+  @override
+  String get sfzNoSpace => 'There is not enough room on the device.';
+
+  @override
+  String get sfzUnreadable => 'The instrument could not be copied.';
+
+  @override
+  String sfzLoadError(String name) {
+    return '$name cannot play: its recordings were not found.';
+  }
+
+  @override
+  String sfzDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get sfzDeleteBody =>
+      'The app\'s copy is deleted from the device. Scenes that use it will play another sound.';
+
+  @override
   String get mixerTurn => 'Turn the mixer';
 
   @override

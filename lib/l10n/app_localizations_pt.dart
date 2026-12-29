@@ -851,6 +851,47 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixerBrowse => 'Buscar timbre no aparelho (.sf2)';
 
   @override
+  String get mixerChangeSound => 'Escolher outro som';
+
+  @override
+  String get sfzImportFolder => 'Importar SFZ de uma pasta';
+
+  @override
+  String get sfzImportZip => 'Importar SFZ de um arquivo .zip';
+
+  @override
+  String sfzCopying(int megabytes) {
+    return 'Copiando… $megabytes MB';
+  }
+
+  @override
+  String get sfzNoInstrument => 'Nenhum arquivo .sfz foi encontrado ali.';
+
+  @override
+  String get sfzNotAZip =>
+      'Este arquivo não é um .zip. Descompacte e importe a pasta.';
+
+  @override
+  String get sfzNoSpace => 'Não há espaço suficiente no aparelho.';
+
+  @override
+  String get sfzUnreadable => 'Não foi possível copiar o instrumento.';
+
+  @override
+  String sfzLoadError(String name) {
+    return '$name não toca: as gravações dele não foram encontradas.';
+  }
+
+  @override
+  String sfzDeleteTitle(String name) {
+    return 'Apagar $name?';
+  }
+
+  @override
+  String get sfzDeleteBody =>
+      'A cópia do app será apagada do aparelho. Os registros que usam este som vão tocar outro.';
+
+  @override
   String get mixerTurn => 'Girar o mixer';
 
   @override

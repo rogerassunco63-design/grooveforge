@@ -105,13 +105,18 @@ class FlutterMidiProPlugin: FlutterPlugin, MethodCallHandler {
           val program = call.argument<Int>("program")?:0
           val audioManager = flutterPluginBinding.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-          // Mute while loading to prevent a click when FluidSynth reinitialises.
-          audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
-
-          val sfId = loadSoundfont(path, bank, program)
-          delay(250)
-
-          audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+          // An SFZ instrument can take many seconds to load, and does not click:
+          // what already plays goes on meanwhile.
+          val sfId = if (path.endsWith(".sfz", ignoreCase = true)) {
+            loadSoundfont(path, bank, program)
+          } else {
+            // Mute while loading to prevent a click when FluidSynth reinitialises.
+            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
+            val id = loadSoundfont(path, bank, program)
+            delay(250)
+            audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
+            id
+          }
 
           withContext(Dispatchers.Main) {
             if (sfId == -1) {

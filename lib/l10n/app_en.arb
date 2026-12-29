@@ -447,6 +447,38 @@
   "mixerSoloShort": "SOLO",
   "mixerLayerShort": "ON",
   "mixerBrowse": "Find a sound on this device (.sf2)",
+  "mixerChangeSound": "Choose another sound",
+  "sfzImportFolder": "Import SFZ instruments from a folder",
+  "sfzImportZip": "Import SFZ instruments from a .zip",
+  "sfzCopying": "Copying… {megabytes} MB",
+  "@sfzCopying": {
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "sfzNoInstrument": "No .sfz file was found there.",
+  "sfzNotAZip": "This file is not a .zip. Unpack it first, then import the folder.",
+  "sfzNoSpace": "There is not enough room on the device.",
+  "sfzUnreadable": "The instrument could not be copied.",
+  "sfzLoadError": "{name} cannot play: its recordings were not found.",
+  "@sfzLoadError": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sfzDeleteTitle": "Delete {name}?",
+  "@sfzDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sfzDeleteBody": "The app's copy is deleted from the device. Scenes that use it will play another sound.",
   "mixerTurn": "Turn the mixer",
   "mixerOpensFirstTitle": "Start in the mixer",
   "mixerOpensFirstSubtitle": "The app opens on the mixer. Its back arrow leads to the rack.",

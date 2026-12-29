@@ -73,9 +73,9 @@ class _PartSettings extends StatelessWidget {
   void _update(KeyboardMix Function(KeyboardMix mix) change) =>
       _mixer.update(part.id, change);
 
-  /// Fetches a soundfont from the device and gives it to this part.
-  Future<void> _browse(BuildContext context) async {
-    final path = await browseForSoundfont(context);
+  /// Gives this part another sound, already loaded or fetched now.
+  Future<void> _changeSound(BuildContext context) async {
+    final path = await chooseMixerSound(context);
     if (path != null) rack.setPluginSoundfont(part.id, path);
   }
 
@@ -100,9 +100,9 @@ class _PartSettings extends StatelessWidget {
         const SizedBox(height: 8),
         GrooveForgeKeyboardSlotUI(plugin: part),
         TextButton.icon(
-          onPressed: () => _browse(context),
-          icon: const Icon(Icons.folder_open),
-          label: Text(l10n.mixerBrowse),
+          onPressed: () => _changeSound(context),
+          icon: const Icon(Icons.library_music_outlined),
+          label: Text(l10n.mixerChangeSound),
         ),
         const SizedBox(height: 8),
         SwitchListTile(

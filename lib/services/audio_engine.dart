@@ -11,6 +11,7 @@ import 'package:flutter_midi_command/flutter_midi_command.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:grooveforge/services/cc_mapping_service.dart';
 import '../services/sf2_parser.dart';
+import '../services/sfz_library.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:grooveforge/constants/soundfont_sentinels.dart';
 import 'package:grooveforge/models/chord_detector.dart';
@@ -359,6 +360,14 @@ class AudioEngine extends ChangeNotifier {
   final ValueNotifier<int> channelSynthsRevision = ValueNotifier(0);
 
   final Map<String, Map<int, Map<int, String>>> sf2Presets = {};
+
+  /// The SFZ packages among [loadedSoundfonts], by path.
+  final Map<String, SfzPackage> _sfzPackages = {};
+
+  /// Channels (0-based) whose sound is being loaded. An SFZ instrument can
+  /// take many seconds, during which the previous sound goes on playing.
+  final ValueNotifier<Set<int>> loadingChannels = ValueNotifier(const {});
+
   final List<ChannelState> channels = List.generate(16, (i) => ChannelState());
 
   /// Bumped whenever any channel's held notes change.
@@ -1284,7 +1293,7 @@ class AudioEngine extends ChangeNotifier {
       if (savedSfs != null) {
         for (final path in savedSfs) {
           final file = File(path);
-          if (file.existsSync()) {
+          if (file.existsSync() || Directory(path).existsSync()) {
             final migratedPath = await loadSoundfont(file, save: false);
             migrationMap[path] = migratedPath;
           }
@@ -1393,6 +1402,9 @@ class AudioEngine extends ChangeNotifier {
           'GrooveForge Web: loadSoundfont(File) is not supported on web.');
       return soundfont.path;
     }
+    if (SfzPackage.isPackage(soundfont.path)) {
+      return _loadSfzPackage(soundfont.path, save: save);
+    }
     try {
       final appSupportDir = await getApplicationSupportDirectory();
       final soundfontsDirPath = p.join(appSupportDir.path, 'soundfonts');
@@ -1488,6 +1500,31 @@ class AudioEngine extends ChangeNotifier {
     }
   }
 
+  /// Adds the SFZ package at [path] to the loaded soundfonts, its instruments
+  /// as presets. They are only read from storage once a channel plays them.
+  Future<String> _loadSfzPackage(String path, {required bool save}) async {
+    if (loadedSoundfonts.contains(path)) return path;
+    try {
+      final package = await SfzPackage.read(path);
+      _sfzPackages[path] = package;
+      sf2Presets[path] = package.presets;
+      loadedSoundfonts.add(path);
+      // Channels set to it before it was listed (a project being opened).
+      if (_synthChannels.isNotEmpty) {
+        unawaited(_enqueueChannelSynthJob(_reconcileChannelSynths));
+      }
+      if (save) await _saveState();
+      toastNotifier.value = SoundfontLoadedToast(p.basename(path));
+      stateNotifier.value++;
+    } catch (e) {
+      debugPrint('Error loading SFZ package: $e');
+      toastNotifier.value = SoundfontLoadErrorToast('$e');
+    }
+    return path;
+  }
+
+  /// Takes the soundfont at [path] out of the app. An SFZ package is also
+  /// deleted from the device: the app's copy of it can take gigabytes.
   Future<void> unloadSoundfont(String path) async {
     if (!loadedSoundfonts.contains(path)) {
       return;
@@ -1506,6 +1543,7 @@ class AudioEngine extends ChangeNotifier {
     }
     loadedSoundfonts.remove(path);
     sf2Presets.remove(path);
+    _sfzPackages.remove(path);
     for (int i = 0; i < 16; i++) {
       if (channels[i].soundfontPath == path) {
         channels[i].soundfontPath = null;
@@ -1516,6 +1554,7 @@ class AudioEngine extends ChangeNotifier {
     if (_synthChannels.isNotEmpty) {
       await _enqueueChannelSynthJob(_reconcileChannelSynths);
     }
+    await SfzLibrary.delete(path);
     await _saveState();
     toastNotifier.value = SoundfontUnloadedToast();
     stateNotifier.value++;
@@ -1562,6 +1601,17 @@ class AudioEngine extends ChangeNotifier {
         state.soundfontPath == thereminMode ||
         state.soundfontPath == riffMode ||
         state.soundfontPath == kMidiControllerOnlySoundfont) {
+      return;
+    }
+    if (SfzPackage.isPackage(state.soundfontPath)) {
+      // Each of its sounds is a file: choosing another means loading it.
+      final needsLoad = _synthChannels.contains(channel) &&
+          _channelSlotSfPath[channel] != _synthFileFor(channel);
+      if (needsLoad) {
+        unawaited(
+          _enqueueChannelSynthJob(() => _provisionChannelSynth(channel)),
+        );
+      }
       return;
     }
     final patch = playablePatch(channel);
@@ -1753,24 +1803,44 @@ class AudioEngine extends ChangeNotifier {
     }
   }
 
+  /// The file the dedicated synth of [channel] must load: its soundfont, or
+  /// within an SFZ package the .sfz of its preset. Null when there is nothing
+  /// to play.
+  String? _synthFileFor(int channel) {
+    final path = channels[channel].soundfontPath;
+    if (path == null || !loadedSoundfonts.contains(path)) return null;
+    final package = _sfzPackages[path];
+    if (package == null) return path;
+    final patch = playablePatch(channel);
+    return package.fileOf(bank: patch.bank, program: patch.program);
+  }
+
   /// Makes the dedicated synth of [channel] play the channel's current
   /// soundfont: nothing to do when it already does, a fresh instance when the
   /// soundfont changed, none at all when the channel has no soundfont to play
   /// (MIDI-controller-only, vocoder, Riff and other non-FluidSynth modes).
   Future<void> _provisionChannelSynth(int channel) async {
-    final path = channels[channel].soundfontPath;
-    final playable = path != null && loadedSoundfonts.contains(path);
-    if (!playable) {
+    final path = _synthFileFor(channel);
+    if (path == null) {
       await _releaseChannelSynth(channel);
       return;
     }
     if (_channelSlotSfPath[channel] == path) return;
 
     // Each FluidSynth instance is bound to a single soundfont file, so a
-    // soundfont change means tearing the old instance down first.
-    await _releaseChannelSynth(channel);
+    // soundfont change means tearing the old instance down first. An SFZ
+    // instrument takes long enough to load for the old sound to be missed:
+    // that one leaves only once the new one is ready.
+    final isSfz = SfzPackage.isPackage(channels[channel].soundfontPath);
+    if (!isSfz) await _releaseChannelSynth(channel);
+    loadingChannels.value = {...loadingChannels.value, channel};
     final sfId = await _loadDedicatedSynth(channel, path);
-    if (sfId == -1) return;
+    loadingChannels.value = {...loadingChannels.value}..remove(channel);
+    if (isSfz) await _releaseChannelSynth(channel);
+    if (sfId == -1) {
+      if (isSfz) toastNotifier.value = SfzLoadErrorToast(p.basename(path));
+      return;
+    }
 
     _channelSlotSfId[channel] = sfId;
     _channelSlotSfPath[channel] = path;
@@ -1842,6 +1912,8 @@ class AudioEngine extends ChangeNotifier {
   /// whose dedicated synth is still loading — or could not be created — plays
   /// its bank/program on the default soundfont rather than staying silent.
   int _sharedSfIdFor(String? path) {
+    // Silence says "still loading" better than another instrument would.
+    if (SfzPackage.isPackage(path)) return -1;
     final own = path == null ? null : _sfPathToIdMobile[path];
     if (own != null) return own;
     for (final entry in _sfPathToIdMobile.entries) {

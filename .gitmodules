@@ -1,3 +1,6 @@
 [submodule "packages/flutter_midi_pro/android/src/main/cpp/fluidsynth-src"]
 	path = packages/flutter_midi_pro/android/src/main/cpp/fluidsynth-src
 	url = https://github.com/FluidSynth/fluidsynth.git
+[submodule "packages/flutter_midi_pro/android/src/main/cpp/sfizz-src"]
+	path = packages/flutter_midi_pro/android/src/main/cpp/sfizz-src
+	url = https://github.com/sfztools/sfizz.git

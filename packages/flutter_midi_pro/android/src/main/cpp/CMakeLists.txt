@@ -64,12 +64,22 @@ add_subdirectory(fluidsynth-src EXCLUDE_FROM_ALL)
 set_target_properties(libfluidsynth PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
 
+# ── sfizz, built from source ──────────────────────────────────────────────────
+#
+# Plays SFZ instruments (gf_sfz.cpp). Its default options as a subproject build
+# the static library alone; its own dependencies are fetched by its CMake files,
+# each pinned to a version. Without LTO, which would also apply to FluidSynth.
+set(ENABLE_LTO OFF CACHE BOOL "" FORCE)
+add_subdirectory(sfizz-src EXCLUDE_FROM_ALL)
+
 # Library that will be called directly from JAVA.
 # gfpa_audio_android.cpp provides the FluidSynth audio callback and insert chain.
 # gfpa_dsp.cpp contains the C++ DSP implementations (reverb, delay, wah, EQ,
 # compressor, chorus) shared with the Linux/macOS ALSA path.
 add_library(native-lib SHARED
         native-lib.cpp
+        # SFZ instruments, through sfizz.
+        ../../../../../../native_audio/gf_sfz.cpp
         gfpa_audio_android.cpp
         oboe_stream_android.cpp
         # Optional direct USB output: streams the bus to a USB DAC that
@@ -132,6 +142,7 @@ target_include_directories(native-lib PRIVATE
 target_link_libraries(
         native-lib
         libfluidsynth
+        sfizz::static
         android
         aaudio
         log

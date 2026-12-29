@@ -185,6 +185,7 @@ flutter:
     - CHANGELOG.fr.md
     # Licence of the vendored ymfm sources, shown on the licence page.
     - native_audio/third_party/ymfm/LICENSE
+    - native_audio/third_party/sfizz/LICENSE
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

@@ -178,6 +178,15 @@ void oboe_stream_remove_source(int busSlotId);
 /// caller must then free the synth, since nothing will ever render it.
 bool oboe_stream_add_synth(fluid_synth_t* synth, int sfId);
 
+/// Register an instrument that plays a keyboard slot without FluidSynth, such
+/// as an SFZ one. [renderFn] and [userdata] are as in oboe_stream_add_source,
+/// [slotId] as in oboe_stream_add_synth. Take it off with
+/// oboe_stream_remove_source.
+///
+/// Returns false when the bus is full and nothing was registered.
+bool oboe_stream_add_keyboard(AudioSourceRenderFn renderFn, void* userdata,
+                              int slotId);
+
 /// Unregister a FluidSynth instance from the bus.
 ///
 /// Blocks until any in-flight callback using this synth has finished.

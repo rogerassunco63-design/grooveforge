@@ -11,6 +11,7 @@ import 'package:flutter/services.dart' show rootBundle;
 /// assets in pubspec.yaml), so the notice shown is the one in the tree.
 void registerNativeLicenses() {
   LicenseRegistry.addLicense(_ymfm);
+  LicenseRegistry.addLicense(_sfizz);
 }
 
 /// ymfm by Aaron Giles (BSD-3-Clause): the YM2612 and YM3812 cores of the
@@ -19,4 +20,11 @@ Stream<LicenseEntry> _ymfm() async* {
   final text =
       await rootBundle.loadString('native_audio/third_party/ymfm/LICENSE');
   yield LicenseEntryWithLineBreaks(const ['ymfm'], text);
+}
+
+/// sfizz (BSD-2-Clause): the engine behind SFZ instruments, on Android.
+Stream<LicenseEntry> _sfizz() async* {
+  final text =
+      await rootBundle.loadString('native_audio/third_party/sfizz/LICENSE');
+  yield LicenseEntryWithLineBreaks(const ['sfizz'], text);
 }

@@ -71,6 +71,7 @@ class MixerStrip extends StatelessWidget {
       child: Column(
         children: [
           _StripHeader(part: part, number: number, color: color),
+          _LoadingBar(channel: part.midiChannel - 1, color: color),
           _KeySummary(mix: part.mix),
           if (_hasControllerChoice)
             MixerControllerMenu(mixer: mixer, part: part),
@@ -85,6 +86,30 @@ class MixerStrip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A thin moving line while the part's sound loads, and the same room without
+/// it otherwise, so that nothing jumps.
+class _LoadingBar extends StatelessWidget {
+  const _LoadingBar({required this.channel, required this.color});
+
+  /// The part's MIDI channel, from 0.
+  final int channel;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 2,
+        child: ValueListenableBuilder<Set<int>>(
+          valueListenable: context.read<AudioEngine>().loadingChannels,
+          builder: (context, loading, _) => loading.contains(channel)
+              ? LinearProgressIndicator(
+                  color: color,
+                  backgroundColor: Colors.transparent,
+                )
+              : const SizedBox.shrink(),
+        ),
+      );
 }
 
 /// The part's number and sound, lit while it plays. A tap opens its settings.

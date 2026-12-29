@@ -73,6 +73,18 @@ class SoundfontLoadErrorToast extends EngineToast {
       l10n.toastSoundfontLoadError(error);
 }
 
+/// An SFZ instrument could not be played.
+class SfzLoadErrorToast extends EngineToast {
+  /// Name of its .sfz file, shown as-is.
+  final String fileName;
+
+  /// Reports that [fileName] failed.
+  SfzLoadErrorToast(this.fileName);
+
+  @override
+  String localize(AppLocalizations l10n) => l10n.sfzLoadError(fileName);
+}
+
 /// A soundfont was removed from the loaded list.
 class SoundfontUnloadedToast extends EngineToast {
   /// Creates the toast; it carries no arguments.

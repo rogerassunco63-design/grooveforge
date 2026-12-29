@@ -33,6 +33,7 @@ import '../services/play_tips.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/sound_library_card.dart';
 import '../services/vst_host_service.dart';
+import '../services/sfz_library.dart';
 import 'dart:async';
 
 /// The main settings interface for GrooveForge.
@@ -202,6 +203,20 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       builder: (_) => const MidiDevicePickerDialog(),
     );
     if (mounted) await _checkConnectedDevices();
+  }
+
+  /// Takes the soundfont at [path] out of the app, after asking when that
+  /// deletes files: an SFZ package lives in the app's own storage.
+  Future<void> _removeSoundfont(String path) async {
+    final engine = context.read<AudioEngine>();
+    if (SfzPackage.isPackage(path)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (_) => _DeletePackageDialog(name: path.split('/').last),
+      );
+      if (confirmed != true) return;
+    }
+    await engine.unloadSoundfont(path);
   }
 
   Future<void> _loadSoundfont() async {
@@ -471,7 +486,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                                             color: Colors.redAccent,
                                           ),
                                           onPressed: () {
-                                            engine.unloadSoundfont(path);
+                                            _removeSoundfont(path);
                                           },
                                         ),
                               );
@@ -1645,6 +1660,32 @@ class _Vst3ScanTileState extends State<_Vst3ScanTile> {
               ? const Icon(Icons.chevron_right)
               : const Icon(Icons.block, color: Colors.white38),
       onTap: vstSvc.isSupported && !_scanning ? () => _scan(context) : null,
+    );
+  }
+}
+
+/// Asks before an SFZ package is deleted from the app; pops with true to go on.
+class _DeletePackageDialog extends StatelessWidget {
+  const _DeletePackageDialog({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(loc.sfzDeleteTitle(name)),
+      content: Text(loc.sfzDeleteBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(loc.actionCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(loc.rackRemove),
+        ),
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Des instruments SFZ sur Android, importés dans la table de mixage depuis un dossier ou un .zip. Chaque fichier .sfz d'un paquet est un son à choisir, comme les presets d'une soundfont, et les gros instruments sont lus depuis le stockage au lieu de remplir la mémoire.
 - Plusieurs contrôleurs MIDI peuvent être connectés ensemble, par câble ou en Bluetooth, et tous se reconnectent seuls. Dans la table de mixage, chaque son peut être confié à l'un d'eux.
 - Mes sons a aussi le fader général.
 - Sur Android, l'écran reste allumé tant que l'application est au premier plan.
@@ -24,6 +25,8 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 
 ### Architecture
+- `gf_sfz.cpp`/`.h` : les instruments SFZ via sfizz (BSD-2, un sous-module), alimentés par une file que le thread audio lit sans attendre, sur le bus audio à côté de FluidSynth. `gf_sfz_smoke_test`, dans `native_audio/sfz_test`.
+- Android : les instruments réutilisent les emplacements libérés du bus audio. Une session qui changeait de soundfont une centaine de fois arrivait sur celui du Theremin.
 - Un APK de test peut être compilé sur GitHub sans les clés de publication. Il s'installe à côté de l'application publiée, et chacun met à jour le précédent.
 
 ## [4.2.0] - 2026-12-20

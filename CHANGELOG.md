@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- SFZ instruments on Android, imported in the mixer from a folder or a .zip. Each .sfz file of a package is a sound to choose, like the presets of a soundfont, and large ones play from storage instead of filling the memory.
 - Several MIDI controllers can be connected together, by cable or Bluetooth, and all come back by themselves. In the mixer, each sound can be given to one of them.
 - My sounds has the master fader too.
 - On Android, the screen stays lit while the app is in front.
@@ -24,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
 ### Architecture
+- `gf_sfz.cpp`/`.h`: SFZ instruments through sfizz (BSD-2, a submodule), fed by a queue the audio thread reads without waiting, on the audio bus beside FluidSynth. `gf_sfz_smoke_test`, in `native_audio/sfz_test`.
+- Android: instruments use audio bus slots again once free. A session that changed soundfonts about a hundred times ran into the Theremin's.
 - A test APK can be built on GitHub without release keys. It installs beside the published app, and each one updates the last.
 
 ## [4.2.0] - 2026-12-20

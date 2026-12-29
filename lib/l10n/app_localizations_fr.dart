@@ -852,6 +852,49 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerBrowse => 'Chercher un son sur cet appareil (.sf2)';
 
   @override
+  String get mixerChangeSound => 'Choisir un autre son';
+
+  @override
+  String get sfzImportFolder =>
+      'Importer des instruments SFZ depuis un dossier';
+
+  @override
+  String get sfzImportZip => 'Importer des instruments SFZ depuis un .zip';
+
+  @override
+  String sfzCopying(int megabytes) {
+    return 'Copie… $megabytes Mo';
+  }
+
+  @override
+  String get sfzNoInstrument =>
+      'Aucun fichier .sfz n\'a été trouvé à cet endroit.';
+
+  @override
+  String get sfzNotAZip =>
+      'Ce fichier n\'est pas un .zip. Décompressez-le, puis importez le dossier.';
+
+  @override
+  String get sfzNoSpace => 'Il n\'y a pas assez de place sur l\'appareil.';
+
+  @override
+  String get sfzUnreadable => 'L\'instrument n\'a pas pu être copié.';
+
+  @override
+  String sfzLoadError(String name) {
+    return '$name ne peut pas jouer : ses enregistrements sont introuvables.';
+  }
+
+  @override
+  String sfzDeleteTitle(String name) {
+    return 'Supprimer $name ?';
+  }
+
+  @override
+  String get sfzDeleteBody =>
+      'La copie de l\'application est supprimée de l\'appareil. Les scènes qui l\'utilisent joueront un autre son.';
+
+  @override
   String get mixerTurn => 'Tourner la table de mixage';
 
   @override

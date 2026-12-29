@@ -1576,6 +1576,72 @@ abstract class AppLocalizations {
   /// **'Find a sound on this device (.sf2)'**
   String get mixerBrowse;
 
+  /// No description provided for @mixerChangeSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another sound'**
+  String get mixerChangeSound;
+
+  /// No description provided for @sfzImportFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Import SFZ instruments from a folder'**
+  String get sfzImportFolder;
+
+  /// No description provided for @sfzImportZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Import SFZ instruments from a .zip'**
+  String get sfzImportZip;
+
+  /// No description provided for @sfzCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying… {megabytes} MB'**
+  String sfzCopying(int megabytes);
+
+  /// No description provided for @sfzNoInstrument.
+  ///
+  /// In en, this message translates to:
+  /// **'No .sfz file was found there.'**
+  String get sfzNoInstrument;
+
+  /// No description provided for @sfzNotAZip.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a .zip. Unpack it first, then import the folder.'**
+  String get sfzNotAZip;
+
+  /// No description provided for @sfzNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'There is not enough room on the device.'**
+  String get sfzNoSpace;
+
+  /// No description provided for @sfzUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The instrument could not be copied.'**
+  String get sfzUnreadable;
+
+  /// No description provided for @sfzLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cannot play: its recordings were not found.'**
+  String sfzLoadError(String name);
+
+  /// No description provided for @sfzDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String sfzDeleteTitle(String name);
+
+  /// No description provided for @sfzDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The app's copy is deleted from the device. Scenes that use it will play another sound.'**
+  String get sfzDeleteBody;
+
   /// No description provided for @mixerTurn.
   ///
   /// In en, this message translates to:

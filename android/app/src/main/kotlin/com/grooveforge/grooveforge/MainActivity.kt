@@ -31,6 +31,9 @@ class MainActivity : FlutterActivity() {
     /** Answers the document picker for project files; see [onActivityResult]. */
     private var projectDocuments: ProjectDocumentPlugin? = null
 
+    /** Answers the picker for SFZ instruments; see [onActivityResult]. */
+    private var sfzImport: SfzImportPlugin? = null
+
     /**
      * Keeps the screen lit while the app is in front: a player at a keyboard
      * does not touch it for minutes, and it must not go dark mid-song.
@@ -49,6 +52,7 @@ class MainActivity : FlutterActivity() {
         if (projectDocuments?.onActivityResult(requestCode, resultCode, data) == true) {
             return
         }
+        if (sfzImport?.onActivityResult(requestCode, resultCode, data) == true) return
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -320,6 +324,15 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             ProjectDocumentPlugin.METHOD_CHANNEL
         ).setMethodCallHandler(projectDocumentPlugin)
+
+        // ── SFZ instruments, copied in from a folder or a .zip ────────────
+        val sfzChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SfzImportPlugin.METHOD_CHANNEL
+        )
+        val sfzImportPlugin = SfzImportPlugin(this, sfzChannel)
+        sfzImport = sfzImportPlugin
+        sfzChannel.setMethodCallHandler(sfzImportPlugin)
 
         // ── Optional tips through Google Play Billing (Play build only) ─────
         registerPlayTips(flutterEngine)

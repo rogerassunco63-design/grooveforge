@@ -1435,6 +1435,13 @@ extern "C" void oboe_stream_render_external(float* interleaved, int32_t frames)
 // These thin wrappers maintain API compatibility with native-lib.cpp and hide
 // the FluidSynth-specific render trampoline from callers.
 
+extern "C" bool oboe_stream_add_keyboard(AudioSourceRenderFn renderFn,
+                                         void* userdata,
+                                         int slotId)
+{
+    return addSourceChecked(renderFn, userdata, slotId);
+}
+
 extern "C" bool oboe_stream_add_synth(fluid_synth_t* synth, int sfId)
 {
     return addSourceChecked(fluidSynthRenderFn,

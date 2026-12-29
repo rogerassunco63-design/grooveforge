@@ -36,6 +36,14 @@ jobs:
         run: flutter test
         env:
           GF_PREVIEW_DIR: ${{ runner.temp }}/previews
+      # Plays an SFZ instrument for real and measures the sound.
+      - name: SFZ engine
+        if: always()
+        run: |
+          git submodule update --init packages/flutter_midi_pro/android/src/main/cpp/sfizz-src
+          cmake -S native_audio/sfz_test -B "$RUNNER_TEMP/sfz" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/sfz" --target gf_sfz_smoke_test -j4
+          "$RUNNER_TEMP/sfz/gf_sfz_smoke_test"
       - name: Pictures
         if: always()
         run: |
