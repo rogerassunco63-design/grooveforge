@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.Executors
 
 /** FlutterMidiProPlugin */
@@ -105,9 +106,11 @@ class FlutterMidiProPlugin: FlutterPlugin, MethodCallHandler {
           val program = call.argument<Int>("program")?:0
           val audioManager = flutterPluginBinding.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
-          // An SFZ instrument can take many seconds to load, and does not click:
-          // what already plays goes on meanwhile.
-          val sfId = if (path.endsWith(".sfz", ignoreCase = true)) {
+          // A large instrument takes many seconds to load: what already plays
+          // goes on meanwhile, rather than fall silent for that long.
+          val isLarge = path.endsWith(".sfz", ignoreCase = true) ||
+            File(path).length() > (100L shl 20)
+          val sfId = if (isLarge) {
             loadSoundfont(path, bank, program)
           } else {
             // Mute while loading to prevent a click when FluidSynth reinitialises.

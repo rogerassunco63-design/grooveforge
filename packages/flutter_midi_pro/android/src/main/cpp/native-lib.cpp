@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <fluidsynth.h>
 #include <strings.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <atomic>
 #include <cstdio>
@@ -138,6 +139,16 @@ static bool loadSfz(int id, const std::string& path, double rate) {
     return true;
 }
 
+/// Size from which only the recordings of the presets in use are kept in
+/// memory. Below it all of them are, so that changing preset is immediate.
+static constexpr off_t kLargeSoundfont = 256LL * 1024 * 1024;
+
+/// The size of the file at [path], or 0.
+static off_t fileSize(const std::string& path) {
+    struct stat info {};
+    return stat(path.c_str(), &info) == 0 ? info.st_size : 0;
+}
+
 /// Loads the .sf2 at [path] into slot [id] at [rate], on [bank] and [program].
 /// Returns whether it plays.
 static bool loadSf2(int id, const std::string& path, double rate, int bank,
@@ -152,6 +163,8 @@ static bool loadSf2(int id, const std::string& path, double rate, int bank,
     // and the mixed bus never needs AudioFlinger to resample either.
     fluid_settings_setnum(s, "synth.sample-rate", rate);
     fluid_settings_setint(s, "synth.polyphony", 32);
+    fluid_settings_setint(s, "synth.dynamic-sample-loading",
+                          fileSize(path) >= kLargeSoundfont ? 1 : 0);
 
     // Disable FluidSynth's built-in reverb and chorus — both are applied via
     // the GFPA insert chain at the mixer level, so having them active here
@@ -169,6 +182,11 @@ static bool loadSf2(int id, const std::string& path, double rate, int bank,
 
     // Load the soundfont and select it on all 16 MIDI channels.
     const int sfId = fluid_synth_sfload(synth, path.c_str(), 0);
+    if (sfId == FLUID_FAILED) {
+        delete_fluid_synth(synth);
+        delete_fluid_settings(s);
+        return false;
+    }
     for (int i = 0; i < 16; i++) {
         fluid_synth_program_select(synth, i, sfId, bank, program);
     }

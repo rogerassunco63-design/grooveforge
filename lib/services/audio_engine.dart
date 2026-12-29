@@ -1421,17 +1421,21 @@ class AudioEngine extends ChangeNotifier {
         if (!soundfont.existsSync()) {
           throw Exception('Source file does not exist: $originalPath');
         }
-        final targetFile = File(targetPath);
-        if (!targetFile.existsSync() ||
-            targetFile.lengthSync() != soundfont.lengthSync()) {
-          final bytes = await soundfont.readAsBytes();
-          await targetFile.writeAsBytes(bytes);
-        }
+        // Android's picker hands over a copy of its own, in the cache.
+        final cache = (await getTemporaryDirectory()).path;
+        await bringIn(
+          soundfont,
+          targetPath,
+          isOurCopy: Platform.isAndroid && p.isWithin(cache, originalPath),
+        );
       }
 
       if (loadedSoundfonts.contains(targetPath)) {
         return targetPath;
       }
+      // Before anything loads it: the synth is told which preset to play, and
+      // must not be asked for one that the file lacks (see [playablePatch]).
+      sf2Presets[targetPath] = await Sf2Parser.parsePresets(targetPath);
       loadedSoundfonts.add(targetPath);
 
       if (Platform.isLinux || Platform.isMacOS || Platform.isWindows) {
@@ -1475,16 +1479,11 @@ class AudioEngine extends ChangeNotifier {
         reapplyChannelTunings();
       }
 
-      try {
-        sf2Presets[targetPath] = await Sf2Parser.parsePresets(targetPath);
-        // Channels already on this file could not check their preset exists
-        // until now (see [playablePatch]).
-        for (var channel = 0; channel < channels.length; channel++) {
-          if (channels[channel].soundfontPath != targetPath) continue;
-          _applyChannelInstrument(channel);
-        }
-      } catch (e) {
-        debugPrint('Error parsing SF2 presets: $e');
+      // Channels already on this file could not check their preset exists
+      // until now.
+      for (var channel = 0; channel < channels.length; channel++) {
+        if (channels[channel].soundfontPath != targetPath) continue;
+        _applyChannelInstrument(channel);
       }
 
       if (save) {
@@ -1498,6 +1497,34 @@ class AudioEngine extends ChangeNotifier {
       toastNotifier.value = SoundfontLoadErrorToast('$e');
       return soundfont.path;
     }
+  }
+
+  /// Puts the file [source] at [target], unless a file of that size is there.
+  /// [isOurCopy] says that nobody else needs it: it is moved, which takes no
+  /// time or room however large it is.
+  ///
+  /// Never through memory: a soundfont can be larger than what Dart may hold.
+  @visibleForTesting
+  static Future<void> bringIn(
+    File source,
+    String target, {
+    required bool isOurCopy,
+  }) async {
+    final existing = File(target);
+    final isThere = existing.existsSync() &&
+        existing.lengthSync() == source.lengthSync();
+    if (!isThere) {
+      if (isOurCopy) {
+        try {
+          await source.rename(target);
+          return;
+        } on FileSystemException {
+          // Another volume: copied below.
+        }
+      }
+      await source.copy(target);
+    }
+    if (isOurCopy) await source.delete();
   }
 
   /// Adds the SFZ package at [path] to the loaded soundfonts, its instruments
@@ -1887,7 +1914,13 @@ class AudioEngine extends ChangeNotifier {
   /// sounds, only without its own insert-effect chain.
   Future<int> _loadDedicatedSynth(int channel, String soundfontPath) async {
     try {
-      return await _midiPro.loadSoundfontFile(filePath: soundfontPath);
+      // The preset at once: from a large soundfont only its recordings load.
+      final patch = playablePatch(channel);
+      return await _midiPro.loadSoundfontFile(
+        filePath: soundfontPath,
+        bank: patch.bank,
+        program: patch.program,
+      );
     } on PlatformException catch (e) {
       debugPrint(
         'AudioEngine: no dedicated synth for ch$channel, '

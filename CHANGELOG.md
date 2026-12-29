@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A phone's rack bar gives the user guide's place to the mixer; the guide is now in the project menu.
 
 ### Fixed
+- Soundfonts over a gigabyte failed to load with "Out of Memory". They are now copied and read in pieces, and on Android only the recordings of the presets in use are kept in memory. Picking a soundfont no longer leaves a second copy of it on the device.
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
 ### Architecture

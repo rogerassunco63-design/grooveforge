@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../services/file_picker_service.dart';
 import '../services/mixer_preferences.dart';
 import 'package:flutter_midi_command/flutter_midi_command.dart';
 import 'package:grooveforge/services/midi_service.dart';
@@ -32,6 +31,7 @@ import '../widgets/play_tip_dialog.dart';
 import '../services/play_tips.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../widgets/sound_library_card.dart';
+import '../widgets/mixer/mixer_sound_picker.dart';
 import '../services/vst_host_service.dart';
 import '../services/sfz_library.dart';
 import 'dart:async';
@@ -217,19 +217,6 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
       if (confirmed != true) return;
     }
     await engine.unloadSoundfont(path);
-  }
-
-  Future<void> _loadSoundfont() async {
-    final path = await FilePickerService.pickFile(
-      context: context,
-      allowedExtensions: ['sf2', 'SF2'],
-    );
-
-    if (path != null) {
-      File file = File(path);
-      if (!mounted) return;
-      await context.read<AudioEngine>().loadSoundfont(file);
-    }
   }
 
   void _showChangelogDialog() {
@@ -420,8 +407,20 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                   ListTile(
                     leading: const Icon(Icons.add, color: Colors.deepPurple),
                     title: Text(loc.loadSoundfont),
-                    onTap: _loadSoundfont,
+                    onTap: () => browseForSoundfont(context),
                   ),
+                  if (SfzLibrary.isSupported) ...[
+                    ListTile(
+                      leading: const Icon(Icons.add, color: Colors.deepPurple),
+                      title: Text(loc.sfzImportFolder),
+                      onTap: () => importSfz(context, zip: false),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.add, color: Colors.deepPurple),
+                      title: Text(loc.sfzImportZip),
+                      onTap: () => importSfz(context, zip: true),
+                    ),
+                  ],
                   const Divider(height: 1),
                   Consumer<AudioEngine>(
                     builder: (context, engine, child) {

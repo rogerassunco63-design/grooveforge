@@ -22,6 +22,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Sur un téléphone, la table de mixage prend la place du guide dans la barre du rack ; le guide est maintenant dans le menu du projet.
 
 ### Corrigé
+- Les soundfonts de plus d'un gigaoctet échouaient au chargement avec « Out of Memory ». Elles sont maintenant copiées et lues par morceaux, et sur Android seuls les enregistrements des presets utilisés restent en mémoire. Choisir une soundfont n'en laisse plus une deuxième copie sur l'appareil.
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 
 ### Architecture

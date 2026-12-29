@@ -43,6 +43,7 @@ Future<String?> browseForSoundfont(BuildContext context) async {
     ),
   );
   final path = await engine.loadSoundfont(File(picked));
+  await FilePickerService.clearCopies();
   navigator.pop();
   // The engine reports a failure itself, and hands the original path back.
   return engine.loadedSoundfonts.contains(path) ? path : null;

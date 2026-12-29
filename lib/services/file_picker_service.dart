@@ -86,6 +86,17 @@ class FilePickerService {
   }
 
   // ------------------------------------------------------------------
+  // Copies left by the picker
+  // ------------------------------------------------------------------
+
+  /// Deletes the copies Android's picker made of the files picked so far, once
+  /// they have been read. Each is as large as the file.
+  static Future<void> clearCopies() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    await FilePicker.platform.clearTemporaryFiles();
+  }
+
+  // ------------------------------------------------------------------
   // Pick a directory
   // ------------------------------------------------------------------
 
