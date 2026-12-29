@@ -8,6 +8,8 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Plusieurs contrôleurs MIDI peuvent être connectés ensemble, par câble ou en Bluetooth, et tous se reconnectent seuls. Dans la table de mixage, chaque son peut être confié à l'un d'eux.
+- Mes sons a aussi le fader général.
 - Sur Android, l'écran reste allumé tant que l'application est au premier plan.
 - Mes sons, ouvert depuis la table de mixage : 128 emplacements qui gardent chacun une table entière (sons, niveaux, superpositions, étendues de touches) et la rappellent d'un seul appui.
 - L'application s'ouvre sur la table de mixage, qui a maintenant un fader général, choisit elle-même les fichiers .sf2 et peut se mettre à la verticale. Un réglage des préférences ouvre plutôt le rack.
@@ -22,7 +24,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 
 ### Architecture
-- Un APK de test peut être compilé sur GitHub sans les clés de publication. Il s'installe à côté de l'application publiée, sous le nom GrooveForge Teste.
+- Un APK de test peut être compilé sur GitHub sans les clés de publication. Il s'installe à côté de l'application publiée, et chacun met à jour le précédent.
 
 ## [4.2.0] - 2026-12-20
 

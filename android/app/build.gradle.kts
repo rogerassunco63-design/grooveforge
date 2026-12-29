@@ -26,8 +26,8 @@ android {
         // installs beside the published app instead of clashing with its
         // signature.
         val testBuild = System.getenv("GF_TEST_BUILD") == "true"
-        applicationId = "com.grooveforge.grooveforge" + if (testBuild) ".teste" else ""
-        manifestPlaceholders["appLabel"] = if (testBuild) "GrooveForge Teste" else "GrooveForge"
+        applicationId = "com.grooveforge.grooveforge" + if (testBuild) ".teste2" else ""
+        manifestPlaceholders["appLabel"] = if (testBuild) "GrooveForge Teste 2" else "GrooveForge"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // AAudio (API 26) required for low-latency GFPA effects on keyboard audio
@@ -49,6 +49,16 @@ android {
                     keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
                 }
                 signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("GF_TEST_BUILD") == "true") {
+                // The same key for every test build, or the phone refuses to
+                // update one with the next. It is public on purpose: it signs
+                // nothing but test builds.
+                signingConfig = signingConfigs.create("teste") {
+                    storeFile = project.file("teste.keystore")
+                    storePassword = "android"
+                    keyAlias = "teste"
+                    keyPassword = "android"
+                }
             } else {
                 println("GrooveForge: WARNING: Release keystore not found at ${keystoreFile.absolutePath}, falling back to debug.")
                 signingConfig = signingConfigs.getByName("debug")

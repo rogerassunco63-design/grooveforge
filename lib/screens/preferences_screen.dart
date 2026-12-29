@@ -52,7 +52,8 @@ class PreferencesScreen extends StatefulWidget {
 }
 
 class _PreferencesScreenState extends State<PreferencesScreen> {
-  MidiDevice? _connectedDevice;
+  /// Names of the MIDI controllers connected now.
+  List<String> _connectedDevices = const [];
   /// App version and build number, or null until package info has loaded
   /// (a localized "Loading..." placeholder is shown meanwhile).
   String? _appVersion;
@@ -181,33 +182,26 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     );
   }
 
-  void _checkConnectedDevices() {
-    final midiService = context.read<MidiService>();
-    Future.microtask(() async {
-      final devs = await midiService.devices;
-      if (!mounted) return;
-
-      for (var device in devs) {
-        if (device.connected) {
-          setState(() {
-            _connectedDevice = device;
-          });
-          break;
-        }
-      }
+  /// Lists the MIDI controllers connected now.
+  Future<void> _checkConnectedDevices() async {
+    final devices = await context.read<MidiService>().devices;
+    if (!mounted) return;
+    setState(() {
+      _connectedDevices = [
+        for (final device in devices)
+          if (device.connected) device.name,
+      ];
     });
   }
 
   /// Opens the MIDI device picker, which also searches for Bluetooth
-  /// controllers while it is open, and remembers the device picked.
+  /// controllers while it is open.
   Future<void> _showMidiDevicesDialog() async {
-    final device = await showDialog<MidiDevice>(
+    await showDialog<MidiDevice>(
       context: context,
-      builder: (_) =>
-          MidiDevicePickerDialog(connectedDevice: _connectedDevice),
+      builder: (_) => const MidiDevicePickerDialog(),
     );
-    if (device == null || !mounted) return;
-    setState(() => _connectedDevice = device);
+    if (mounted) await _checkConnectedDevices();
   }
 
   Future<void> _loadSoundfont() async {
@@ -385,7 +379,11 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               child: ListTile(
                 leading: const Icon(Icons.cable, color: Colors.blue),
                 title: Text(loc.connectMidiDevice),
-                subtitle: Text(_connectedDevice?.name ?? loc.notConnected),
+                subtitle: Text(
+                  _connectedDevices.isEmpty
+                      ? loc.notConnected
+                      : _connectedDevices.join(', '),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: _showMidiDevicesDialog,
               ),

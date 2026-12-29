@@ -22,7 +22,7 @@
   "midiBluetoothOpenSettings": "Ouvrir les réglages",
   "midiBluetoothRetry": "Réessayer",
   "midiNoDevicesFound": "Aucun appareil MIDI trouvé. Branchez un contrôleur USB ou allumez un contrôleur MIDI Bluetooth.",
-  "midiDeviceConnected": "Connecté",
+  "midiDeviceConnected": "Connecté. Touchez pour déconnecter.",
   "midiConnectFailed": "Impossible de se connecter à {deviceName}.",
   "@midiConnectFailed": {
     "placeholders": {
@@ -358,6 +358,8 @@
   "mixerTransposeDown": "Un demi-ton plus bas",
   "mixerTransposeUp": "Un demi-ton plus haut",
   "mixerKeys": "Touches jouées",
+  "mixerController": "Joué par",
+  "mixerControllerAny": "Tous les claviers",
   "mixerRemovePart": "Retirer cette partie",
   "mixerEmpty": "Aucun son à mixer. Ajoutez-en un pour commencer.",
   "mixerMuteShort": "MUET",

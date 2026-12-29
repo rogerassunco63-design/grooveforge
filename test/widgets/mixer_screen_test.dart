@@ -135,7 +135,8 @@ void main() {
     testWidgets('six strips fit: $name', (tester) async {
       await withMixer(tester, size: size, count: 6, body: () async {
         rack.mixer
-          ..update('part-0', (m) => m.copyWith(layered: true))
+          ..controllers = const ['microKEY', 'SMK37 Pro']
+          ..assignController('part-0', 'microKEY')
           ..update(
             'part-1',
             (m) => m.copyWith(layered: true, volume: 80, transpose: 12),
@@ -233,6 +234,20 @@ void main() {
       await tester.tap(find.text('Remove this part'));
       await tester.pumpAndSettle();
       expect(rack.mixer.parts, hasLength(1));
+    });
+  });
+
+  testWidgets('a part is given to one of two controllers', (tester) async {
+    await withMixer(tester, size: const Size(890, 411), count: 2, body: () async {
+      expect(find.text('Any keyboard'), findsNothing);
+      rack.mixer.controllers = const ['microKEY', 'SMK37 Pro'];
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Any keyboard').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SMK37 Pro'));
+      await tester.pumpAndSettle();
+      expect(mixOf(0).controller, isNull);
+      expect(mixOf(1).controller, 'SMK37 Pro');
     });
   });
 

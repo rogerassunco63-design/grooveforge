@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -83,6 +84,22 @@ class MidiService {
   /// Follows the app going to the background and coming back.
   AppLifecycleListener? _lifecycleListener;
 
+  /// The controllers the player connected, by name, with the type each had.
+  /// They are all connected again whenever they are present.
+  ///
+  /// Names, because a USB device gets another id each time it is plugged in.
+  final Map<String, String> _remembered = {};
+
+  /// Names of the [_remembered] controllers, for choosing which one plays a
+  /// sound.
+  final ValueNotifier<List<String>> controllers = ValueNotifier(const []);
+
+  /// Name of each device opened in this session, by id.
+  final Map<String, String> _namesById = {};
+
+  /// Pending look at the device list, see [_scheduleRescan].
+  Timer? _rescanTimer;
+
   /// Device type the plugin reports for a device found by a BLE scan.
   static const String bleDeviceType = 'BLE';
 
@@ -90,8 +107,11 @@ class MidiService {
   /// bonded with and that is already connected over GATT.
   static const String bondedDeviceType = 'bonded';
 
-  /// Preference key remembering the type of the last connected device, so
-  /// a Bluetooth controller can be searched for again at startup.
+  /// Preference key of [_remembered], as a JSON object.
+  static const String _rememberedKey = 'midi_controllers';
+
+  /// Preference keys of the single controller older versions remembered.
+  static const String _lastDeviceNameKey = 'last_midi_device_name';
   static const String _lastDeviceTypeKey = 'last_midi_device_type';
 
   /// How often the reconnect watch checks the last Bluetooth controller.
@@ -102,12 +122,16 @@ class MidiService {
   /// reports almost nothing, so it is renewed well before that.
   static const Duration _scanRefreshInterval = Duration(minutes: 5);
 
-  /// Guards against concurrent [connect] calls
+  /// Whether a device is being opened. The plugin takes seconds to open one,
+  /// so [connect] calls wait for each other in [_connectQueue].
   bool _isConnecting = false;
 
-  /// Backoff to avoid rapid reconnection loops for problematic hardware
-  DateTime? _lastConnectAttemptTime;
-  String? _lastConnectAttemptDevice;
+  /// Ends when every [connect] asked for so far is over.
+  Future<void> _connectQueue = Future.value();
+
+  /// When each device was last tried, by name: a device that refuses is left
+  /// alone for a while.
+  final Map<String, DateTime> _lastAttempts = {};
 
   MidiService() {
     debugPrint('MidiService: Initializing...');
@@ -168,13 +192,15 @@ class MidiService {
     unawaited(_checkBluetoothReconnect());
   }
 
-  void _setHangFlagSync(bool value) {
+  /// Marks on disk that [deviceName] is being opened, or, with null, that the
+  /// attempt is over. A mark found at startup means it froze the app.
+  void _setHangFlagSync(String? deviceName) {
     if (kIsWeb) return;  // No filesystem on web; hang-detection is native-only.
     try {
       final path = '${Directory.systemTemp.path}/grooveforge_midi_hang.flag';
       final file = File(path);
-      if (value) {
-        file.writeAsStringSync('hanging', flush: true);
+      if (deviceName != null) {
+        file.writeAsStringSync(deviceName, flush: true);
       } else {
         if (file.existsSync()) file.deleteSync();
       }
@@ -183,13 +209,53 @@ class MidiService {
     }
   }
 
-  bool _isHangFlagSetSync() {
-    if (kIsWeb) return false;  // No filesystem on web.
+  /// The device whose opening froze the last session, or null.
+  String? _readHangFlagSync() {
+    if (kIsWeb) return null; // No filesystem on web.
     try {
-      return File('${Directory.systemTemp.path}/grooveforge_midi_hang.flag').existsSync();
+      final file =
+          File('${Directory.systemTemp.path}/grooveforge_midi_hang.flag');
+      return file.existsSync() ? file.readAsStringSync() : null;
     } catch (_) {
-      return false;
+      return null;
     }
+  }
+
+  /// Reads the remembered controllers, or the single one an older version
+  /// left.
+  Future<void> _loadRemembered() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_rememberedKey);
+    final last = prefs.getString(_lastDeviceNameKey);
+    if (saved != null) {
+      _remembered.addAll((jsonDecode(saved) as Map).cast<String, String>());
+    } else if (last != null) {
+      _remembered[last] = prefs.getString(_lastDeviceTypeKey) ?? '';
+    }
+    controllers.value = _remembered.keys.toList();
+  }
+
+  /// Announces and saves a change to [_remembered].
+  Future<void> _saveRemembered() async {
+    controllers.value = _remembered.keys.toList();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_rememberedKey, jsonEncode(_remembered));
+  }
+
+  /// Whether [name] is to be connected as soon as it is present.
+  bool _isWanted(String name) =>
+      _remembered.containsKey(name) && !_blacklistedDeviceNames.contains(name);
+
+  /// The name of the controller that sent [packet].
+  String controllerOf(MidiPacket packet) =>
+      _namesById[packet.device.id] ?? packet.device.name;
+
+  /// Looks at the device list again a little later. For a change that came
+  /// while another device was being opened, which nothing would announce
+  /// a second time.
+  void _scheduleRescan([Duration delay = const Duration(seconds: 3)]) {
+    if (_rescanTimer?.isActive ?? false) return;
+    _rescanTimer = Timer(delay, _handleSetupChanged);
   }
 
   /// Tells listeners of [onDevicesChanged] to reload the device list.
@@ -220,15 +286,8 @@ class MidiService {
   Future<void> _handleSetupChanged({bool fromSetupEvent = false}) async {
     if (kIsWeb) return;  // No MIDI device scanning on web.
     if (_isConnecting) {
-      debugPrint('MidiService: Scan ignored, connection already in progress.');
-      return;
-    }
-
-    // Debounce: don't scan too often
-    final now = DateTime.now();
-    if (_lastConnectAttemptTime != null && 
-        now.difference(_lastConnectAttemptTime!) < const Duration(seconds: 2)) {
-      debugPrint('MidiService: Scan debounced.');
+      debugPrint('MidiService: Scan postponed, connection in progress.');
+      _scheduleRescan();
       return;
     }
 
@@ -244,9 +303,6 @@ class MidiService {
       return removed;
     });
 
-    final prefs = await SharedPreferences.getInstance();
-    final lastDeviceName = prefs.getString('last_midi_device_name');
-
     if (fromSetupEvent) {
       // React at once when a Bluetooth controller drops out, rather than
       // at the next tick of the reconnect watch.
@@ -254,24 +310,22 @@ class MidiService {
     }
 
     for (var device in devs) {
-      final isLastDevice = (lastDeviceName != null && device.name == lastDeviceName);
-      
       if (!_knownDeviceIds.contains(device.id)) {
         debugPrint('MidiService: New device found: ${device.id} (${device.name})');
         _knownDeviceIds.add(device.id);
 
-        if (isLastDevice && !_blacklistedDeviceNames.contains(device.name)) {
+        if (_isWanted(device.name)) {
           // Additional safety: don't auto-reconnect if we just tried recently
-          if (_lastConnectAttemptDevice == device.name && 
-              now.difference(_lastConnectAttemptTime!) < const Duration(seconds: 15)) {
-            debugPrint('MidiService: Skipping rapid auto-reconnect for ${device.name} (backoff)');
-            // Not "known" yet: a later poll tries again after the backoff.
-            _knownDeviceIds.remove(device.id);
+          if (device.connected) {
+            debugPrint('MidiService: Device ${device.name} already connected, skipping auto-reconnect.');
             continue;
           }
 
-          if (device.connected) {
-            debugPrint('MidiService: Device ${device.name} already connected, skipping auto-reconnect.');
+          if (_isRecentAttempt(device.name)) {
+            debugPrint('MidiService: Skipping rapid auto-reconnect for ${device.name} (backoff)');
+            // Not "known" yet: a later look tries again after the backoff.
+            _knownDeviceIds.remove(device.id);
+            _scheduleRescan(_attemptBackoff);
             continue;
           }
 
@@ -281,8 +335,9 @@ class MidiService {
           } catch (e) {
             debugPrint('MidiService: Failed to auto-reconnect to ${device.name}: $e');
             // A device just plugged in may still be busy or not readable;
-            // forget it so the next poll retries once the backoff is over.
+            // forget it so a later look retries once the backoff is over.
             _knownDeviceIds.remove(device.id);
+            _scheduleRescan(_attemptBackoff);
           }
         } else if (!device.connected && device.type != bleDeviceType) {
           // A device found by a Bluetooth scan is only advertising nearby:
@@ -295,63 +350,50 @@ class MidiService {
     }
   }
 
+  /// Connects the remembered controllers present at startup, one after the
+  /// other.
   Future<void> _tryAutoConnect() async {
-    if (kIsWeb) return;  // No MIDI hardware on web.
-    debugPrint('MidiService: INITIAL _tryAutoConnect');
-    final prefs = await SharedPreferences.getInstance();
-    final lastDeviceName = prefs.getString('last_midi_device_name');
-    
-    if (lastDeviceName == null) {
-      debugPrint('MidiService: No last device saved.');
-      return;
-    }
+    if (kIsWeb) return; // No MIDI hardware on web.
+    await _loadRemembered();
 
     // Check if the last session likely hung during a MIDI connection attempt
-    if (_isHangFlagSetSync()) {
-      debugPrint('MidiService: WARNING: Last session appears to have hung! Blacklisting $lastDeviceName.');
-      _blacklistedDeviceNames.add(lastDeviceName);
-      _setHangFlagSync(false);
-      return;
+    final hung = _readHangFlagSync();
+    if (hung != null) {
+      debugPrint('MidiService: WARNING: Last session hung on $hung, leaving it out.');
+      _blacklistedDeviceNames.add(hung);
+      _setHangFlagSync(null);
     }
-
-    if (_isConnecting) return;
 
     final devs = await _midiCommand.devices ?? [];
     // Devices present at boot are not "new": never prompt for them later.
     _knownDeviceIds.addAll(devs.map((d) => d.id));
 
-    // A Bluetooth controller is invisible until a scan finds it, so start
-    // one; the setup listener connects it as soon as it is discovered.
-    final lastDeviceType = prefs.getString(_lastDeviceTypeKey);
-    final lastIsPresent = devs.any((d) => d.name == lastDeviceName);
-    if (!lastIsPresent && _isBluetoothType(lastDeviceType)) {
-      await _checkBluetoothReconnect();
-      return;
-    }
-
-    for (var device in devs) {
-      if (device.name == lastDeviceName && !_blacklistedDeviceNames.contains(device.name)) {
-        try {
-          // Tight timeout for boot attempt
-          await connect(device).timeout(const Duration(seconds: 4));
-        } catch (e) {
-          debugPrint('MidiService: Initial auto-connect failed or timed out: $e');
-        }
-        break;
+    for (final device in devs) {
+      if (device.connected || !_isWanted(device.name)) continue;
+      try {
+        await connect(device);
+      } catch (e) {
+        debugPrint('MidiService: Initial auto-connect failed: $e');
+        _knownDeviceIds.remove(device.id);
+        _scheduleRescan(_attemptBackoff);
       }
     }
+
+    // A Bluetooth controller is invisible until a scan finds it, so start
+    // one; the setup listener connects it as soon as it is discovered.
+    await _checkBluetoothReconnect();
   }
 
   /// Whether a stored device type denotes a Bluetooth device.
   static bool _isBluetoothType(String? type) =>
       type == bleDeviceType || type == bondedDeviceType;
 
-  /// Keeps the last used Bluetooth controller connected.
+  /// Keeps the remembered Bluetooth controllers connected.
   ///
-  /// While it is not connected, a background scan runs (renewed every
+  /// While one is not connected, a background scan runs (renewed every
   /// [_scanRefreshInterval]); when the scan has found it but connecting
-  /// did not happen or failed, connecting is retried here. Once it is
-  /// connected, or the last device is not a Bluetooth one, the scan stops.
+  /// did not happen or failed, connecting is retried here. Once they all are
+  /// connected, or there is none, the scan stops.
   Future<void> _checkBluetoothReconnect() async {
     if (!supportsBluetooth || _checkingBluetooth || _isConnecting) return;
     _checkingBluetooth = true;
@@ -366,45 +408,49 @@ class MidiService {
 
   /// One pass of [_checkBluetoothReconnect].
   Future<void> _checkBluetoothReconnectOnce() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lastName = prefs.getString('last_midi_device_name');
-    final wantsBluetooth = lastName != null &&
-        _isBluetoothType(prefs.getString(_lastDeviceTypeKey)) &&
-        !_blacklistedDeviceNames.contains(lastName);
-    if (!wantsBluetooth || !_appInForeground) {
+    final wanted = {
+      for (final MapEntry(key: name, value: type) in _remembered.entries)
+        if (_isBluetoothType(type) && _isWanted(name)) name,
+    };
+    if (wanted.isEmpty || !_appInForeground) {
       _endReconnectScan();
       return;
     }
 
     final devs = await _midiCommand.devices ?? [];
-    final matches = devs.where((d) => d.name == lastName);
-    if (matches.any((d) => d.connected)) {
-      _endReconnectScan();
-      return;
-    }
+    wanted.removeAll(devs.where((d) => d.connected).map((d) => d.name));
 
     // Found by the scan but not connected yet: the setup listener only
-    // tries once per discovery, so retry here (connect() is guarded
-    // against overlapping attempts and [_isRecentAttempt] adds a backoff).
-    if (matches.isNotEmpty && !_isRecentAttempt(lastName)) {
-      debugPrint('MidiService: Reconnecting Bluetooth device $lastName');
+    // tries once per discovery, so retry here ([_isRecentAttempt] adds a
+    // backoff).
+    for (final device in devs) {
+      if (!wanted.contains(device.name) || _isRecentAttempt(device.name)) {
+        continue;
+      }
+      debugPrint('MidiService: Reconnecting Bluetooth device ${device.name}');
       try {
-        await connect(matches.first);
-        return;
+        await connect(device);
+        wanted.remove(device.name);
       } catch (e) {
         debugPrint('MidiService: Bluetooth reconnect failed: $e');
       }
     }
 
+    if (wanted.isEmpty) {
+      _endReconnectScan();
+      return;
+    }
     await _startReconnectScan();
   }
 
-  /// Whether a connection to [deviceName] was attempted in the last 15
-  /// seconds, so a device that refuses is not hammered.
+  /// How long a device is left alone after an attempt to open it.
+  static const Duration _attemptBackoff = Duration(seconds: 15);
+
+  /// Whether a connection to [deviceName] was attempted within
+  /// [_attemptBackoff], so a device that refuses is not hammered.
   bool _isRecentAttempt(String deviceName) {
-    final last = _lastConnectAttemptTime;
-    if (last == null || _lastConnectAttemptDevice != deviceName) return false;
-    return DateTime.now().difference(last) < const Duration(seconds: 15);
+    final last = _lastAttempts[deviceName];
+    return last != null && DateTime.now().difference(last) < _attemptBackoff;
   }
 
   /// Whether this platform can discover Bluetooth LE MIDI devices from
@@ -548,57 +594,63 @@ class MidiService {
     return devs ?? [];
   }
 
-  Future<void> connect(MidiDevice device) async {
-    if (_isConnecting) {
-      debugPrint('MidiService: connect IGNORED, another connection in progress');
-      return;
-    }
+  /// Opens [device] beside those already open, and remembers it. Waits for
+  /// its turn when another one is being opened.
+  Future<void> connect(MidiDevice device) {
+    final turn = _connectQueue.then((_) => _open(device));
+    // A device that fails must not hold up the next one.
+    _connectQueue = turn.catchError((_) {});
+    return turn;
+  }
 
+  /// Whether [device] is open already. Opening it twice would play each of
+  /// its notes twice.
+  Future<bool> _isOpen(MidiDevice device) async =>
+      (await devices).any((d) => d.id == device.id && d.connected);
+
+  /// Opens [device]; see [connect].
+  Future<void> _open(MidiDevice device) async {
+    if (await _isOpen(device)) return;
     _isConnecting = true;
-    _lastConnectAttemptTime = DateTime.now();
-    _lastConnectAttemptDevice = device.name;
+    _lastAttempts[device.name] = DateTime.now();
 
     try {
-      _setHangFlagSync(true);
+      _setHangFlagSync(device.name);
       debugPrint('MidiService: connect START for ${device.name}');
-      // If it truly blocks the thread, the timer won't fire. 
-      // But we wrap it in a secondary guard to prevent recursion if Alsa fires events.
-      await _midiCommand.connectToDevice(device).timeout(const Duration(seconds: 8));
+      // Before opening: its first notes may come before the call returns.
+      _namesById[device.id] = device.name;
+      await _midiCommand
+          .connectToDevice(device)
+          .timeout(const Duration(seconds: 8));
       debugPrint('MidiService: connect SUCCESS for ${device.name}');
-      
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('last_midi_device_id', device.id);
-      await prefs.setString('last_midi_device_name', device.name);
+
       // Once open, Android lists a BLE device as a plain one keyed by its
       // MAC address; remember it as Bluetooth so it is searched for again.
-      await prefs.setString(
-        _lastDeviceTypeKey,
-        isBluetoothDevice(device) ? bleDeviceType : device.type,
-      );
-
-      _setHangFlagSync(false);
-      // The controller is open; the plugin keeps it open after the scan
-      // stops, so the background search is no longer needed.
-      _endReconnectScan();
+      _remembered[device.name] =
+          isBluetoothDevice(device) ? bleDeviceType : device.type;
+      _blacklistedDeviceNames.remove(device.name);
+      await _saveRemembered();
     } catch (e) {
       debugPrint('MidiService: connect ERROR for ${device.name}: $e');
-      _setHangFlagSync(false);
       rethrow;
     } finally {
+      _setHangFlagSync(null);
       _isConnecting = false;
     }
   }
 
-  void disconnect(MidiDevice device) async {
+  /// Closes [device] and stops connecting it by itself. The others stay.
+  Future<void> disconnect(MidiDevice device) async {
+    _remembered.remove(device.name);
     _midiCommand.disconnectDevice(device);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('last_midi_device_id');
-    await prefs.remove('last_midi_device_name');
-    await prefs.remove(_lastDeviceTypeKey);
+    await _saveRemembered();
+    _notifyDevicesChanged();
   }
 
   void dispose() {
     _pollingTimer?.cancel();
+    _rescanTimer?.cancel();
+    controllers.dispose();
     _bleWatchTimer?.cancel();
     _lifecycleListener?.dispose();
     _devicesChangedController.close();

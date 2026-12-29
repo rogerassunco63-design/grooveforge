@@ -58,19 +58,6 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
           cache: 'gradle'
-      # The same debug key on every run lets a new APK update the last one.
-      - name: Restore test key
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: chave-de-teste-v1
-      - name: Create test key if missing
-        run: |
-          mkdir -p ~/.android
-          [ -f ~/.android/debug.keystore ] || keytool -genkeypair \
-            -keystore ~/.android/debug.keystore -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
       # flutter_midi_pro's Gradle file calls ccache by name.
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
@@ -84,6 +71,13 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }}
+      # Another key would force the player to uninstall, and lose their sounds.
+      - name: The APK is signed with the test key
+        run: |
+          echo "XDG_CONFIG_HOME=$XDG_CONFIG_HOME"
+          "$(ls -d $ANDROID_SDK_ROOT/build-tools/*/ | tail -1)apksigner" verify --print-certs \
+            build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
+          grep -q 1cd756d37d6f2c89b369bdac6988294a9f13b390d2aee745223a5ddee6dcb968 certs.txt
       - run: mv build/app/outputs/flutter-apk/app-release.apk GrooveForge-Teste.apk
       - uses: actions/upload-artifact@v4
         with:

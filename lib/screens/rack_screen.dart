@@ -129,6 +129,13 @@ class _RackScreenState extends State<RackScreen> {
   // Hot path: zero allocations — just Map/List reads.
   final Map<int, _ChannelRouting> _routingCache = {};
 
+  /// The MIDI connections, whose messages this screen routes.
+  late final MidiService _midiService;
+
+  /// Whether a message is being sent to each part given to its controller, so
+  /// that the parts do not layer it on each other as well.
+  bool _isSpreading = false;
+
   /// Keyboard slots playing their own soundfont that have an instrument on
   /// another channel cabled to their MIDI OUT: only these forward the notes
   /// they receive (see [_routeExternalMidiFromSynthSlot]).
@@ -412,42 +419,11 @@ class _RackScreenState extends State<RackScreen> {
     // When the transport starts playing, arm any waiting looper sessions.
     _transportEngine.addListener(_onTransportChanged);
 
-    midiService.onMidiDataReceived = (packet) {
-      // Check whether an incoming CC matches any MIDI FX bypass assignment and
-      // toggle it, and feed CC events to all looper sessions (for CC learn
-      // mode and bound looper actions).  This is a side-effect check — the CC
-      // still flows through the rest of the pipeline normally.
-      if (packet.data.length >= 2) {
-        final command = packet.data[0] & 0xF0;
-        if (command == 0xB0) {
-          _rackState.handleBypassCcEvent(packet.data[1]);
-        }
-      }
-
-      // Fast path: if no MIDI FX are registered, dispatch directly without
-      // creating a TimestampedMidiEvent or running applyMidiFxForChannel.
-      // MIDI FX are rare and change only on structural rack edits, so this
-      // branch is taken for the vast majority of notes.
-      if (!_rackState.hasMidiFxPlugins) {
-        _playUnclaimed(packet);
-        if (!_routeMidiToVst3Plugins(packet)) {
-          _engine.processMidiPacket(packet);
-        }
-        return;
-      }
-
-      // MIDI FX path: harmonizers/transposers may expand one event into many.
-      final events = _applyMidiFxToPacket(packet);
-      for (final event in events) {
-        final dispatched = _eventToPacket(event, packet);
-        _playUnclaimed(dispatched);
-        // If a VST3 slot owns this MIDI channel, send only to the VST3 plugin
-        // and skip FluidSynth entirely — otherwise the soundfont plays in parallel.
-        if (!_routeMidiToVst3Plugins(dispatched)) {
-          _engine.processMidiPacket(dispatched);
-        }
-      }
-    };
+    _midiService = midiService;
+    midiService.controllers.addListener(_updateControllers);
+    // After this build: the mixer's listeners may be building too.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateControllers());
+    midiService.onMidiDataReceived = _onMidiPacket;
 
     ccMappingService.lastEventNotifier.addListener(() {
       final event = ccMappingService.lastEventNotifier.value;
@@ -511,6 +487,7 @@ class _RackScreenState extends State<RackScreen> {
   @override
   void dispose() {
     _rackState.removeListener(_rebuildRoutingCache);
+    _midiService.controllers.removeListener(_updateControllers);
     _audioGraph.removeListener(_rebuildRoutingCache);
     _newDeviceSubscription?.cancel();
     if (_toastListener != null) {
@@ -985,6 +962,87 @@ class _RackScreenState extends State<RackScreen> {
     );
   }
 
+  /// Tells the mixer which controllers its parts can be given to.
+  void _updateControllers() {
+    if (!mounted) return;
+    _rackState.mixer.controllers = _midiService.controllers.value;
+  }
+
+  /// Takes a message from a controller: to the parts given to it in the
+  /// mixer, or else to the instruments on its channel.
+  void _onMidiPacket(MidiPacket packet) {
+    final data = packet.data;
+    if (data.isEmpty) return;
+    // Check whether an incoming CC matches any MIDI FX bypass assignment and
+    // toggle it, and feed CC events to all looper sessions (for CC learn
+    // mode and bound looper actions).  This is a side-effect check — the CC
+    // still flows through the rest of the pipeline normally.
+    if (data.length >= 2 && data[0] & 0xF0 == 0xB0) {
+      _rackState.handleBypassCcEvent(data[1]);
+    }
+    final channels = _channelsByController(packet);
+    if (channels == null) {
+      _processPacket(packet);
+      return;
+    }
+    _isSpreading = true;
+    try {
+      for (final channel in channels) {
+        _processPacket(_onChannel(packet, channel));
+      }
+    } finally {
+      _isSpreading = false;
+    }
+  }
+
+  /// The channels of the parts given to the controller that sent [packet],
+  /// or null when its own channel decides.
+  Iterable<int>? _channelsByController(MidiPacket packet) {
+    final data = packet.data;
+    if (data.length < 2 || data[0] >= 0xF0) return null;
+    // A mapped controller does its action once, not once per part.
+    final isMapped = data[0] & 0xF0 == 0xB0 &&
+        (_engine.ccMappingService?.getMappings(data[1]).isNotEmpty ?? false);
+    if (isMapped) return null;
+    return _rackState.mixer.channelsFor(
+      _midiService.controllerOf(packet),
+      data[0],
+      data[1],
+      data.length >= 3 ? data[2] : 0,
+    );
+  }
+
+  /// [packet] as if sent on [channel] (0-based).
+  MidiPacket _onChannel(MidiPacket packet, int channel) => MidiPacket(
+        Uint8List.fromList(packet.data)..[0] = packet.data[0] & 0xF0 | channel,
+        packet.timestamp,
+        packet.device,
+      );
+
+  /// Plays [packet] on the instruments of its channel.
+  void _processPacket(MidiPacket packet) {
+    // Fast path: if no MIDI FX are registered, dispatch directly without
+    // creating a TimestampedMidiEvent or running applyMidiFxForChannel.
+    // MIDI FX are rare and change only on structural rack edits, so this
+    // branch is taken for the vast majority of notes.
+    if (!_rackState.hasMidiFxPlugins) {
+      _dispatchPacket(packet);
+      return;
+    }
+    // MIDI FX path: harmonizers/transposers may expand one event into many.
+    for (final event in _applyMidiFxToPacket(packet)) {
+      _dispatchPacket(_eventToPacket(event, packet));
+    }
+  }
+
+  /// Sends [packet] to the instruments of its channel. If a VST3 slot owns
+  /// the channel, only the VST3 plugin gets it and FluidSynth is skipped —
+  /// otherwise the soundfont plays in parallel.
+  void _dispatchPacket(MidiPacket packet) {
+    _playUnclaimed(packet);
+    if (!_routeMidiToVst3Plugins(packet)) _engine.processMidiPacket(packet);
+  }
+
   /// Hands the mixer a message on a channel no instrument listens to, so a
   /// controller is heard whatever channel it was left on.
   void _playUnclaimed(MidiPacket packet) {
@@ -1009,6 +1067,8 @@ class _RackScreenState extends State<RackScreen> {
     int velocity, {
     required bool isNoteOn,
   }) {
+    // The mixer already chose every part that plays.
+    if (_isSpreading) return;
     if (isNoteOn) {
       _rackState.mixer.layerNoteOn(source, note, velocity);
     } else {
@@ -1025,6 +1085,7 @@ class _RackScreenState extends State<RackScreen> {
     required int data1,
     required int data2,
   }) {
+    if (_isSpreading) return;
     final mixer = _rackState.mixer;
     switch (command) {
       case 0xE0:

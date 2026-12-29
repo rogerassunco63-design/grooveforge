@@ -15,6 +15,7 @@ class KeyboardMix {
     this.lowKey = 0,
     this.highKey = 127,
     this.transpose = 0,
+    this.controller,
   });
 
   /// The General MIDI level of a channel nobody has touched.
@@ -48,10 +49,15 @@ class KeyboardMix {
   /// Semitones added to every key played.
   final int transpose;
 
+  /// Name of the only MIDI controller that plays the part, or null when any
+  /// does.
+  final String? controller;
+
   /// Whether the part answers every key.
   bool get hasFullRange => lowKey == 0 && highKey == 127;
 
-  /// This mix with some values replaced, each kept within its limits.
+  /// This mix with some values replaced, each kept within its limits. An
+  /// empty [controller] means any.
   KeyboardMix copyWith({
     int? volume,
     int? pan,
@@ -61,6 +67,7 @@ class KeyboardMix {
     int? lowKey,
     int? highKey,
     int? transpose,
+    String? controller,
   }) =>
       KeyboardMix(
         volume: _midi(volume ?? this.volume),
@@ -73,6 +80,11 @@ class KeyboardMix {
         transpose: (transpose ?? this.transpose)
             .clamp(-maxTranspose, maxTranspose)
             .toInt(),
+        controller: switch (controller) {
+          null => this.controller,
+          '' => null,
+          _ => controller,
+        },
       );
 
   /// The values that differ from the defaults, for the project file. An
@@ -86,6 +98,7 @@ class KeyboardMix {
         if (lowKey != 0) 'lowKey': lowKey,
         if (highKey != 127) 'highKey': highKey,
         if (transpose != 0) 'transpose': transpose,
+        if (controller != null) 'controller': controller,
       };
 
   /// Reads a mix back from a project file; what is missing or out of limits
@@ -100,6 +113,7 @@ class KeyboardMix {
         lowKey: (json['lowKey'] as num?)?.toInt(),
         highKey: (json['highKey'] as num?)?.toInt(),
         transpose: (json['transpose'] as num?)?.toInt(),
+        controller: json['controller'] as String?,
       );
 
   /// Keeps [value] within MIDI's 0–127.

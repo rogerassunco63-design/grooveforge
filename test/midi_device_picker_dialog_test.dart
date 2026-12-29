@@ -19,6 +19,7 @@ class _FakeMidiService implements MidiService {
   List<MidiDevice> deviceList = [];
   int scanHolds = 0;
   final List<String> connected = [];
+  final List<String> disconnected = [];
 
   @override
   bool get supportsBluetooth => true;
@@ -40,6 +41,12 @@ class _FakeMidiService implements MidiService {
 
   @override
   Future<void> connect(MidiDevice device) async => connected.add(device.id);
+
+  @override
+  Future<void> disconnect(MidiDevice device) async {
+    disconnected.add(device.id);
+    deviceList = [];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -97,6 +104,28 @@ void main() {
     expect(service.connected, ['AA:BB:CC:DD:EE:FF']);
     expect(find.byType(MidiDevicePickerDialog), findsNothing);
     expect(service.scanHolds, 0, reason: 'the dialog releases the scan');
+  });
+
+  testWidgets('a second controller joins the first; a tap lets one go', (
+    tester,
+  ) async {
+    final service = _FakeMidiService(scanStatus: BleScanStatus.scanning);
+    service.deviceList = [
+      MidiDevice('1', 'microKEY', 'native', true),
+      MidiDevice('AA:BB:CC:DD:EE:FF', 'SMK37', 'BLE', false),
+    ];
+    await _openPicker(tester, service);
+    await tester.tap(find.text('SMK37'));
+    await tester.pumpAndSettle();
+    expect(service.connected, ['AA:BB:CC:DD:EE:FF']);
+    expect(service.disconnected, isEmpty);
+
+    await _openPicker(tester, service);
+    await tester.tap(find.text('microKEY'));
+    await tester.pump();
+    await tester.pump();
+    expect(service.disconnected, ['1']);
+    expect(find.byType(MidiDevicePickerDialog), findsOne);
   });
 
   testWidgets('a refused permission is explained and holds no scan', (

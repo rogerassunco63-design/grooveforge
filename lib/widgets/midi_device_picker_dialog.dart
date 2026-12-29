@@ -15,13 +15,13 @@ import '../services/midi_service.dart';
 /// BLE MIDI dongle appears in the list a few seconds after it is switched
 /// on. Wired devices are listed straight away.
 ///
+/// Several controllers can be connected together; tapping a connected one
+/// disconnects it.
+///
 /// Pops with the [MidiDevice] that was connected, or null when dismissed.
 class MidiDevicePickerDialog extends StatefulWidget {
-  /// The device currently connected, disconnected before switching to
-  /// another one.
-  final MidiDevice? connectedDevice;
-
-  const MidiDevicePickerDialog({super.key, this.connectedDevice});
+  /// Creates the picker.
+  const MidiDevicePickerDialog({super.key});
 
   @override
   State<MidiDevicePickerDialog> createState() => _MidiDevicePickerDialogState();
@@ -87,18 +87,14 @@ class _MidiDevicePickerDialogState extends State<MidiDevicePickerDialog> {
     _reloadDevices();
   }
 
-  /// Connects to [device], replacing the current connection, and closes
-  /// the dialog on success.
+  /// Connects to [device] beside those already connected, and closes the
+  /// dialog on success.
   Future<void> _connect(MidiDevice device) async {
     if (_connectingId != null) return;
     setState(() {
       _connectingId = device.id;
       _connectError = null;
     });
-    final previous = widget.connectedDevice;
-    if (previous != null && previous.id != device.id) {
-      _midiService.disconnect(previous);
-    }
     try {
       await _midiService.connect(device);
       if (!mounted) return;
@@ -111,6 +107,13 @@ class _MidiDevicePickerDialogState extends State<MidiDevicePickerDialog> {
         _connectError = loc.midiConnectFailed(device.name);
       });
     }
+  }
+
+  /// Connects [device], or disconnects it when it is connected.
+  Future<void> _toggle(MidiDevice device) async {
+    if (!device.connected) return _connect(device);
+    await _midiService.disconnect(device);
+    await _reloadDevices();
   }
 
   @override
@@ -206,7 +209,7 @@ class _MidiDevicePickerDialogState extends State<MidiDevicePickerDialog> {
       title: Text(device.name),
       subtitle: device.connected ? Text(loc.midiDeviceConnected) : null,
       trailing: _buildTileTrailing(device, isConnecting),
-      onTap: _connectingId == null ? () => _connect(device) : null,
+      onTap: _connectingId == null ? () => _toggle(device) : null,
     );
   }
 

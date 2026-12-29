@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Several MIDI controllers can be connected together, by cable or Bluetooth, and all come back by themselves. In the mixer, each sound can be given to one of them.
+- My sounds has the master fader too.
 - On Android, the screen stays lit while the app is in front.
 - My sounds, opened from the mixer: 128 places that each keep a whole mixer (sounds, levels, layers, key ranges) and bring it back with one touch.
 - The app opens on the mixer, which now has a master fader, picks .sf2 files itself, and can be turned upright. A setting in Preferences opens the rack first instead.
@@ -22,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
 ### Architecture
-- A test APK can be built on GitHub without release keys. It installs beside the published app as GrooveForge Teste.
+- A test APK can be built on GitHub without release keys. It installs beside the published app, and each one updates the last.
 
 ## [4.2.0] - 2026-12-20
 

@@ -12,3 +12,5 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Signs test builds only, and must stay the same from one to the next.
+!app/teste.keystore

@@ -22,7 +22,7 @@
   "midiBluetoothOpenSettings": "Open settings",
   "midiBluetoothRetry": "Retry",
   "midiNoDevicesFound": "No MIDI device found. Plug in a USB controller or switch on a Bluetooth MIDI one.",
-  "midiDeviceConnected": "Connected",
+  "midiDeviceConnected": "Connected. Tap to disconnect.",
   "midiConnectFailed": "Could not connect to {deviceName}.",
   "@midiConnectFailed": {
     "placeholders": {
@@ -439,6 +439,8 @@
   "mixerTransposeDown": "One semitone down",
   "mixerTransposeUp": "One semitone up",
   "mixerKeys": "Keys played",
+  "mixerController": "Played by",
+  "mixerControllerAny": "Any keyboard",
   "mixerRemovePart": "Remove this part",
   "mixerEmpty": "No sound to mix yet. Add one to start.",
   "mixerMuteShort": "MUTE",

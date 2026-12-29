@@ -36,6 +36,20 @@ class KeyboardMixer extends ChangeNotifier {
   /// A key released after the layers changed must stop what it started.
   final Map<int, Set<int>> _held = {};
 
+  /// The channels each key held on a controller was sent to by
+  /// [channelsFor], so its release follows it even if the parts changed.
+  final Map<(String, int), Set<int>> _heldByController = {};
+
+  List<String> _controllers = const [];
+
+  /// Names of the MIDI controllers a part can be given to.
+  List<String> get controllers => _controllers;
+
+  set controllers(List<String> names) {
+    _controllers = names;
+    notifyListeners();
+  }
+
   /// The keyboards that play a sound of their own, in rack order. One set to
   /// "None (MIDI only)" is silent, so it has nothing to mix.
   List<GrooveForgeKeyboardPlugin> get parts => [
@@ -63,6 +77,25 @@ class KeyboardMixer extends ChangeNotifier {
     _syncEngine();
     notifyListeners();
     _rack.scheduleSave();
+  }
+
+  /// Has [controller] alone play the part [slotId], or any with null.
+  ///
+  /// The part is switched on, as it is wanted. When none was, all are: from
+  /// then on only parts that are on play, and none should fall silent.
+  void assignController(String slotId, String? controller) {
+    if (controller != null && !parts.any((p) => p.mix.layered)) {
+      for (final part in parts) {
+        part.mix = part.mix.copyWith(layered: true);
+      }
+    }
+    update(
+      slotId,
+      (mix) => mix.copyWith(
+        controller: controller ?? '',
+        layered: controller != null || mix.layered,
+      ),
+    );
   }
 
   /// The mix of a keyboard added from the rack: it joins the layer when there
@@ -244,6 +277,42 @@ class KeyboardMixer extends ChangeNotifier {
           p.midiChannel - 1,
     };
   }
+
+  /// The channels (0-based) that must play a message from [controller], once
+  /// a part has been given to a controller; null leaves it to its channel.
+  ///
+  /// Two controllers usually send on the same channel, so the channel says
+  /// nothing about which one was played: the parts are found by name.
+  Iterable<int>? channelsFor(
+    String controller,
+    int status,
+    int data1,
+    int data2,
+  ) {
+    final command = status & 0xF0;
+    final isNoteOn = command == 0x90 && data2 > 0;
+    if (!isNoteOn && (command == 0x80 || command == 0x90)) {
+      return _heldByController.remove((controller, data1));
+    }
+    if (!parts.any((p) => p.mix.controller != null)) return null;
+    if (_isOtherInstrument(status & 0x0F)) return null;
+    final targets = {
+      for (final p in parts)
+        if (p.mix.layered && (p.mix.controller ?? controller) == controller)
+          p.midiChannel - 1,
+    };
+    if (isNoteOn) (_heldByController[(controller, data1)] ??= {}).addAll(targets);
+    // A level knob moves one fader, as it does without assignments.
+    final isLevel = command == 0xB0 &&
+        (data1 == AudioEngine.volumeCc || data1 == AudioEngine.panCc);
+    return isLevel ? targets.take(1) : targets;
+  }
+
+  /// Whether [channel] (0-based) belongs to something other than a part, such
+  /// as a drum kit, which goes on answering its channel.
+  bool _isOtherInstrument(int channel) =>
+      !parts.any((p) => p.midiChannel == channel + 1) &&
+      _rack.plugins.any((p) => p.midiChannel == channel + 1);
 
   /// Whether nothing in the rack listens to [channel] (0-based) while parts
   /// are on. Taking the first sound out of the mixer leaves the controller on

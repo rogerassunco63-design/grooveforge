@@ -219,6 +219,48 @@ void main() {
       expect(sink.take(), ['on 1 60 90', 'off 1 60']);
     });
 
+    test('each controller plays the parts given to it', () {
+      addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      addKeyboard('both', 3, layered);
+      expect(mixer.channelsFor('Korg', 0x90, 60, 90), isNull);
+      mixer
+        ..assignController('piano', 'Korg')
+        ..assignController('pad', 'SMK');
+      expect(mixer.channelsFor('Korg', 0x90, 60, 90), [0, 2]);
+      expect(mixer.channelsFor('SMK', 0x90, 60, 90), [1, 2]);
+      // Sustain follows the notes; a level knob moves one fader.
+      expect(mixer.channelsFor('SMK', 0xB0, 64, 127), [1, 2]);
+      expect(mixer.channelsFor('SMK', 0xB0, 7, 127), [1]);
+      // The same key on both: each release stops its own.
+      expect(mixer.channelsFor('Korg', 0x80, 60, 0), [0, 2]);
+      expect(mixer.channelsFor('SMK', 0x90, 60, 0), [1, 2]);
+    });
+
+    test('a key held while its part changes controller is released', () {
+      addKeyboard('piano', 1, layered);
+      mixer.assignController('piano', 'Korg');
+      mixer.channelsFor('Korg', 0x90, 60, 90);
+      mixer.assignController('piano', null);
+      expect(mixer.channelsFor('Korg', 0x80, 60, 0), [0]);
+      expect(mixer.channelsFor('Korg', 0x90, 60, 90), isNull);
+    });
+
+    test('giving a part to a controller silences no other', () {
+      final piano = addKeyboard('piano', 1);
+      addKeyboard('pad', 2);
+      mixer.assignController('pad', 'SMK');
+      expect(piano.mix.layered, isTrue);
+      expect(mixer.channelsFor('Korg', 0x90, 60, 90), [0]);
+    });
+
+    test('the controller is saved with the mix', () {
+      const mix = KeyboardMix(controller: 'Korg');
+      expect(KeyboardMix.fromJson(mix.toJson()).controller, 'Korg');
+      expect(mix.copyWith(volume: 3).controller, 'Korg');
+      expect(mix.copyWith(controller: '').controller, isNull);
+    });
+
     test('each part keeps its own keys and transposition', () {
       final right = addKeyboard(
         'right',

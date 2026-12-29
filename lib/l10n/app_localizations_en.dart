@@ -59,7 +59,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'No MIDI device found. Plug in a USB controller or switch on a Bluetooth MIDI one.';
 
   @override
-  String get midiDeviceConnected => 'Connected';
+  String get midiDeviceConnected => 'Connected. Tap to disconnect.';
 
   @override
   String midiConnectFailed(String deviceName) {
@@ -823,6 +823,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixerKeys => 'Keys played';
+
+  @override
+  String get mixerController => 'Played by';
+
+  @override
+  String get mixerControllerAny => 'Any keyboard';
 
   @override
   String get mixerRemovePart => 'Remove this part';

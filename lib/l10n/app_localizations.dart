@@ -193,7 +193,7 @@ abstract class AppLocalizations {
   /// No description provided for @midiDeviceConnected.
   ///
   /// In en, this message translates to:
-  /// **'Connected'**
+  /// **'Connected. Tap to disconnect.'**
   String get midiDeviceConnected;
 
   /// No description provided for @midiConnectFailed.
@@ -1527,6 +1527,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keys played'**
   String get mixerKeys;
+
+  /// No description provided for @mixerController.
+  ///
+  /// In en, this message translates to:
+  /// **'Played by'**
+  String get mixerController;
+
+  /// No description provided for @mixerControllerAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any keyboard'**
+  String get mixerControllerAny;
 
   /// No description provided for @mixerRemovePart.
   ///

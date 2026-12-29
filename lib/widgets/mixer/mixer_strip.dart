@@ -10,6 +10,7 @@ import '../../models/keyboard_mix.dart';
 import '../../services/audio_engine.dart';
 import '../../services/keyboard_mixer.dart';
 import '../virtual_piano.dart' show midiNoteName;
+import 'mixer_controller_menu.dart';
 import 'mixer_pan_slider.dart';
 import 'mixer_part_sheet.dart';
 
@@ -53,6 +54,11 @@ class MixerStrip extends StatelessWidget {
   final GrooveForgeKeyboardPlugin part;
   final int number;
 
+  /// Whether there is a choice of controllers to show: with one keyboard it
+  /// would only take room from the fader.
+  bool get _hasControllerChoice =>
+      mixer.controllers.length > 1 || part.mix.controller != null;
+
   @override
   Widget build(BuildContext context) {
     final color = partColor(number);
@@ -66,6 +72,8 @@ class MixerStrip extends StatelessWidget {
         children: [
           _StripHeader(part: part, number: number, color: color),
           _KeySummary(mix: part.mix),
+          if (_hasControllerChoice)
+            MixerControllerMenu(mixer: mixer, part: part),
           _StripSwitches(mixer: mixer, part: part, color: color),
           MixerPanSlider(
             pan: part.mix.pan,

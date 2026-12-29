@@ -6,6 +6,7 @@ import '../models/mixer_scene.dart';
 import '../services/audio_engine.dart';
 import '../services/mixer_scenes.dart';
 import '../services/rack_state.dart';
+import '../widgets/mixer/mixer_master_strip.dart';
 import '../widgets/mixer/mixer_strip.dart' show mixerPartName, partColor;
 
 /// The player's scenes as a wall of buttons: one touch changes every sound,
@@ -123,9 +124,16 @@ class _MixerScenesScreenState extends State<MixerScenesScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: ListenableBuilder(
-          listenable: _scenes,
-          builder: (context, _) => _buildPage(first),
+        child: Row(
+          children: [
+            Expanded(
+              child: ListenableBuilder(
+                listenable: _scenes,
+                builder: (context, _) => _buildPage(first),
+              ),
+            ),
+            const MixerMasterStrip(),
+          ],
         ),
       ),
     );
