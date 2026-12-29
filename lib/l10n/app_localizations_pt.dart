@@ -720,7 +720,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get usbDirectOutputHelpStep4 =>
-      'A linha abaixo da opção mostra "Tocando por…": está pronto.';
+      'A linha abaixo da opção mostra \"Tocando por…\": está pronto.';
 
   @override
   String get usbDirectOutputHelpTipsTitle => 'Bom saber';
@@ -3777,7 +3777,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String masterRemoveConfirm(String name) {
-    return 'Remover "$name" deste ensaio?';
+    return 'Remover \"$name\" deste ensaio?';
   }
 
   @override

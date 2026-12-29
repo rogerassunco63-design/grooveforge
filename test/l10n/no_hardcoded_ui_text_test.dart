@@ -30,6 +30,7 @@ const _allowed = <String>{
   // Language names are written in their own language.
   'English',
   'Français',
+  'Português',
   // MIDI control change numbers ("CC 7") are notation, not words.
   'CC',
   // Units.

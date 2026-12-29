@@ -28,6 +28,19 @@ void main() {
   late RehearsalSyncService hostSync;
   late RehearsalSyncService guestSync;
 
+  /// Deletes [folder], waiting for the library to finish saving into it: a
+  /// file written during the deletion makes it fail.
+  Future<void> deleteFolder(Directory folder) async {
+    for (var attempt = 0; await folder.exists(); attempt++) {
+      try {
+        await folder.delete(recursive: true);
+      } on FileSystemException {
+        if (attempt == 20) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    }
+  }
+
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
@@ -54,8 +67,8 @@ void main() {
   tearDown(() async {
     await hostSync.stopHosting();
     await guestSync.stopHosting();
-    if (await hostDir.exists()) await hostDir.delete(recursive: true);
-    if (await guestDir.exists()) await guestDir.delete(recursive: true);
+    await deleteFolder(hostDir);
+    await deleteFolder(guestDir);
   });
 
   /// Writes plausible take audio and points the manifest at it.
