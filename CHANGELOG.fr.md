@@ -8,6 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Sur Android, l'écran reste allumé tant que l'application est au premier plan.
 - Mes sons, ouvert depuis la table de mixage : 128 emplacements qui gardent chacun une table entière (sons, niveaux, superpositions, étendues de touches) et la rappellent d'un seul appui.
 - L'application s'ouvre sur la table de mixage, qui a maintenant un fader général, choisit elle-même les fichiers .sf2 et peut se mettre à la verticale. Un réglage des préférences ouvre plutôt le rack.
 - Table de mixage (l'icône des curseurs dans la barre du rack) : chaque clavier est une partie avec son fader, son panoramique, son muet et son solo, jusqu'à six sur un écran. Les parties peuvent jouer ensemble depuis un seul clavier, sans câbles, et chacune peut avoir sa propre étendue de touches (un split) et sa transposition. Les potentiomètres de volume et de panoramique d'un contrôleur déplacent la partie de leur canal.

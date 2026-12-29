@@ -184,7 +184,7 @@ void main() {
   testWidgets('switches and fader reach the part', (tester) async {
     await withMixer(tester, size: const Size(411, 890), count: 2, body: () async {
       await tester.tap(find.byIcon(Icons.headphones).last);
-      await tester.tap(find.byIcon(Icons.layers).first);
+      await tester.tap(find.byIcon(Icons.power_settings_new).first);
       await tester.drag(find.byType(GFFader).first, const Offset(0, 60));
       await tester.pumpAndSettle();
       expect(mixOf(1).solo, isTrue);

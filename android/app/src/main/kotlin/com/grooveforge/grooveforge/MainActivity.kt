@@ -10,6 +10,8 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.content.Intent
 import android.view.KeyEvent
+import android.view.WindowManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -28,6 +30,15 @@ class MainActivity : FlutterActivity() {
 
     /** Answers the document picker for project files; see [onActivityResult]. */
     private var projectDocuments: ProjectDocumentPlugin? = null
+
+    /**
+     * Keeps the screen lit while the app is in front: a player at a keyboard
+     * does not touch it for minutes, and it must not go dark mid-song.
+     */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
 
     /**
      * Hands the project picker's answer to [ProjectDocumentPlugin]; any other

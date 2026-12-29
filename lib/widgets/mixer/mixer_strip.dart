@@ -195,7 +195,7 @@ class _StripSwitches extends StatelessWidget {
           _StripSwitch(
             tooltip: l10n.mixerLayer,
             label: l10n.mixerLayerShort,
-            icon: Icons.layers,
+            icon: Icons.power_settings_new,
             isOn: mix.layered,
             color: color,
             onTap: () =>
@@ -294,7 +294,8 @@ class _StripFader extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) => Center(
           child: Opacity(
-            opacity: mixer.isAudible(part) ? 1 : 0.4,
+            opacity:
+                mixer.isAudible(part) && !mixer.isSwitchedOff(part) ? 1 : 0.4,
             child: GFFader(
               value: part.mix.volume.toDouble(),
               min: 0,

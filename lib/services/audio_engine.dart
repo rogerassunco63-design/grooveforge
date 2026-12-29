@@ -292,6 +292,9 @@ class ChannelZone {
   /// Creates a zone; by default every key, at its own pitch.
   const ChannelZone({this.lowKey = 0, this.highKey = 127, this.transpose = 0});
 
+  /// A zone without a single key: the channel stays quiet.
+  const ChannelZone.none() : this(lowKey: 128, highKey: -1);
+
   /// Lowest and highest keys answered, both included.
   final int lowKey;
   final int highKey;

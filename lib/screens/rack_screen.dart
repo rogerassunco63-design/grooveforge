@@ -429,6 +429,7 @@ class _RackScreenState extends State<RackScreen> {
       // MIDI FX are rare and change only on structural rack edits, so this
       // branch is taken for the vast majority of notes.
       if (!_rackState.hasMidiFxPlugins) {
+        _playUnclaimed(packet);
         if (!_routeMidiToVst3Plugins(packet)) {
           _engine.processMidiPacket(packet);
         }
@@ -439,6 +440,7 @@ class _RackScreenState extends State<RackScreen> {
       final events = _applyMidiFxToPacket(packet);
       for (final event in events) {
         final dispatched = _eventToPacket(event, packet);
+        _playUnclaimed(dispatched);
         // If a VST3 slot owns this MIDI channel, send only to the VST3 plugin
         // and skip FluidSynth entirely — otherwise the soundfont plays in parallel.
         if (!_routeMidiToVst3Plugins(dispatched)) {
@@ -980,6 +982,22 @@ class _RackScreenState extends State<RackScreen> {
       vstSvc: _vstSvc,
       rack: _rackState,
       skipOwnChannel: true,
+    );
+  }
+
+  /// Hands the mixer a message on a channel no instrument listens to, so a
+  /// controller is heard whatever channel it was left on.
+  void _playUnclaimed(MidiPacket packet) {
+    final data = packet.data;
+    if (data.length < 2) return;
+    final channel = data[0] & 0x0F;
+    final mixer = _rackState.mixer;
+    if (!mixer.isUnclaimed(channel)) return;
+    mixer.playUnclaimed(
+      channel,
+      data[0] & 0xF0,
+      data[1],
+      data.length >= 3 ? data[2] : 0,
     );
   }
 

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- On Android, the screen stays lit while the app is in front.
 - My sounds, opened from the mixer: 128 places that each keep a whole mixer (sounds, levels, layers, key ranges) and bring it back with one touch.
 - The app opens on the mixer, which now has a master fader, picks .sf2 files itself, and can be turned upright. A setting in Preferences opens the rack first instead.
 - Mixer (the sliders icon in the rack's bar): each keyboard is a part with a fader, pan, mute and solo, up to six on one screen. Parts can play together from one keyboard without cables, and each can have its own key range (a split) and transposition. A controller's volume and pan knobs move the part on their channel.

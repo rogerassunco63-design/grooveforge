@@ -800,11 +800,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerSolo => 'Solo';
 
   @override
-  String get mixerLayer => 'Play with the other parts';
+  String get mixerLayer => 'Play this sound';
 
   @override
   String get mixerLayerHint =>
-      'Parts with this on sound together from any of their keyboards.';
+      'Sounds that are on play together. One that is off can still be played alone, by a keyboard on its own MIDI channel.';
 
   @override
   String get mixerPan => 'Pan';
@@ -837,7 +837,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerSoloShort => 'SOLO';
 
   @override
-  String get mixerLayerShort => 'LAYER';
+  String get mixerLayerShort => 'ON';
 
   @override
   String get mixerBrowse => 'Find a sound on this device (.sf2)';

@@ -1483,13 +1483,13 @@ abstract class AppLocalizations {
   /// No description provided for @mixerLayer.
   ///
   /// In en, this message translates to:
-  /// **'Play with the other parts'**
+  /// **'Play this sound'**
   String get mixerLayer;
 
   /// No description provided for @mixerLayerHint.
   ///
   /// In en, this message translates to:
-  /// **'Parts with this on sound together from any of their keyboards.'**
+  /// **'Sounds that are on play together. One that is off can still be played alone, by a keyboard on its own MIDI channel.'**
   String get mixerLayerHint;
 
   /// No description provided for @mixerPan.
@@ -1555,7 +1555,7 @@ abstract class AppLocalizations {
   /// No description provided for @mixerLayerShort.
   ///
   /// In en, this message translates to:
-  /// **'LAYER'**
+  /// **'ON'**
   String get mixerLayerShort;
 
   /// No description provided for @mixerBrowse.

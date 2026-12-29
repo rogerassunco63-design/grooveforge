@@ -171,6 +171,54 @@ void main() {
       expect(sink.take(), ['on 1 60 90', 'on 0 60 90', 'off 1 60', 'off 0 60']);
     });
 
+    test('with the first sound off, its keyboard plays the others', () {
+      final piano = addKeyboard('piano', 1);
+      addKeyboard('pad', 2, layered);
+      addKeyboard('strings', 3, layered);
+      press(piano, 60);
+      release(piano, 60);
+      expect(sink.take(), ['on 1 60 90', 'on 2 60 90', 'off 1 60', 'off 2 60']);
+    });
+
+    test('with every sound off, the first one plays alone', () {
+      final piano = addKeyboard('piano', 1);
+      addKeyboard('pad', 2);
+      press(piano, 60);
+      expect(sink.take(), ['on 0 60 90']);
+    });
+
+    test('another sound that is off answers its own channel alone', () {
+      addKeyboard('piano', 1, layered);
+      final brass = addKeyboard('brass', 2);
+      press(brass, 60);
+      expect(sink.take(), ['on 1 60 90']);
+    });
+
+    test('switching the first sound off under a held key releases it', () {
+      final piano = addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      press(piano, 60);
+      sink.take();
+      mixer.update('piano', (m) => m.copyWith(layered: false));
+      release(piano, 60);
+      expect(sink.take(), ['off 1 60', 'off 0 60']);
+    });
+
+    test('with the first sound removed, the others answer its channel', () {
+      addKeyboard('piano', 1, layered);
+      addKeyboard('pad', 2, layered);
+      expect(mixer.isUnclaimed(0), isFalse);
+      rack.removePlugin('piano');
+      expect(mixer.isUnclaimed(0), isTrue);
+      sink.take();
+      mixer
+        ..playUnclaimed(0, 0x90, 60, 90)
+        ..playUnclaimed(0, 0x90, 60, 0);
+      // What the engine does with the raw message on the empty channel.
+      engine.playNote(channel: 0, key: 60, velocity: 90);
+      expect(sink.take(), ['on 1 60 90', 'off 1 60']);
+    });
+
     test('each part keeps its own keys and transposition', () {
       final right = addKeyboard(
         'right',

@@ -801,11 +801,11 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixerSolo => 'Solo';
 
   @override
-  String get mixerLayer => 'Tocar junto com os outros';
+  String get mixerLayer => 'Tocar este som';
 
   @override
   String get mixerLayerHint =>
-      'Os canais com esta opção ligada soam juntos, por qualquer um dos seus teclados.';
+      'Os sons ligados tocam juntos. Um som desligado ainda pode ser tocado sozinho, por um teclado no canal MIDI dele.';
 
   @override
   String get mixerPan => 'Pan';
@@ -839,7 +839,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixerSoloShort => 'SOLO';
 
   @override
-  String get mixerLayerShort => 'JUNTO';
+  String get mixerLayerShort => 'LIGADO';
 
   @override
   String get mixerBrowse => 'Buscar timbre no aparelho (.sf2)';

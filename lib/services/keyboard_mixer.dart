@@ -172,14 +172,21 @@ class KeyboardMixer extends ChangeNotifier {
       );
       _engine.setChannelZone(
         channel,
-        ChannelZone(
-          lowKey: mix.lowKey,
-          highKey: mix.highKey,
-          transpose: mix.transpose,
-        ),
+        _isQuiet(channel, part)
+            ? const ChannelZone.none()
+            : ChannelZone(
+                lowKey: mix.lowKey,
+                highKey: mix.highKey,
+                transpose: mix.transpose,
+              ),
       );
     }
   }
+
+  /// Whether keys on [channel] must not sound there, because the parts that
+  /// are on play them instead.
+  bool _isQuiet(int channel, GrooveForgeKeyboardPlugin? part) =>
+      part == null ? isUnclaimed(channel) : isSwitchedOff(part);
 
   /// Moves a part's fader or pan from a controller's own knob. Returns false
   /// for a channel without a part: a drum kit keeps its raw controllers.
@@ -197,13 +204,35 @@ class KeyboardMixer extends ChangeNotifier {
 
   // ─── Layers ───────────────────────────────────────────────────────────────
 
+  /// The part a controller plays unless told otherwise: the one on the lowest
+  /// channel, as controllers leave the factory on channel 1.
+  GrooveForgeKeyboardPlugin? get _mainPart {
+    GrooveForgeKeyboardPlugin? main;
+    for (final p in parts) {
+      if (main == null || p.midiChannel < main.midiChannel) main = p;
+    }
+    return main;
+  }
+
+  /// Whether [part] is switched off while others are on. Its keyboard then
+  /// plays those, and the part itself keeps quiet.
+  ///
+  /// Only the main part is concerned: another one switched off can still be
+  /// played alone, from a second controller on its own channel.
+  bool isSwitchedOff(GrooveForgeKeyboardPlugin part) =>
+      !part.mix.layered &&
+      part.id == _mainPart?.id &&
+      parts.any((p) => p.mix.layered);
+
   /// The channels (0-based) that play along when [source] receives a note.
   ///
   /// Instruments already cabled to [source] are left out: the cable brings
   /// them the note, and they would sound it twice.
   Set<int> _layerChannels(PluginInstance source) {
-    if (source is! GrooveForgeKeyboardPlugin) return const {};
-    if (!source.mix.layered || !_isPart(source)) return const {};
+    if (source is! GrooveForgeKeyboardPlugin || !_isPart(source)) {
+      return const {};
+    }
+    if (!source.mix.layered && !isSwitchedOff(source)) return const {};
     final cabled = {
       for (final p in _rack.cabledInstruments(source)) p.midiChannel,
     };
@@ -216,41 +245,66 @@ class KeyboardMixer extends ChangeNotifier {
     };
   }
 
-  /// Identifies a key held on a keyboard, for [_held].
-  int _heldId(PluginInstance source, int key) => source.midiChannel << 7 | key;
+  /// Whether nothing in the rack listens to [channel] (0-based) while parts
+  /// are on. Taking the first sound out of the mixer leaves the controller on
+  /// such a channel: the parts that remain must answer it.
+  bool isUnclaimed(int channel) =>
+      !_rack.plugins.any((p) => p.midiChannel == channel + 1) &&
+      parts.any((p) => p.mix.layered);
 
-  /// Plays a key received by [source] on the parts layered with it.
-  void layerNoteOn(PluginInstance source, int key, int velocity) {
-    final channels = _layerChannels(source);
+  /// Plays a message received on a channel that [isUnclaimed] on every part
+  /// that is on. [command] is the status byte without its channel.
+  void playUnclaimed(int channel, int command, int data1, int data2) {
+    final targets = {
+      for (final p in parts)
+        if (p.mix.layered) p.midiChannel - 1,
+    };
+    final id = _heldIdOn(channel + 1, data1);
+    switch (command) {
+      case 0x90 when data2 > 0:
+        _start(id, targets, data1, data2);
+      case 0x80 || 0x90:
+        _stop(id, data1);
+      case 0xE0:
+        _bend(targets, data2 << 7 | data1);
+      case 0xB0:
+        _control(targets, data1, data2);
+      case 0xD0:
+        _control(targets, _engine.aftertouchDestCc.value, data1);
+    }
+  }
+
+  /// Plays [key] on [channels], remembering them for its release.
+  void _start(int id, Set<int> channels, int key, int velocity) {
     if (channels.isEmpty) return;
-    (_held[_heldId(source, key)] ??= {}).addAll(channels);
+    (_held[id] ??= {}).addAll(channels);
     for (final channel in channels) {
       _engine.playNote(channel: channel, key: key, velocity: velocity);
     }
   }
 
-  /// Releases a key on every part [layerNoteOn] played it on.
-  void layerNoteOff(PluginInstance source, int key) {
-    final channels = _held.remove(_heldId(source, key));
+  /// Releases [key] wherever [_start] played it.
+  void _stop(int id, int key) {
+    final channels = _held.remove(id);
     if (channels == null) return;
     for (final channel in channels) {
       _engine.stopNote(channel: channel, key: key);
     }
   }
 
-  /// Bends the parts layered with [source] along with it.
-  void layerPitchBend(PluginInstance source, int value) {
-    for (final channel in _layerChannels(source)) {
+  /// Bends [channels] to [value] (0–16383).
+  void _bend(Set<int> channels, int value) {
+    for (final channel in channels) {
       _engine.setPitchBend(channel: channel, value: value);
     }
   }
 
-  /// Sends a controller (sustain, modulation…) to the parts layered with
-  /// [source]. Level and pan stay out: each part has its own fader.
-  void layerControlChange(PluginInstance source, int controller, int value) {
+  /// Sends a controller to [channels]. Level and pan stay out: each part has
+  /// its own fader.
+  void _control(Set<int> channels, int controller, int value) {
     if (controller == AudioEngine.volumeCc) return;
     if (controller == AudioEngine.panCc) return;
-    for (final channel in _layerChannels(source)) {
+    for (final channel in channels) {
       _engine.setControlChange(
         channel: channel,
         controller: controller,
@@ -258,6 +312,30 @@ class KeyboardMixer extends ChangeNotifier {
       );
     }
   }
+
+  /// Identifies [key] held on a MIDI channel (1-based), for [_held].
+  int _heldIdOn(int midiChannel, int key) => midiChannel << 7 | key;
+
+  /// Plays a key received by [source] on the parts layered with it.
+  void layerNoteOn(PluginInstance source, int key, int velocity) => _start(
+        _heldIdOn(source.midiChannel, key),
+        _layerChannels(source),
+        key,
+        velocity,
+      );
+
+  /// Releases a key on every part [layerNoteOn] played it on.
+  void layerNoteOff(PluginInstance source, int key) =>
+      _stop(_heldIdOn(source.midiChannel, key), key);
+
+  /// Bends the parts layered with [source] along with it.
+  void layerPitchBend(PluginInstance source, int value) =>
+      _bend(_layerChannels(source), value);
+
+  /// Sends a controller (sustain, modulation…) to the parts layered with
+  /// [source].
+  void layerControlChange(PluginInstance source, int controller, int value) =>
+      _control(_layerChannels(source), controller, value);
 
   @override
   void dispose() {

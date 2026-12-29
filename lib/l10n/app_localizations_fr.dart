@@ -803,11 +803,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerSolo => 'Solo';
 
   @override
-  String get mixerLayer => 'Jouer avec les autres parties';
+  String get mixerLayer => 'Jouer ce son';
 
   @override
   String get mixerLayerHint =>
-      'Les parties où ce réglage est actif sonnent ensemble depuis n\'importe lequel de leurs claviers.';
+      'Les sons activés jouent ensemble. Un son désactivé peut encore être joué seul, par un clavier sur son propre canal MIDI.';
 
   @override
   String get mixerPan => 'Panoramique';
@@ -840,7 +840,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerSoloShort => 'SOLO';
 
   @override
-  String get mixerLayerShort => 'ENSEMBLE';
+  String get mixerLayerShort => 'ACTIF';
 
   @override
   String get mixerBrowse => 'Chercher un son sur cet appareil (.sf2)';
