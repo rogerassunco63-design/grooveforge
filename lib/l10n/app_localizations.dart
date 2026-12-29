@@ -1639,7 +1639,7 @@ abstract class AppLocalizations {
   /// No description provided for @sfzDeleteBody.
   ///
   /// In en, this message translates to:
-  /// **'The app's copy is deleted from the device. Scenes that use it will play another sound.'**
+  /// **'The app\'s copy is deleted from the device. Scenes that use it will play another sound.'**
   String get sfzDeleteBody;
 
   /// No description provided for @mixerTurn.
