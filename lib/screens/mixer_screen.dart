@@ -1,6 +1,7 @@
 import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -12,10 +13,42 @@ import '../widgets/mixer/mixer_strip.dart';
 /// The mixer: every keyboard of the rack as a strip with a fader, to balance
 /// sounds that play together and switch between them on stage.
 ///
-/// Opened over the rack, which goes on taking notes underneath.
-class MixerScreen extends StatelessWidget {
+/// Opened over the rack, which goes on taking notes underneath. On a phone it
+/// lies on its side, even with the system's rotation locked: six strips side
+/// by side are what a mixer looks like.
+class MixerScreen extends StatefulWidget {
   /// Creates the mixer of the rack found in the providers.
   const MixerScreen({super.key});
+
+  @override
+  State<MixerScreen> createState() => _MixerScreenState();
+}
+
+class _MixerScreenState extends State<MixerScreen> {
+  /// Under this width, measured on the short side, a screen is a phone's.
+  static const double _phoneSide = 600;
+
+  /// Whether the screen was turned, and must be given back on the way out.
+  bool _turned = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs again when the screen has turned: once is enough.
+    if (_turned || MediaQuery.sizeOf(context).shortestSide >= _phoneSide) return;
+    _turned = true;
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+  }
+
+  @override
+  void dispose() {
+    // An empty list hands the choice back to the system.
+    if (_turned) SystemChrome.setPreferredOrientations([]);
+    super.dispose();
+  }
 
   /// Under this height the title bar shrinks: a phone lying on its side.
   static const double _shortHeight = 480;

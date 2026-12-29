@@ -317,6 +317,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                           value: Locale('fr'),
                           child: Text('Français'),
                         ),
+                        const DropdownMenuItem(
+                          value: Locale('pt'),
+                          child: Text('Português'),
+                        ),
                       ],
                       onChanged: (val) {
                         localeProvider.setLocale(val);

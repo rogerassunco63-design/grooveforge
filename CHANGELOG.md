@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Mixer (the sliders icon in the rack's bar): each keyboard is a part with a fader, pan, mute and solo, up to six on one screen. Parts can play together from one keyboard without cables, and each can have its own key range (a split) and transposition. A controller's volume and pan knobs move the part on their channel.
+- Portuguese, in Preferences or from the phone's language: the rack, the mixer, the menus, the preferences and the messages. The rest still shows in English.
+- On a phone, the mixer opens in landscape.
 
 ### Changed
 - A phone's rack bar gives the user guide's place to the mixer; the guide is now in the project menu.

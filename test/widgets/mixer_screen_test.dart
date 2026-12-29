@@ -9,7 +9,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
-import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/services.dart' show FontLoader, SystemChannels;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grooveforge_plugin_ui/grooveforge_plugin_ui.dart';
 import 'package:provider/provider.dart';
@@ -72,6 +72,7 @@ void main() {
     WidgetTester tester, {
     required Size size,
     required int count,
+    Locale locale = const Locale('en'),
     required Future<void> Function() body,
   }) async {
     engine = AudioEngine()..loadedSoundfonts.add(_sf);
@@ -103,7 +104,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: ThemeData.dark(useMaterial3: true),
-          locale: const Locale('en'),
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const MixerScreen(),
@@ -150,6 +151,27 @@ void main() {
     });
   }
 
+  testWidgets('a phone turns on its side, and back on the way out',
+      (tester) async {
+    final asked = <List<Object?>>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setPreferredOrientations') {
+        asked.add(call.arguments as List<Object?>);
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ));
+    await withMixer(tester, size: const Size(411, 890), count: 1, body: () async {
+      expect(asked.single, hasLength(2));
+    });
+    expect(asked, hasLength(2));
+    expect(asked.last, isEmpty);
+  });
+
   testWidgets('switches and fader reach the part', (tester) async {
     await withMixer(tester, size: const Size(411, 890), count: 2, body: () async {
       await tester.tap(find.byIcon(Icons.headphones).last);
@@ -161,6 +183,23 @@ void main() {
       expect(mixOf(0).volume, lessThan(KeyboardMix.defaultVolume));
       expect(mixOf(1).volume, KeyboardMix.defaultVolume);
     });
+  });
+
+  testWidgets('the settings of a part fit in Portuguese', (tester) async {
+    await withMixer(
+      tester,
+      size: const Size(890, 411),
+      count: 1,
+      locale: const Locale('pt'),
+      body: () async {
+        expect(find.text('Adicionar som'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.add));
+        await tester.pumpAndSettle();
+        expect(find.text('Canal 2'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await picture(tester, 'part_settings_pt');
+      },
+    );
   });
 
   testWidgets('adding a sound opens its settings', (tester) async {
