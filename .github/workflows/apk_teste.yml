@@ -86,9 +86,11 @@ jobs:
           "$(ls -d $ANDROID_SDK_ROOT/build-tools/*/ | tail -1)apksigner" verify --print-certs \
             build/app/outputs/flutter-apk/app-release.apk | tee certs.txt
           grep -q 1cd756d37d6f2c89b369bdac6988294a9f13b390d2aee745223a5ddee6dcb968 certs.txt
-      - run: mv build/app/outputs/flutter-apk/app-release.apk GrooveForge-Teste.apk
+      - run: mv build/app/outputs/flutter-apk/app-release.apk GrooveForge-Teste-${{ github.run_number }}.apk
+      # Numbered like the version the app shows: phones keep every download, and
+      # one named like the last is easily installed instead of it.
       - uses: actions/upload-artifact@v4
         with:
-          name: GrooveForge-Teste
-          path: GrooveForge-Teste.apk
+          name: GrooveForge-Teste-${{ github.run_number }}
+          path: GrooveForge-Teste-${{ github.run_number }}.apk
           if-no-files-found: error
