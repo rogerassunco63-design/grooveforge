@@ -1,0 +1,57 @@
+name: APK de teste
+
+# Builds an installable arm64 APK without release secrets.
+on:
+  push:
+    branches: [apk-de-teste]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-teste-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      GF_TEST_BUILD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true  # FluidSynth, compiled from source
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+      # The same debug key on every run lets a new APK update the last one.
+      - name: Restore test key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: chave-de-teste-v1
+      - name: Create test key if missing
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair \
+            -keystore ~/.android/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }}
+      - run: mv build/app/outputs/flutter-apk/app-release.apk GrooveForge-Teste.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrooveForge-Teste
+          path: GrooveForge-Teste.apk
+          if-no-files-found: error

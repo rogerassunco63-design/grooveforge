@@ -22,8 +22,12 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.grooveforge.grooveforge"
+        // A test build (GF_TEST_BUILD=true) has its own ID and name, so it
+        // installs beside the published app instead of clashing with its
+        // signature.
+        val testBuild = System.getenv("GF_TEST_BUILD") == "true"
+        applicationId = "com.grooveforge.grooveforge" + if (testBuild) ".teste" else ""
+        manifestPlaceholders["appLabel"] = if (testBuild) "GrooveForge Teste" else "GrooveForge"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26 // AAudio (API 26) required for low-latency GFPA effects on keyboard audio
