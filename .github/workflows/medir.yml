@@ -16,4 +16,10 @@ jobs:
           gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -o libstems.so
           pip install --break-system-packages MNN 2>&1 | tail -2
           pip install --break-system-packages -q numpy ml_dtypes 2>&1 | tail -2
-          python3 medir/mnndbg.py
+          python3 medir/surgery.py
+          for m in bs cs; do mnnconvert -f ONNX --modelFile $m.onnx --MNNModel $m.mnn --bizCode MNN --fp16 | tail -1; done
+          mnnconvert -f ONNX --modelFile bs.onnx --MNNModel bs32.mnn --bizCode MNN | tail -1
+          mnnconvert -f ONNX --modelFile bs.onnx --MNNModel bs8.mnn --bizCode MNN --weightQuantBits 8 | tail -1
+          ls -l *.mnn
+          python3 medir/mnn.py
+          for a in normal low; do python3 medir/mem1.py bs.mnn 343980 $a; python3 medir/mem1.py cs.mnn 171990 $a; done

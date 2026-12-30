@@ -66,7 +66,9 @@ def mnn(name,f,ref,t=4,prec='low',mem=None):
             q=time.time(); o=net.forward([Fx.const(x['mix'],[1,2,N],Fx.NCHW),Fx.const(x['spec'],[1,2,2048,F,2],Fx.NCHW)]); r=[np.array(Fx.convert(v,Fx.NCHW).read()) for v in o]; ts.append(time.time()-q)
         R=REF[N]; print('%-34s %5.2f s a window, %.3f of the length, vs ref freq %.0f time %.0f dB'%(name,min(ts),min(ts)/(N/SR),db(R[0],r[0].reshape(R[0].shape)),db(R[1],r[1].reshape(R[1].shape))),'load window, %.1f'%ld,'peak',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024,flush=True)
     except Exception as e: print(name,'FAILED',repr(e)[:300],flush=True)
-Ns=sorted(REF); 
-for p in ('low','normal'): mnn('MNN 39 '+p,'c.mnn',Ns[0],prec=p); mnn('MNN 78 '+p,'b.mnn',Ns[1],prec=p)
-mnn('MNN 78 low 1 thread','b.mnn',Ns[1],t=1); mnn('MNN 78 low mem','b.mnn',Ns[1],mem='low')
-mnn('MNN 78 int8 low','b8.mnn',Ns[1],mem='low')
+
+import sys
+Ns=sorted(REF); n39,n78=Ns
+mnn('39 low','cs.mnn',n39); mnn('78 low','bs.mnn',n78); mnn('78 low, weights 32','bs32.mnn',n78); mnn('78 high','bs.mnn',n78,prec='high')
+for t in (1,2,3): mnn('78 low, %d threads'%t,'bs.mnn',n78,t=t)
+mnn('78 low, weights 8','bs8.mnn',n78,mem='low')
