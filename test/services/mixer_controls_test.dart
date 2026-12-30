@@ -62,6 +62,8 @@ void main() {
     move(21, 40);
     move(21, 60);
     move(22, 5);
+    // Trying one already linked does not take it to the strip that waits.
+    move(21, 60);
     move(23, 5);
     expect(controls.selected, isNull);
     controls.setLearning(false);

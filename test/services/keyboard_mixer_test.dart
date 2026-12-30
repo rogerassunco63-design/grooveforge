@@ -323,7 +323,7 @@ void main() {
   });
 
   group('parts', () {
-    test('a second part joins the first, up to every channel but the drums'', () {
+    test('a second part joins the first, up to all channels but one', () {
       final piano = addKeyboard('piano', 1);
       expect(mixer.addPart()!.mix.layered, isTrue);
       expect(piano.mix.layered, isTrue);

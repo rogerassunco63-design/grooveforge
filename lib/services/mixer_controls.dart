@@ -40,9 +40,10 @@ class MixerControls extends ChangeNotifier {
   bool _isLearning = false;
   MixerControl? _selected;
 
-  /// The source linked last. A fader sends dozens of values as it moves, and
-  /// they must not link it to the next strip as well.
-  ControlSource? _justLinked;
+  /// Whether [_selected] was reached from the strip before, not touched by the
+  /// player. Controls already linked are then left alone: a fader sends dozens
+  /// of values as it moves, and must not be linked to the next strip as well.
+  bool _isChained = false;
 
   /// Whether the mixer shows its links instead of its faders.
   bool get isLearning => _isLearning;
@@ -62,14 +63,14 @@ class MixerControls extends ChangeNotifier {
   void setLearning(bool value) {
     _isLearning = value;
     _selected = null;
-    _justLinked = null;
+    _isChained = false;
     notifyListeners();
   }
 
   /// Waits for a control to link to [control].
   void select(MixerControl control) {
     _selected = control;
-    _justLinked = null;
+    _isChained = false;
     notifyListeners();
   }
 
@@ -84,7 +85,8 @@ class MixerControls extends ChangeNotifier {
   /// false when the message was not for learning.
   bool _learn(ControlSource source) {
     final control = _selected;
-    if (control == null || source == _justLinked) return false;
+    if (control == null) return false;
+    if (_isChained && _links.containsKey(source)) return false;
     if (!_canLink(source.cc)) return false;
     // A controller has one control for each thing, and the new one wins.
     _links
@@ -93,7 +95,7 @@ class MixerControls extends ChangeNotifier {
             linked == control && old.controller == source.controller,
       )
       ..[source] = control;
-    _justLinked = source;
+    _isChained = true;
     _selected = _after(control);
     _save();
     return true;
