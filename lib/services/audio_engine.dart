@@ -1550,6 +1550,13 @@ class AudioEngine extends ChangeNotifier {
     return path;
   }
 
+  /// Lets go of everything [channel] (0-based) is holding: the pedal comes up
+  /// and every key is released, the notes dying away as usual.
+  void releaseChannel(int channel) {
+    setControlChange(channel: channel, controller: 64, value: 0);
+    setControlChange(channel: channel, controller: 123, value: 0);
+  }
+
   /// Lifts the sustain pedal on every channel, for when what the pedal means
   /// has just changed and a held note would wait for a release long gone.
   void liftPedals() {

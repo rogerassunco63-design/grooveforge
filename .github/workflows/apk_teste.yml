@@ -44,6 +44,8 @@ jobs:
           cmake -S native_audio/sfz_test -B "$RUNNER_TEMP/sfz" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/sfz" --target gf_sfz_smoke_test -j4
           "$RUNNER_TEMP/sfz/gf_sfz_smoke_test"
+          gcc -O2 native_audio/gf_limiter_smoke_test.c native_audio/gf_limiter.c -lm -o "$RUNNER_TEMP/limiter"
+          "$RUNNER_TEMP/limiter"
       - name: Pictures
         if: always()
         run: |

@@ -8,6 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Préférences, sur Android : la charge maximale du moteur audio et ses coupures.
 - Préférences : une pédale de sustain qui marche à l'envers peut être inversée, pour chaque contrôleur.
 - Table de mixage, sur un téléphone couché : les interrupteurs sont à côté des faders, plus grands et aussi hauts que l'écran le permet. Les parties qui ne sonnent pas sont estompées.
 - Des instruments SFZ sur Android, importés dans la table de mixage depuis un dossier ou un .zip. Chaque fichier .sfz d'un paquet est un son à choisir, comme les presets d'une soundfont, et les gros instruments sont lus depuis le stockage au lieu de remplir la mémoire.
@@ -24,6 +25,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Sur un téléphone, la table de mixage prend la place du guide dans la barre du rack ; le guide est maintenant dans le menu du projet.
 
 ### Corrigé
+- Android : superposer beaucoup de sons pouvait faire des clics, surtout sur les notes fortes ou graves. Le limiteur de sortie baisse maintenant le volume en douceur et le laisse se stabiliser, les synthés demandent moins de processeur, Android est prié d'accélérer à temps et le tampon s'agrandit avant de se vider.
 - Les soundfonts de plus d'un gigaoctet échouaient au chargement avec « Out of Memory ». Elles sont maintenant copiées et lues par morceaux, et sur Android seuls les enregistrements des presets utilisés restent en mémoire. Choisir une soundfont n'en laisse plus une deuxième copie sur l'appareil.
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 

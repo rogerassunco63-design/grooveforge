@@ -36,6 +36,7 @@ constexpr int kPanCc = 10;
 constexpr int16_t kEngineVolume = -1;
 
 constexpr int kSustainCc = 64;
+constexpr int kAllNotesOffCc = 123;
 constexpr float kHalfPi = 1.57079633f;
 
 /// How far the level moves toward its target in one block. Jumping there at
@@ -107,12 +108,22 @@ struct gf_sfz {
         }
     }
 
+    /// Releases every key, each note dying away as it would. sfizz itself
+    /// cuts them short, which clicks.
+    void releaseAll() {
+        for (int key = 0; key < 128; ++key) {
+            sfizz_send_note_off(synth, 0, key, 0);
+        }
+    }
+
     /// Keeps volume and pan for [applyLevel], passes on the rest.
     void applyCc(int controller, int value) {
         if (controller == kVolumeCc) {
             volume = value;
         } else if (controller == kPanCc) {
             pan = value;
+        } else if (controller == kAllNotesOffCc) {
+            releaseAll();
         } else if (controller == kEngineVolume) {
             sfizz_send_cc(synth, 0, kVolumeCc, value);
         } else {

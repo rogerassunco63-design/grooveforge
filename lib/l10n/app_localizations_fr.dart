@@ -350,6 +350,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get versionTitle => 'Version';
 
   @override
+  String get audioLoadTitle => 'Charge audio';
+
+  @override
+  String get audioLoadHint =>
+      'Maximum atteint, et coupures. Touchez pour recommencer.';
+
+  @override
+  String audioLoadValue(int load, int dropouts) {
+    return '$load % · $dropouts';
+  }
+
+  @override
   String get viewChangelogTitle => 'Voir le Changelog';
 
   @override

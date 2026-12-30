@@ -34,6 +34,10 @@ set(enable-libinstpatch OFF CACHE BOOL "" FORCE)  # DLS/GIG loader — unused
 set(enable-libsndfile   OFF CACHE BOOL "" FORCE)  # SF3 + file rendering — unused
 set(enable-openmp       OFF CACHE BOOL "" FORCE)  # drops libomp; cpp11 threads suffice
 
+# Single precision, as Linux distributions build it: less work per voice, and
+# the output is float anyway.
+set(enable-floats       ON CACHE BOOL "" FORCE)
+
 # Audio/MIDI drivers: all unused, we render the synth ourselves.
 set(enable-oboe         OFF CACHE BOOL "" FORCE)
 set(enable-opensles     OFF CACHE BOOL "" FORCE)

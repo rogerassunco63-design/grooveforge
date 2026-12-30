@@ -118,6 +118,12 @@ int main() {
     check(play(sfz, 0.1).left < 1e-4, "and lets it go");
 
     gf_sfz_note_on(sfz, 60, 100);
+    play(sfz, 0.1);
+    gf_sfz_cc(sfz, 123, 0);
+    play(sfz, 0.4);
+    check(play(sfz, 0.1).left < 1e-4, "all notes off releases a held key");
+
+    gf_sfz_note_on(sfz, 60, 100);
     gf_sfz_cc(sfz, 7, 50);
     play(sfz, 0.3);
     const double ratio = play(sfz, 0.1).left / held.left;

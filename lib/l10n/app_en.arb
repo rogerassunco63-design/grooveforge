@@ -213,6 +213,19 @@
   "aftertouchEffectSubtitle": "Route keyboard pressure to this CC — overridable per slot",
   "aboutSection": "About",
   "versionTitle": "Version",
+  "audioLoadTitle": "Audio load",
+  "audioLoadHint": "Highest so far, and dropouts. Tap to start over.",
+  "audioLoadValue": "{load}% · {dropouts}",
+  "@audioLoadValue": {
+    "placeholders": {
+      "load": {
+        "type": "int"
+      },
+      "dropouts": {
+        "type": "int"
+      }
+    }
+  },
   "viewChangelogTitle": "View Changelog",
   "viewChangelogSubtitle": "History of changes and updates",
   "changelogDialogTitle": "Changelog",

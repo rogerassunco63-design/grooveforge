@@ -21,6 +21,7 @@ import '../services/display_density.dart';
 import '../services/audio_input_ffi.dart';
 import 'latency_probe_screen.dart';
 import 'usb_audio_debug_screen.dart';
+import '../widgets/audio_load_tile.dart';
 import '../widgets/usb_direct_output_help.dart';
 import '../widgets/midi_device_picker_dialog.dart';
 import '../widgets/credits_dialog.dart';
@@ -1202,6 +1203,10 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
                     ),
                   ),
                   const Divider(height: 1),
+                  if (!kIsWeb && Platform.isAndroid) ...[
+                    const AudioLoadTile(),
+                    const Divider(height: 1),
+                  ],
                   ListTile(
                     leading: const Icon(Icons.history, color: Colors.grey),
                     title: Text(loc.viewChangelogTitle),

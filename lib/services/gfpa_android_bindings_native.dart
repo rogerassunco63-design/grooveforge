@@ -414,6 +414,17 @@ class GfpaAndroidBindings {
           'oboe_stream_get_buffer_latency_us')
       .asFunction();
 
+  /// Underruns of the open stream, negative when there is none.
+  late final int Function() _oboeStreamGetXrunCount = _lib
+      .lookup<NativeFunction<Int32 Function()>>('oboe_stream_get_xrun_count')
+      .asFunction();
+
+  /// Heaviest render load in percent; non-zero starts over.
+  late final int Function(int) _oboeStreamGetPeakLoad = _lib
+      .lookup<NativeFunction<Int32 Function(Int32)>>(
+          'oboe_stream_get_peak_load')
+      .asFunction();
+
   /// Clears the sticky degradation latches and reopens the stream.
   late final void Function() _oboeStreamClearLatencyLatches = _lib
       .lookup<NativeFunction<Void Function()>>(
@@ -683,6 +694,14 @@ class GfpaAndroidBindings {
         _oboeStreamGetLatencyStatus(),
         _oboeStreamGetBufferLatencyUs(),
       );
+
+  /// How many times the output ran dry, each heard as a click.
+  int oboeStreamGetXrunCount() => _oboeStreamGetXrunCount();
+
+  /// Heaviest render load since the last [reset], in percent of the time there
+  /// is. At 100 the output clicks.
+  int oboeStreamGetPeakLoad({bool reset = false}) =>
+      _oboeStreamGetPeakLoad(reset ? 1 : 0);
 
   /// Clears the sticky low-latency and exclusive-mode latches, then reopens
   /// the stream so the fast path is tried again.

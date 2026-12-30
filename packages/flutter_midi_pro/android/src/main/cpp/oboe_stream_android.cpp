@@ -45,6 +45,7 @@
 #include <aaudio/AAudio.h>
 #include <android/log.h>
 #include <dlfcn.h>
+#include <unistd.h>
 #include <fluidsynth.h>
 
 #include <atomic>
@@ -252,7 +253,9 @@ static int32_t g_sampleRate = 48000;
 /// output), keeping the mix under -1 dBFS so the HAL never hard-clips it.
 /// Before it existed nothing on Android stopped a loud mix from clipping.
 /// Owned by the render thread; see native_audio/gf_limiter.h.
-static gf_limiter g_limiter;
+/// The smooth variant: layered sounds overload the bus as a matter of course,
+/// and its millisecond is little beside the stream's own buffer.
+static gf_smooth_limiter g_limiter;
 
 /// Rate g_limiter was last initialised for; 0 until the first render.
 /// Compared against g_sampleRate on the render thread, so a stream reopened
@@ -362,8 +365,95 @@ static int32_t g_tuneCountdown = 0;
 /// One burst is checked out of every this many.
 static constexpr int32_t kTuneInterval = 64;
 
+// ── Render load ──────────────────────────────────────────────────────────────
+//
+// How much of the time a block lasts is spent computing it. At 100 % the next
+// one comes too late and the output clicks.
+
+/// Load from which the buffer grows before anything is heard: a block that
+/// took this long leaves little room for the next to take longer.
+static constexpr float kHighLoad = 0.6f;
+
+/// Bursts the buffer may grow to on [kHighLoad] alone: about 8 ms.
+static constexpr int32_t kStrainBursts = 4;
+
+/// Heaviest load since the last look of [tuneBufferSize].
+static float g_recentLoad = 0.0f;
+
+/// Heaviest load since it was last reset, for display.
+static std::atomic<float> g_peakLoad { 0.0f };
+
+/// Tells Android how long each block takes against how long it may, so that it
+/// speeds the processor up in time. Left to itself it judges by the average,
+/// which between two chords is close to nothing: the next chord then starts on
+/// a slow processor. Android 13 and later, looked up at run time.
+class PerformanceHint {
+public:
+    /// Reports a block that lasted [spentNs] out of [allowedNs]. Audio thread
+    /// only. The first call opens the session, as Oboe does from its callback.
+    void report(int64_t spentNs, int64_t allowedNs)
+    {
+        if (!m_tried) open(allowedNs);
+        if (m_session != nullptr && spentNs > 0) m_report(m_session, spentNs);
+    }
+
+    /// Forgets the session: the next stream calls from another thread.
+    void close()
+    {
+        if (m_session != nullptr && m_close != nullptr) m_close(m_session);
+        m_session = nullptr;
+        m_tried = false;
+    }
+
+private:
+    using GetManager = void* (*)();
+    using CreateSession = void* (*)(void*, const int32_t*, size_t, int64_t);
+    using Report = int (*)(void*, int64_t);
+    using Close = void (*)(void*);
+
+    void open(int64_t allowedNs)
+    {
+        m_tried = true;
+        const auto getManager = reinterpret_cast<GetManager>(
+                dlsym(RTLD_DEFAULT, "APerformanceHint_getManager"));
+        const auto create = reinterpret_cast<CreateSession>(
+                dlsym(RTLD_DEFAULT, "APerformanceHint_createSession"));
+        m_report = reinterpret_cast<Report>(
+                dlsym(RTLD_DEFAULT, "APerformanceHint_reportActualWorkDuration"));
+        m_close = reinterpret_cast<Close>(
+                dlsym(RTLD_DEFAULT, "APerformanceHint_closeSession"));
+        if (!getManager || !create || !m_report) return;
+        void* manager = getManager();
+        if (manager == nullptr) return;
+        const int32_t thread = gettid();
+        m_session = create(manager, &thread, 1, allowedNs);
+    }
+
+    bool m_tried = false;
+    void* m_session = nullptr;
+    Report m_report = nullptr;
+    Close m_close = nullptr;
+};
+
+static PerformanceHint g_performanceHint;
+
+/// Takes note of a block of [frames] that took [spentNs] to render.
+static void noteLoad(int64_t spentNs, int32_t frames)
+{
+    if (frames <= 0 || g_sampleRate <= 0) return;
+    const int64_t allowedNs = 1000000000LL * frames / g_sampleRate;
+    const float load =
+            static_cast<float>(spentNs) / static_cast<float>(allowedNs);
+    if (load > g_recentLoad) g_recentLoad = load;
+    if (load > g_peakLoad.load(std::memory_order_relaxed)) {
+        g_peakLoad.store(load, std::memory_order_relaxed);
+    }
+    g_performanceHint.report(spentNs, allowedNs);
+}
+
 /// Grows the buffer by one burst if the stream has underrun since the last
-/// check. Audio-thread only; allocation-free and non-blocking.
+/// check, or came close to it. Audio-thread only; allocation-free and
+/// non-blocking.
 static void tuneBufferSize()
 {
     if (g_stream == nullptr || g_burstFrames <= 0) return;
@@ -371,10 +461,17 @@ static void tuneBufferSize()
     g_tuneCountdown = kTuneInterval;
 
     const int32_t xruns = AAudioStream_getXRunCount(g_stream);
-    if (xruns <= g_prevXRuns) return;   // no new underruns since last check
+    const bool isStrained = g_recentLoad > kHighLoad;
+    g_recentLoad = 0.0f;
+    const bool hasUnderrun = xruns > g_prevXRuns;
     g_prevXRuns = xruns;
 
-    if (g_bufferFrames >= g_maxBufferFrames) return;   // already at the ceiling
+    // Strain alone is worth a little latency, a click worth more.
+    const int32_t strainCeiling = g_burstFrames * kStrainBursts;
+    const bool grows = (hasUnderrun && g_bufferFrames < g_maxBufferFrames) ||
+                       (isStrained && g_bufferFrames < strainCeiling &&
+                        g_bufferFrames < g_maxBufferFrames);
+    if (!grows) return;
     g_bufferFrames += g_burstFrames;
     AAudioStream_setBufferSizeInFrames(g_stream, g_bufferFrames);
 }
@@ -541,10 +638,10 @@ static void renderMixInterleaved(float* output, int32_t numFrames)
     // output past the ceiling afterwards; before the output tap, so the echo
     // canceller's reference is exactly what the speaker plays.
     if (g_limiterRate != g_sampleRate) {
-        gf_limiter_init(&g_limiter, static_cast<float>(g_sampleRate));
+        gf_smooth_limiter_init(&g_limiter, static_cast<float>(g_sampleRate));
         g_limiterRate = g_sampleRate;
     }
-    gf_limiter_process(&g_limiter, g_mixL, g_mixR, frames);
+    gf_smooth_limiter_process(&g_limiter, g_mixL, g_mixR, frames);
 
     // ── 3e. Output tap ────────────────────────────────────────────────────
     //
@@ -595,7 +692,12 @@ static aaudio_data_callback_result_t audioCallback(
     AAudioStream* /*stream*/, void* /*userData*/,
     void* audioData, int32_t numFrames)
 {
+    const auto start = std::chrono::steady_clock::now();
     renderMixInterleaved(static_cast<float*>(audioData), numFrames);
+    noteLoad(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                     std::chrono::steady_clock::now() - start)
+                     .count(),
+             numFrames);
 
     // Adapt the buffer size to what this device can actually keep up with.
     // Throttled internally; see tuneBufferSize.
@@ -986,7 +1088,10 @@ static aaudio_result_t openAndStartStream(int sampleRate,
     g_maxBufferFrames = burst * 8;
     if (capacity > 0 && g_maxBufferFrames > capacity) g_maxBufferFrames = capacity;
     g_prevXRuns = 0;
+    g_recentLoad = 0.0f;
     g_tuneCountdown = kTuneInterval;
+    // No callback runs yet: the last stream's thread is gone.
+    g_performanceHint.close();
 
     // Record the rate the device actually granted. FluidSynth's render rate and
     // the audio-looper bar-sync maths both depend on it — a stale 48000 on a
@@ -1500,10 +1605,22 @@ extern "C" int32_t oboe_stream_get_sample_rate(void)
 /// — too much DSP for the current buffer size. A flat count with audible lag
 /// means the opposite: the buffer is simply too large. Returns -1 when the
 /// stream is not open.
-extern "C" int32_t oboe_stream_get_xrun_count(void)
+extern "C" __attribute__((visibility("default")))
+int32_t oboe_stream_get_xrun_count(void)
 {
     if (g_stream == nullptr) return -1;
     return AAudioStream_getXRunCount(g_stream);
+}
+
+/// Returns the heaviest render load since the last call that passed [reset]
+/// non-zero, in percent of the time available. See noteLoad.
+extern "C" __attribute__((visibility("default")))
+int32_t oboe_stream_get_peak_load(int32_t reset)
+{
+    const float load = reset != 0
+            ? g_peakLoad.exchange(0.0f, std::memory_order_relaxed)
+            : g_peakLoad.load(std::memory_order_relaxed);
+    return static_cast<int32_t>(load * 100.0f + 0.5f);
 }
 
 /// Reports which output path is in use and whether a latch is holding it there.

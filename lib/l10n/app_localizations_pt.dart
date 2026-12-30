@@ -348,6 +348,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get versionTitle => 'Versão';
 
   @override
+  String get audioLoadTitle => 'Carga do áudio';
+
+  @override
+  String get audioLoadHint => 'Pico de uso e falhas. Toque para zerar.';
+
+  @override
+  String audioLoadValue(int load, int dropouts) {
+    return '$load% · $dropouts';
+  }
+
+  @override
   String get viewChangelogTitle => 'Ver novidades';
 
   @override

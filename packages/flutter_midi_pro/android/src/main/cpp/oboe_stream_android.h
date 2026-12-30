@@ -266,6 +266,10 @@ int32_t oboe_stream_get_sample_rate(void);
 /// buffer size).  Flat but laggy = the buffer is simply too large.
 int32_t oboe_stream_get_xrun_count(void);
 
+/// Heaviest render load seen, in percent of the time a block may take: from 100
+/// the output clicks. Pass non-zero to start over.
+int32_t oboe_stream_get_peak_load(int32_t reset);
+
 // ── Latency status and manual recovery ───────────────────────────────────────
 //
 // The stream can end up on a slow path two ways, and neither is visible from

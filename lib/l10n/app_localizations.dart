@@ -700,6 +700,24 @@ abstract class AppLocalizations {
   /// **'Version'**
   String get versionTitle;
 
+  /// No description provided for @audioLoadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio load'**
+  String get audioLoadTitle;
+
+  /// No description provided for @audioLoadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest so far, and dropouts. Tap to start over.'**
+  String get audioLoadHint;
+
+  /// No description provided for @audioLoadValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{load}% · {dropouts}'**
+  String audioLoadValue(int load, int dropouts);
+
   /// No description provided for @viewChangelogTitle.
   ///
   /// In en, this message translates to:

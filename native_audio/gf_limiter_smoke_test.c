@@ -8,6 +8,8 @@
 // 4. The gain returns to unity after a loud burst.
 // 5. A NaN silences one block, and the next block plays normally.
 // 6. Interleaved and planar variants agree exactly.
+// 7. The smooth variant: same ceiling, a quiet signal merely delayed, and and
+//    chords after chords that come out cleaner than from the plain one.
 #include "gf_limiter.h"
 
 #include <math.h>
@@ -65,6 +67,80 @@ static void run(gf_limiter* lim, float* x, int n) {
         for (int i = 0; i < k; ++i) r[i] = x[p + i];
         gf_limiter_process(lim, x + p, r, k);
     }
+}
+
+/// Energy of [x] above 1.5 kHz relative to all of it, in dB. In a low chord
+/// that has none up there, it is what the limiter added.
+static double brightness_db(const float* x, int n) {
+    const double k = exp(-2 * PI * 1500 / SR);
+    double low1 = 0, low2 = 0, high = 0, all = 0;
+    for (int i = 0; i < n; ++i) {
+        low1 = k * low1 + (1 - k) * x[i];
+        const double h = x[i] - low1;
+        low2 = k * low2 + (1 - k) * h;
+        high += (h - low2) * (h - low2);
+        all += (double)x[i] * x[i];
+    }
+    return 10 * log10(high / all);
+}
+
+/// The smooth variant, on low chords far over the ceiling.
+static void test_smooth(void) {
+    enum { N = SR / 2, D = GF_SMOOTH_LIMITER_DELAY };
+    static float in[N], l[N], r[N], pl[N], pr[N];
+    gf_smooth_limiter lim;
+    gf_limiter plain;
+
+    gf_smooth_limiter_init(&lim, SR);
+    for (int i = 0; i < N; ++i) l[i] = r[i] = in[i] = 0.5f * sinf(0.03f * i);
+    for (int i = 0; i < N; i += 96)
+        gf_smooth_limiter_process(&lim, l + i, r + i, i + 96 <= N ? 96 : N - i);
+    int same = 1;
+    for (int i = D; i < N; ++i)
+        if (fabsf(l[i] - in[i - D]) > 1e-6f) same = 0;
+    check(same, "smooth: a quiet signal is only delayed");
+
+    // A low chord that swells and dies away four times a second.
+    gf_smooth_limiter_init(&lim, SR);
+    gf_limiter_init(&plain, SR);
+    for (int i = 0; i < N; ++i) {
+        const float t = (float)i / SR;
+        const float swell = powf(0.5f + 0.5f * cosf((float)(2 * PI * 4 * t)), 4);
+        in[i] = (0.2f + 0.8f * swell) *
+                (2.0f * sinf((float)(2 * PI * 65 * t)) +
+                 1.2f * sinf((float)(2 * PI * 97 * t)) +
+                 0.8f * sinf((float)(2 * PI * 131 * t)));
+        l[i] = r[i] = pl[i] = pr[i] = in[i];
+    }
+    gf_smooth_limiter_process(&lim, l, r, N);
+    gf_limiter_process(&plain, pl, pr, N);
+    float top = 0;
+    for (int i = 0; i < N; ++i) top = fmaxf(top, fabsf(l[i]));
+    const double smooth_noise = brightness_db(l, N), plain_noise = brightness_db(pl, N);
+    printf("     noise above the music: %.1f dB, against %.1f\n",
+           smooth_noise, plain_noise);
+    check(top <= GF_LIMITER_THRESHOLD, "smooth: nothing leaves the ceiling");
+    check(smooth_noise < plain_noise - 3, "smooth: chords come out cleaner");
+
+    for (int i = 0; i < N; ++i)
+        l[i] = r[i] = 3.6f * sinf((float)(2 * PI * 65 * i / SR));
+    gf_smooth_limiter_process(&lim, l, r, N);
+    check(thd_db(l + N / 2, SR / 5, 65) < -60, "smooth: a held note is clean");
+
+    // Noise whose level jumps around: the ceiling holds for any signal.
+    top = 0;
+    for (int i = 0; i < N; ++i)
+        l[i] = r[i] = ((float)rand() / RAND_MAX * 2 - 1) * (float)(rand() % 9);
+    gf_smooth_limiter_process(&lim, l, r, N);
+    for (int i = 0; i < N; ++i) top = fmaxf(top, fabsf(l[i]));
+    check(top <= GF_LIMITER_THRESHOLD, "smooth: nor does noise");
+
+    l[0] = NAN;
+    gf_smooth_limiter_process(&lim, l, r, 64);
+    l[0] = r[0] = 0.5f;
+    for (int i = 1; i <= D; ++i) l[i] = r[i] = 0;
+    gf_smooth_limiter_process(&lim, l, r, D + 1);
+    check(fabsf(l[D] - 0.5f) < 1e-6f, "smooth: a NaN is forgotten");
 }
 
 int main(void) {
@@ -148,6 +224,7 @@ int main(void) {
 
     free(x);
     free(y);
+    test_smooth();
     printf(failures ? "\n%d FAILED\n" : "\nALL PASS\n", failures);
     return failures ? 1 : 0;
 }

@@ -69,11 +69,22 @@ class KeyboardMixer extends ChangeNotifier {
 
   // ─── Changes ──────────────────────────────────────────────────────────────
 
+  /// Gives [part] the mix [next]. If its keyboard stops playing it, what it
+  /// was holding is let go: the release of the pedal or of the keys would go
+  /// to the parts that are still played, and leave this one sounding.
+  void _setMix(GrooveForgeKeyboardPlugin part, KeyboardMix next) {
+    final before = part.mix;
+    part.mix = next;
+    final isLeft = before.layered && !next.layered ||
+        next.controller != null && next.controller != before.controller;
+    if (isLeft) _engine.releaseChannel(part.midiChannel - 1);
+  }
+
   /// Replaces the mix of the keyboard [slotId] with what [change] makes of it.
   void update(String slotId, KeyboardMix Function(KeyboardMix mix) change) {
     final part = parts.where((p) => p.id == slotId).firstOrNull;
     if (part == null) return;
-    part.mix = change(part.mix);
+    _setMix(part, change(part.mix));
     _syncEngine();
     notifyListeners();
     _rack.scheduleSave();
@@ -161,8 +172,8 @@ class KeyboardMixer extends ChangeNotifier {
     keyboard
       ..program = part.program
       ..bank = part.bank
-      ..customName = part.customName
-      ..mix = part.mix;
+      ..customName = part.customName;
+    _setMix(keyboard, part.mix);
     _rack.setPluginSoundfont(keyboard.id, _soundfontOf(part));
   }
 

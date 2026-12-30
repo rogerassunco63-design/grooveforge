@@ -200,8 +200,25 @@ void main() {
       press(piano, 60);
       sink.take();
       mixer.update('piano', (m) => m.copyWith(layered: false));
+      expect(sink.take(), ['cc 0 64 0', 'cc 0 123 0']);
       release(piano, 60);
       expect(sink.take(), ['off 1 60', 'off 0 60']);
+    });
+
+    test('a sound switched off lets go of what it was holding', () {
+      addKeyboard('piano', 1, layered);
+      addKeyboard('strings', 2, layered);
+      sink.take();
+      mixer.update('strings', (m) => m.copyWith(layered: false));
+      expect(sink.take(), containsAllInOrder(['cc 1 64 0', 'cc 1 123 0']));
+
+      // Given to one keyboard, it no longer hears the others either.
+      mixer.assignController('piano', 'Korg');
+      expect(sink.take(), containsAllInOrder(['cc 0 64 0', 'cc 0 123 0']));
+
+      // Its fader is another matter: nothing is cut.
+      mixer.update('piano', (m) => m.copyWith(volume: 50));
+      expect(sink.take(), isNot(contains('cc 0 123 0')));
     });
 
     test('with the first sound removed, the others answer its channel', () {

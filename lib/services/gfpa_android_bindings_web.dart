@@ -128,6 +128,12 @@ class GfpaAndroidBindings {
   AudioLatencyStatus oboeStreamGetLatencyStatus() =>
       AudioLatencyStatus.unavailable;
 
+  /// No stream to run dry on web.
+  int oboeStreamGetXrunCount() => -1;
+
+  /// No render load to report on web.
+  int oboeStreamGetPeakLoad({bool reset = false}) => 0;
+
   /// No-op on web: there are no latches to clear.
   void oboeStreamClearLatencyLatches() {}
 }

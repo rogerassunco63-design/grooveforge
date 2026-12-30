@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Preferences, on Android: the audio engine's highest load and its dropouts.
 - Preferences: a sustain pedal that works the wrong way round can be reversed, for each controller.
 - Mixer, on a phone lying on its side: the switches stand beside the faders, which are larger and as tall as the screen allows. Parts that are not sounding are dimmed.
 - SFZ instruments on Android, imported in the mixer from a folder or a .zip. Each .sfz file of a package is a sound to choose, like the presets of a soundfont, and large ones play from storage instead of filling the memory.
@@ -24,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A phone's rack bar gives the user guide's place to the mixer; the guide is now in the project menu.
 
 ### Fixed
+- Android: layering many sounds could click, above all on loud or low notes. The output limiter now eases the volume down and lets it settle, the synths use less processor, Android is asked to speed up in time, and the buffer grows before it runs dry.
 - Soundfonts over a gigabyte failed to load with "Out of Memory". They are now copied and read in pieces, and on Android only the recordings of the presets in use are kept in memory. Picking a soundfont no longer leaves a second copy of it on the device.
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
