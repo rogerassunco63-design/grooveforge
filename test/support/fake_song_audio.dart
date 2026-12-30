@@ -29,7 +29,12 @@ class FakeSongAudio implements SongAudio {
   int position = 0;
 
   @override
-  Future<bool> decode(String source, String target, int rate) async {
+  Future<bool> decode(
+    String source,
+    String target,
+    int rate, {
+    int channels = 2,
+  }) async {
     if (unreadable != null && source.endsWith(unreadable!)) return false;
     decoded.add(source);
     await File(target).writeAsString('wav');
@@ -64,6 +69,7 @@ class FakeSongAudio implements SongAudio {
 
   @override
   void setVolume(double gain) => calls.add('volume ${gain.toStringAsFixed(2)}');
+
   /// Level of each track, left and right.
   final Map<int, (double, double)> tracks = {};
 

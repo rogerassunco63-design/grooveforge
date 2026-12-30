@@ -7,7 +7,13 @@ class PlatformSongAudio implements SongAudio {
   @override
   int get sampleRate => 48000;
   @override
-  Future<bool> decode(String source, String target, int rate) async => false;
+  Future<bool> decode(
+    String source,
+    String target,
+    int rate, {
+    int channels = 2,
+  }) async =>
+      false;
   @override
   int open(List<String> paths, int rate) => -1;
   @override

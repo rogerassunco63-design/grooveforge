@@ -606,6 +606,28 @@
   "playerDeleteSong": "The app's copy is deleted from the device.",
   "playerDeleteShelf": "The songs stay in the library.",
   "playerName": "Name",
+  "chordsTitle": "Chords",
+  "chordsNext": "Next",
+  "chordsKey": "Key {key}",
+  "@chordsKey": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "chordsTempo": "{bpm} BPM",
+  "@chordsTempo": {
+    "placeholders": {
+      "bpm": {
+        "type": "int"
+      }
+    }
+  },
+  "chordsFind": "Find the chords",
+  "chordsDownloading": "Downloading what finds the chords: 12 MB, the first time only.",
+  "chordsListening": "Listening to the song to find its chords…",
+  "chordsFailed": "The chords of this song could not be found.",
   "stemsTitle": "Tracks",
   "stemsSplit": "Split",
   "stemsSplitTitle": "Split into instruments?",

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Songs, on Android: the chords pass by as the song plays, a square for each beat, with the chord that sounds and the next in large, the key and the tempo; all follow the key and speed it is played in. They are found on the device, by two networks downloaded once (12 MB), and also shown in the player, the track mixer and the mixer.
 - Songs: a song can be split on the device into voice, drums, bass, piano, guitar and the rest, each with its fader, mute, solo, pan and meter, all linkable to a MIDI controller. The network is downloaded once (57 MB); after that nothing leaves the device.
 - Songs, on Android: the MP3 button of the mixer opens a player for MP3, WAV, FLAC and M4A files, heard under the instruments, at a level of its own. A library with folders, favourites, setlists and search; speed and key, each without the other; a part to repeat; every button can be linked to a MIDI controller. The song goes on in the mixer, which shows it in one line.
 - Mixer: a part moves to another place when its name is held down and dragged, or with the arrows in its settings.

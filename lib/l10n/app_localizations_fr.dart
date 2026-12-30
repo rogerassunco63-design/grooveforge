@@ -1142,6 +1142,35 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playerName => 'Nom';
 
   @override
+  String get chordsTitle => 'Accords';
+
+  @override
+  String get chordsNext => 'Suivant';
+
+  @override
+  String chordsKey(String key) {
+    return 'Tonalité $key';
+  }
+
+  @override
+  String chordsTempo(int bpm) {
+    return '$bpm BPM';
+  }
+
+  @override
+  String get chordsFind => 'Trouver les accords';
+
+  @override
+  String get chordsDownloading =>
+      'Téléchargement du détecteur d’accords : 12 Mo, la première fois seulement.';
+
+  @override
+  String get chordsListening => 'Écoute du morceau pour trouver ses accords…';
+
+  @override
+  String get chordsFailed => 'Impossible de trouver les accords de ce morceau.';
+
+  @override
   String get stemsTitle => 'Pistes';
 
   @override

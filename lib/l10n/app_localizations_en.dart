@@ -1135,6 +1135,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerName => 'Name';
 
   @override
+  String get chordsTitle => 'Chords';
+
+  @override
+  String get chordsNext => 'Next';
+
+  @override
+  String chordsKey(String key) {
+    return 'Key $key';
+  }
+
+  @override
+  String chordsTempo(int bpm) {
+    return '$bpm BPM';
+  }
+
+  @override
+  String get chordsFind => 'Find the chords';
+
+  @override
+  String get chordsDownloading =>
+      'Downloading what finds the chords: 12 MB, the first time only.';
+
+  @override
+  String get chordsListening => 'Listening to the song to find its chords…';
+
+  @override
+  String get chordsFailed => 'The chords of this song could not be found.';
+
+  @override
   String get stemsTitle => 'Tracks';
 
   @override

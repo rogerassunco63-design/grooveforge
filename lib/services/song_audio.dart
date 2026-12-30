@@ -15,9 +15,14 @@ abstract interface class SongAudio {
   /// Opens the sound output if needed and returns its rate.
   int get sampleRate;
 
-  /// Converts the music file [source] into a stereo WAV at [rate], away from
-  /// the interface. Returns whether it could be read.
-  Future<bool> decode(String source, String target, int rate);
+  /// Converts the music file [source] into a WAV at [rate], of 1 or 2
+  /// [channels], away from the interface. Returns whether it could be read.
+  Future<bool> decode(
+    String source,
+    String target,
+    int rate, {
+    int channels = 2,
+  });
 
   /// Opens the WAV files at [paths] as the tracks of one song. Returns its
   /// length in frames, or a negative number.

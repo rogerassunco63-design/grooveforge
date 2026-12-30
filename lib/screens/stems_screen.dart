@@ -8,9 +8,11 @@ import '../l10n/app_localizations.dart';
 import '../models/song_stem.dart';
 import '../services/mixer_controls.dart';
 import '../services/rack_state.dart';
+import '../services/song_analyser.dart';
 import '../services/song_player.dart';
 import '../services/stem_separator.dart';
 import '../widgets/mixer/mixer_learn_strip.dart';
+import '../widgets/player/chord_row.dart';
 import '../widgets/player/mini_player.dart';
 import '../widgets/player/now_playing.dart' show SongPositionBar;
 import '../widgets/player/stem_strip.dart';
@@ -74,7 +76,7 @@ class _StemsScreenState extends State<StemsScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([_player, _controls]),
+        listenable: Listenable.merge([_player, _controls, SongAnalyser.instance]),
         builder: (context, _) {
           final size = MediaQuery.sizeOf(context);
           final barHeight = size.height < _short ? 40.0 : null;
@@ -96,6 +98,7 @@ class _StemsScreenState extends State<StemsScreen> {
                       ],
                     ),
                   ),
+                  if (!isWide) ChordRow(player: _player, height: 48),
                   SizedBox(height: 36, child: SongPositionBar(player: _player)),
                 ],
               ),
@@ -106,10 +109,19 @@ class _StemsScreenState extends State<StemsScreen> {
 
   AppBar _bar(double? height, bool isWide) {
     final l10n = AppLocalizations.of(context)!;
+    final hasChords = SongAnalyser.instance.of(_player.song) != null;
     return AppBar(
       toolbarHeight: height,
       titleSpacing: 0,
-      title: MiniPlayer(player: _player, onOpen: () => Navigator.pop(context)),
+      title: MiniPlayer(
+        player: _player,
+        showsChord: false,
+        // On its side, a phone has no height to give them below.
+        middle: isWide && hasChords
+            ? ChordRow(player: _player, height: 40)
+            : null,
+        onOpen: () => Navigator.pop(context),
+      ),
       actions: [
         if (isWide) _shortcuts(),
         IconButton(

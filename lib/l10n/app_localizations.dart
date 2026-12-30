@@ -2092,6 +2092,54 @@ abstract class AppLocalizations {
   /// **'Name'**
   String get playerName;
 
+  /// No description provided for @chordsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get chordsTitle;
+
+  /// No description provided for @chordsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get chordsNext;
+
+  /// No description provided for @chordsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key {key}'**
+  String chordsKey(String key);
+
+  /// No description provided for @chordsTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'{bpm} BPM'**
+  String chordsTempo(int bpm);
+
+  /// No description provided for @chordsFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find the chords'**
+  String get chordsFind;
+
+  /// No description provided for @chordsDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading what finds the chords: 12 MB, the first time only.'**
+  String get chordsDownloading;
+
+  /// No description provided for @chordsListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to the song to find its chords…'**
+  String get chordsListening;
+
+  /// No description provided for @chordsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chords of this song could not be found.'**
+  String get chordsFailed;
+
   /// No description provided for @stemsTitle.
   ///
   /// In en, this message translates to:

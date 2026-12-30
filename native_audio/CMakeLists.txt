@@ -40,8 +40,17 @@ else()
 endif()
 
 if (ANDROID)
-    # Called by StemSeparator.kt.
-    target_sources(audio_input PRIVATE gf_stems_jni.c)
+    # Called by StemSeparator.kt and SongAnalyser.kt.
+    target_sources(audio_input PRIVATE
+        gf_stems_jni.c
+        gf_song_features.c
+        gf_song_features_jni.c
+    )
+    # Long sums, which are only computed several terms at a time when their
+    # order may change. No NaN or infinity ever enters them.
+    set_source_files_properties(gf_song_features.c PROPERTIES
+        COMPILE_OPTIONS -ffast-math
+    )
     find_library(log-lib log)
     # aaudio: the feedback guard asks the capture stream which device it is
     # really routed to (AAudioStream_getDeviceId, API 26 = minSdk).

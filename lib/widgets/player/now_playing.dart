@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/song.dart';
+import '../../screens/chords_screen.dart';
+import '../../services/song_analyser.dart';
 import '../../services/song_player.dart';
+import 'chord_row.dart';
 import 'split_button.dart';
 
 /// A time as "3:07".
@@ -19,44 +22,84 @@ class NowPlaying extends StatelessWidget {
 
   final SongPlayer player;
 
+  /// Width from which the buttons stand beside the title, and height from
+  /// which there is room for the chords.
+  static const double _wide = 420;
+  static const double _tall = 600;
+
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final song = player.song;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= _wide;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Text(
-                  player.isOpening
-                      ? l10n.playerPreparing
-                      : song?.title ?? l10n.playerChoose,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    Expanded(child: _buildTitle(context)),
+                    if (isWide) ..._buildTools(),
+                  ],
                 ),
               ),
-              if (song != null) SplitButton(player: player, song: song),
+              if (!isWide)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: _buildTools(),
+                ),
+              if (MediaQuery.sizeOf(context).height >= _tall)
+                ChordRow(player: player),
+              SongPositionBar(player: player),
+              _Transport(player: player),
+              _LoopRow(player: player),
+              StretchRow(player: player),
+              _VolumeRow(player: player),
             ],
-          ),
-        ),
-        SongPositionBar(player: player),
-        _Transport(player: player),
-        _LoopRow(player: player),
-        _StretchRow(player: player),
-        _VolumeRow(player: player),
-      ],
+          );
+        },
+      );
+
+  Widget _buildTitle(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Text(
+      player.isOpening
+          ? l10n.playerPreparing
+          : player.song?.title ?? l10n.playerChoose,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
     );
   }
+
+  /// What can be made of the song: its chords, its instruments.
+  List<Widget> _buildTools() {
+    final song = player.song;
+    if (song == null) return const [];
+    return [
+      if (SongAnalyser.instance.isSupported) const _ChordsButton(),
+      const SizedBox(width: 8),
+      SplitButton(player: player, song: song),
+    ];
+  }
+}
+
+/// Opens the chords of the song.
+class _ChordsButton extends StatelessWidget {
+  const _ChordsButton();
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const ChordsScreen()),
+        ),
+        style: SplitButton.compact,
+        icon: const Icon(Icons.music_note),
+        label: Text(AppLocalizations.of(context)!.chordsTitle),
+      );
 }
 
 /// Where the song is: a bar to move in it, and the times at either end.
@@ -331,8 +374,9 @@ class _EndButton extends StatelessWidget {
 }
 
 /// Speed and key, each without changing the other.
-class _StretchRow extends StatelessWidget {
-  const _StretchRow({required this.player});
+class StretchRow extends StatelessWidget {
+  /// Creates the row for [player].
+  const StretchRow({super.key, required this.player});
 
   final SongPlayer player;
 

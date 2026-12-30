@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:grooveforge/l10n/app_localizations.dart';
 import 'package:grooveforge/models/grooveforge_keyboard_plugin.dart';
 import 'package:grooveforge/models/song_stem.dart';
+import 'package:grooveforge/screens/chords_screen.dart';
 import 'package:grooveforge/screens/mixer_screen.dart';
 import 'package:grooveforge/screens/player_screen.dart';
 import 'package:grooveforge/screens/stems_screen.dart';
@@ -23,6 +24,7 @@ import 'package:grooveforge/services/audio_engine.dart';
 import 'package:grooveforge/services/audio_graph.dart';
 import 'package:grooveforge/services/mixer_controls.dart';
 import 'package:grooveforge/services/rack_state.dart';
+import 'package:grooveforge/services/song_analyser.dart';
 import 'package:grooveforge/services/song_cache.dart';
 import 'package:grooveforge/services/song_library.dart';
 import 'package:grooveforge/services/song_player.dart';
@@ -31,6 +33,7 @@ import 'package:grooveforge/services/transport_engine.dart';
 import 'package:grooveforge/widgets/player/mini_player.dart';
 import 'package:grooveforge/widgets/player/stem_strip.dart';
 
+import '../support/fake_song_analysis.dart';
 import '../support/fake_song_audio.dart';
 import '../support/fake_stem_engine.dart';
 import '../support/recording_midi_sink.dart';
@@ -103,6 +106,12 @@ void main() {
         audio: audio,
         engine: FakeStemEngine(),
         fetch: (model, _, _) async => model.fileName,
+      );
+      SongAnalyser.instance = SongAnalyser(
+        library: library,
+        audio: audio,
+        engine: FakeSongAnalysisEngine(),
+        fetch: (model) async => model.fileName,
       );
       final songs = await library.add([
         for (final name in ['Abertura', 'Balada', 'Forró', 'Solo', 'Valsa'])
@@ -310,6 +319,81 @@ void main() {
           await tester.pump();
           expect(player.song!.stems![SongStem.drums]!.volume, 33);
           expect(tester.takeException(), isNull);
+        },
+      );
+    });
+  }
+
+  for (final (name, size) in [
+    ('chords_landscape', const Size(870, 340)),
+    ('chords_portrait', const Size(360, 700)),
+    ('chords_tablet', const Size(1280, 800)),
+  ]) {
+    testWidgets('the chords of a song pass by: $name', (tester) async {
+      await withPlayer(
+        tester,
+        size: size,
+        screen: const PlayerScreen(),
+        body: (ids) async {
+          await tester.runAsync(() => player.playSong(ids[0], queue: ids));
+          await tester.pump();
+          await tester.tap(find.text('Acordes'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.takeException(), isNull);
+          await tester.runAsync(() => SongAnalyser.instance.analyse(ids[0]));
+          // Bars of 2.4 s: C, G, Am, F. In the third, near its end.
+          player.seek(const Duration(milliseconds: 6700));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 20));
+          final large = find.byType(ChordsScreen);
+          Finder chord(String name) =>
+              find.descendant(of: large, matching: find.text(name));
+          expect(chord('Am'), findsWidgets);
+          expect(find.textContaining('Tom C'), findsOneWidget);
+          expect(find.textContaining('100 BPM'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
+
+          // In the key it is played in.
+          player.setStretch(semitones: 2, speed: 0.5);
+          await tester.pump();
+          expect(chord('Bm'), findsWidgets);
+          expect(find.textContaining('Tom D'), findsOneWidget);
+          expect(find.textContaining('50 BPM'), findsOneWidget);
+
+          // A touch on the next bar goes there.
+          await tester.tap(chord('G').last);
+          await tester.pump();
+          expect(player.position.value.inMilliseconds, closeTo(7200, 40));
+        },
+      );
+    });
+  }
+
+  for (final (name, screen, size) in [
+    ('player_chords', const PlayerScreen(), const Size(411, 890)),
+    ('stems_chords_portrait', const StemsScreen(), const Size(360, 700)),
+    ('stems_chords_landscape', const StemsScreen(), const Size(870, 340)),
+    ('mixer_chords', const MixerScreen(), const Size(870, 340)),
+  ]) {
+    testWidgets('the chords are at hand elsewhere: $name', (tester) async {
+      await withPlayer(
+        tester,
+        size: size,
+        screen: screen,
+        body: (ids) async {
+          await tester.runAsync(() async {
+            await player.playSong(ids[0], queue: ids);
+            await StemSeparator.instance.separate(ids[0]);
+            await SongAnalyser.instance.analyse(ids[0]);
+          });
+          player.seek(const Duration(milliseconds: 3000));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(find.textContaining('G'), findsWidgets);
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
         },
       );
     });

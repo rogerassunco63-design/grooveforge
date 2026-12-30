@@ -25,32 +25,42 @@ class PlatformSongAudio implements SongAudio {
   }
 
   @override
-  Future<bool> decode(String source, String target, int rate) async {
-    if (await _convert(source, target, rate)) return true;
+  Future<bool> decode(
+    String source,
+    String target,
+    int rate, {
+    int channels = 2,
+  }) async {
+    if (await _convert(source, target, rate, channels)) return true;
     // Not MP3, WAV or FLAC: Android may know it (M4A, OGG). It writes a WAV
     // at the file's own rate, which is then converted like any other.
     final halfway = '$target.decoded';
     final decoded = await PlatformMediaDecoder.decodeToWav(source, halfway);
     if (decoded == null || decoded.frames <= 0) return false;
-    final converted = await _convert(halfway, target, rate);
+    final converted = await _convert(halfway, target, rate, channels);
     await File(halfway).delete();
     return converted;
   }
 
   /// Runs [_toWav] in an isolate of its own. Static, or the closure would take
   /// the library handles along, which cannot leave theirs.
-  static Future<bool> _convert(String source, String target, int rate) =>
-      Isolate.run(() => _toWav(source, target, rate));
+  static Future<bool> _convert(
+    String source,
+    String target,
+    int rate,
+    int channels,
+  ) =>
+      Isolate.run(() => _toWav(source, target, rate, channels));
 
   /// Runs the app's own decoder, which takes a second or two.
-  static bool _toWav(String source, String target, int rate) {
+  static bool _toWav(String source, String target, int rate, int channels) {
     final convert = DynamicLibrary.open('libaudio_input.so').lookupFunction<
         Int64 Function(Pointer<Utf8>, Pointer<Utf8>, Int32, Int32),
         int Function(Pointer<Utf8>, Pointer<Utf8>, int, int)>('gf_media_to_wav');
     return using((arena) {
       final from = source.toNativeUtf8(allocator: arena);
       final to = target.toNativeUtf8(allocator: arena);
-      return convert(from, to, rate, 2) > 0;
+      return convert(from, to, rate, channels) > 0;
     });
   }
 

@@ -117,7 +117,17 @@ class SongLibrary extends ChangeNotifier {
     _changed();
     final file = File(await pathOf(song));
     if (file.existsSync()) await file.delete();
+    final analysis = await analysisFile(id);
+    if (analysis.existsSync()) await analysis.delete();
     await _deleteStems(id);
+  }
+
+  /// Where what was found by listening to the song [id] is kept. Apart from
+  /// the library's own file, which is written whole at every change.
+  Future<File> analysisFile(String id) async {
+    final folder = Directory(p.join((await _rootFolder()).path, 'analysis'));
+    await folder.create(recursive: true);
+    return File(p.join(folder.path, '$id.json'));
   }
 
   // ─── Instruments ──────────────────────────────────────────────────────────

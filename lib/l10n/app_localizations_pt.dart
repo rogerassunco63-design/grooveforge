@@ -1137,6 +1137,36 @@ class AppLocalizationsPt extends AppLocalizations {
   String get playerName => 'Nome';
 
   @override
+  String get chordsTitle => 'Acordes';
+
+  @override
+  String get chordsNext => 'Próximo';
+
+  @override
+  String chordsKey(String key) {
+    return 'Tom $key';
+  }
+
+  @override
+  String chordsTempo(int bpm) {
+    return '$bpm BPM';
+  }
+
+  @override
+  String get chordsFind => 'Identificar os acordes';
+
+  @override
+  String get chordsDownloading =>
+      'Baixando o identificador de acordes: 12 MB, só na primeira vez.';
+
+  @override
+  String get chordsListening => 'Ouvindo a música para achar os acordes…';
+
+  @override
+  String get chordsFailed =>
+      'Não foi possível identificar os acordes desta música.';
+
+  @override
   String get stemsTitle => 'Pistas';
 
   @override

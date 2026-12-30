@@ -341,6 +341,12 @@ class MainActivity : FlutterActivity() {
         )
         stemChannel.setMethodCallHandler(StemPlugin(applicationContext, stemChannel))
 
+        // ── Beats and chords of a song ────────────────────────────────────
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SongAnalysisPlugin.METHOD_CHANNEL
+        ).setMethodCallHandler(SongAnalysisPlugin())
+
         // ── Optional tips through Google Play Billing (Play build only) ─────
         registerPlayTips(flutterEngine)
 
