@@ -13,14 +13,14 @@ jobs:
           H=https://huggingface.co/Andremi/audioweb-models/resolve/main
           curl -sSL -o b.onnx $H/demucs_htdemucs_6s_s78_fp16w_ca.onnx
           curl -sSL -o c.onnx $H/demucs_htdemucs_6s_s39_fp16w_ca.onnx
-          gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -o libstems.so
+          gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -lpthread -o libstems.so
           pip install --break-system-packages MNN 2>&1 | tail -2
           pip install --break-system-packages -q numpy ml_dtypes 2>&1 | tail -2
           git ls-remote --tags https://github.com/alibaba/MNN.git | tail -4
           python3 tools/stem_model/make_model.py stems.mnn; ls -l stems.mnn
-          for o in 4 8 10 16; do
+          for o in 4 8; do
             cmake -S native_audio/stem_network -B build$o -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-DGF_STEMS_OVERLAP=$o $([ $o = 4 ] || echo -DFETCHCONTENT_SOURCE_DIR_MNN=$PWD/build4/_deps/mnn-src) > cm.log 2>&1 || tail -30 cm.log
             time cmake --build build$o -j4 > bl.log 2>&1 || grep -E "rror" -A5 bl.log | head -40
           done
           ls -l build4/stem_network
-          python3 medir/overlap.py 4 8 10 16
+          python3 medir/overlap.py 4 8
