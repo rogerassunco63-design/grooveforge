@@ -606,6 +606,50 @@
   "playerDeleteSong": "The app's copy is deleted from the device.",
   "playerDeleteShelf": "The songs stay in the library.",
   "playerName": "Name",
+  "stemsTitle": "Tracks",
+  "stemsSplit": "Split",
+  "stemsSplitTitle": "Split into instruments?",
+  "stemsSplitTime": "Voice, drums, bass, piano, guitar and the rest each get a fader. It can take as long as the song itself: keep the app open and the phone charged. You can go on playing.",
+  "stemsSplitRoom": "The tracks take about {megabytes} MB, and can be deleted later.",
+  "@stemsSplitRoom": {
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsSplitDownload": "The first time, {megabytes} MB are downloaded. After that it works without internet.",
+  "@stemsSplitDownload": {
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "stemsDownloading": "Downloading",
+  "stemsSeparating": "Splitting",
+  "stemsFinishing": "Finishing",
+  "stemsDone": "{name}: the tracks are ready.",
+  "@stemsDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsNoNetwork": "The download failed. Check the internet and try again.",
+  "stemsFailed": "The song could not be split. Check the free space and try again.",
+  "stemsNoVocals": "No voice",
+  "stemsNoPiano": "No piano",
+  "stemsReset": "Reset",
+  "stemsDiscard": "Delete the tracks",
+  "stemsDiscardHint": "The song stays, whole again. To have the tracks back, split it once more.",
+  "stemVocals": "Voice",
+  "stemDrums": "Drums",
+  "stemBass": "Bass",
+  "stemPiano": "Piano",
+  "stemGuitar": "Guitar",
+  "stemOther": "Others",
   "rackTitle": "Rack",
   "rackAddPlugin": "Add Plugin",
   "rackAddGrooveForgeKeyboard": "GrooveForge Keyboard",

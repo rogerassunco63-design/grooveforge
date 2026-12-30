@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/keyboard_mix.dart';
 import '../models/song.dart';
+import '../models/song_stem.dart';
 import 'song_audio.dart';
 import 'song_cache.dart';
 import 'song_library.dart';
@@ -97,31 +99,55 @@ class SongPlayer extends ChangeNotifier {
 
   /// Plays the song [id], followed by the others of [queue]. Returns whether
   /// it could be read.
-  Future<bool> playSong(String id, {List<String>? queue}) async {
+  Future<bool> playSong(String id, {List<String>? queue}) {
+    _queue = queue ?? _queue;
+    return _open(id, from: Duration.zero, plays: true);
+  }
+
+  /// Opens the song again from where it is: it was split into instruments, or
+  /// made whole.
+  Future<void> reopen() async {
+    final id = _songId;
+    if (id == null || _isOpening) return;
+    await _open(id, from: position.value, plays: isPlaying);
+  }
+
+  /// Opens the song [id] at [from], and plays it if [plays]. Returns whether
+  /// it could be read.
+  Future<bool> _open(
+    String id, {
+    required Duration from,
+    required bool plays,
+  }) async {
     final song = library[id];
     if (song == null) return false;
     final request = ++_request;
-    _queue = queue ?? _queue;
     _setPlaying(false);
     _songId = id;
     _isOpening = true;
-    position.value = Duration.zero;
+    position.value = from;
     notifyListeners();
 
     final rate = _audio.sampleRate;
-    final path = await _cache.wavOf(song, rate);
+    final tracks = await _cache.tracksOf(song, rate);
     if (request != _request) return true; // Another was asked for since.
     _isOpening = false;
-    final frames = path == null ? -1 : _audio.open([path], rate);
+    final frames = tracks == null ? -1 : _audio.open(tracks, rate);
     if (frames <= 0) {
       _songId = null;
       notifyListeners();
       return false;
     }
     _rate = rate;
-    library.update(song.copyWith(length: _durationOf(frames)));
+    // Looked up again: it may have been changed while it was converted.
+    final now = library[id]!;
+    if ((now.stems == null) != (song.stems == null)) {
+      return _open(id, from: from, plays: plays);
+    }
+    library.update(now.copyWith(length: _durationOf(frames)));
     _applySettings();
-    _setPlaying(true);
+    if (from > Duration.zero) seek(from);
+    _setPlaying(plays);
     unawaited(_prepareNext(rate));
     return true;
   }
@@ -133,13 +159,14 @@ class SongPlayer extends ChangeNotifier {
     _sendVolume();
     _audio.setStretch(song.speed, song.semitones);
     _sendLoop(song);
+    _sendStems(song);
   }
 
   /// Converts the next song ahead of time: between two songs of a show, there
   /// is no time to wait.
   Future<void> _prepareNext(int rate) async {
     final next = _neighbour(1);
-    if (next != null) await _cache.wavOf(next, rate);
+    if (next != null) await _cache.tracksOf(next, rate);
   }
 
   /// The song [step] places from this one in the queue, or null at an end.
@@ -327,6 +354,53 @@ class SongPlayer extends ChangeNotifier {
   void _sendLoop(Song song) => song.isLooping
       ? _audio.setLoop(_framesOf(song.loopStart!), _framesOf(song.loopEnd!))
       : _audio.setLoop(0, 0);
+
+  // ─── Instruments ──────────────────────────────────────────────────────────
+
+  /// Replaces the mix of [stem] with what [change] makes of it.
+  void updateStem(SongStem stem, KeyboardMix Function(KeyboardMix mix) change) {
+    final stems = song?.stems;
+    if (stems == null) return;
+    _setStems({...stems, stem: change(stems[stem]!)});
+  }
+
+  /// Puts every instrument back as recorded.
+  void resetStems() =>
+      _setStems({for (final stem in SongStem.values) stem: const KeyboardMix()});
+
+  void _setStems(Map<SongStem, KeyboardMix> stems) {
+    final song = this.song;
+    if (song == null || song.stems == null) return;
+    final changed = song.copyWith(stems: stems);
+    library.update(changed);
+    _sendStems(changed);
+    notifyListeners();
+  }
+
+  /// Whether [stem] is heard: not muted, and solo if any is.
+  bool isStemAudible(SongStem stem) {
+    final stems = song?.stems;
+    if (stems == null || stems[stem]!.muted) return false;
+    return stems[stem]!.solo || !stems.values.any((mix) => mix.solo);
+  }
+
+  /// The loudest moment of [stem] since the last call, for a meter.
+  double takeStemPeak(SongStem stem) => _audio.takePeak(stem.index);
+
+  void _sendStems(Song song) {
+    final stems = song.stems;
+    if (stems == null) return;
+    for (final MapEntry(key: stem, value: mix) in stems.entries) {
+      final level = isStemAudible(stem) ? mix.volume / defaultVolume : 0.0;
+      // Towards one side the other gives way; in the middle both are whole.
+      final pan = (mix.pan - KeyboardMix.centrePan) / KeyboardMix.centrePan;
+      _audio.setTrack(
+        stem.index,
+        level * level * (1 - pan).clamp(0.0, 1.0),
+        level * level * (1 + pan).clamp(0.0, 1.0),
+      );
+    }
+  }
 
   int _framesOf(Duration time) =>
       time.inMicroseconds * _rate ~/ Duration.microsecondsPerSecond;

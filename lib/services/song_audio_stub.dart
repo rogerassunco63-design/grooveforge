@@ -27,6 +27,10 @@ class PlatformSongAudio implements SongAudio {
   @override
   void setVolume(double gain) {}
   @override
+  void setTrack(int index, double left, double right) {}
+  @override
+  double takePeak(int index) => 0;
+  @override
   void setStretch(double speed, int semitones) {}
   @override
   void setLoop(int start, int end) {}

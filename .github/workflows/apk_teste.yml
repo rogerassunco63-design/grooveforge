@@ -52,6 +52,8 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -Inative_audio -Inative_audio/third_party/signalsmith native_audio/gf_player*.cpp -lpthread -o "$RUNNER_TEMP/player"
           "$RUNNER_TEMP/player"
+          gcc -O2 -Inative_audio native_audio/gf_stems_smoke_test.c native_audio/gf_stems.c native_audio/gf_fft.c -lm -o "$RUNNER_TEMP/stems"
+          "$RUNNER_TEMP/stems"
       # Counts the notes a soundfont cuts short under a pedal.
       - name: Soundfont voices
         if: always()

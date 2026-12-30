@@ -15,8 +15,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:grooveforge/l10n/app_localizations.dart';
 import 'package:grooveforge/models/grooveforge_keyboard_plugin.dart';
+import 'package:grooveforge/models/song_stem.dart';
 import 'package:grooveforge/screens/mixer_screen.dart';
 import 'package:grooveforge/screens/player_screen.dart';
+import 'package:grooveforge/screens/stems_screen.dart';
 import 'package:grooveforge/services/audio_engine.dart';
 import 'package:grooveforge/services/audio_graph.dart';
 import 'package:grooveforge/services/mixer_controls.dart';
@@ -24,10 +26,13 @@ import 'package:grooveforge/services/rack_state.dart';
 import 'package:grooveforge/services/song_cache.dart';
 import 'package:grooveforge/services/song_library.dart';
 import 'package:grooveforge/services/song_player.dart';
+import 'package:grooveforge/services/stem_separator.dart';
 import 'package:grooveforge/services/transport_engine.dart';
 import 'package:grooveforge/widgets/player/mini_player.dart';
+import 'package:grooveforge/widgets/player/stem_strip.dart';
 
 import '../support/fake_song_audio.dart';
+import '../support/fake_stem_engine.dart';
 import '../support/recording_midi_sink.dart';
 
 const _sf = '/data/soundfonts/default_soundfont.sf2';
@@ -93,6 +98,12 @@ void main() {
             folder: Directory(p.join(temp.path, 'cache'))),
       );
       SongPlayer.instance = player;
+      StemSeparator.instance = StemSeparator(
+        player: player,
+        audio: audio,
+        engine: FakeStemEngine(),
+        fetch: (model, _, _) async => model.fileName,
+      );
       final songs = await library.add([
         for (final name in ['Abertura', 'Balada', 'Forró', 'Solo', 'Valsa'])
           (File(p.join(temp.path, '$name.mp3'))..writeAsStringSync(name)).path,
@@ -251,6 +262,80 @@ void main() {
         expect(player.volume, 90);
         await tester.pump(const Duration(milliseconds: 300));
       },
+    );
+  });
+
+  for (final (name, size) in [
+    ('stems_landscape', const Size(870, 340)),
+    ('stems_portrait', const Size(360, 700)),
+    ('stems_tablet', const Size(1280, 800)),
+  ]) {
+    testWidgets('the instruments of a song are mixed: $name', (tester) async {
+      await withPlayer(
+        tester,
+        size: size,
+        screen: const PlayerScreen(),
+        body: (ids) async {
+          await tester.runAsync(() async {
+            await player.playSong(ids[0], queue: ids);
+            await StemSeparator.instance.separate(ids[0]);
+          });
+          await tester.pump();
+          await tester.tap(find.text('Pistas'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(StemStrip), findsNWidgets(6));
+          await tester.tap(find.text('Sem voz'));
+          player.updateStem(
+            SongStem.guitar,
+            (mix) => mix.copyWith(volume: 70, pan: 90),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(player.song!.stems![SongStem.vocals]!.muted, isTrue);
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
+
+          await tester.tap(find.text('Restaurar'));
+          await tester.pump();
+          expect(player.isStemAudible(SongStem.vocals), isTrue);
+
+          await tester.tap(find.byTooltip('Mapear faders e knobs'));
+          await tester.pump();
+          await tester.tap(find.text('Volume').first);
+          rack.mixer.controls
+            ..handle('SMK', [0xB0, 60, 1])
+            ..handle('SMK', [0xB0, 61, 1])
+            ..setLearning(false)
+            ..handle('SMK', [0xB0, 61, 33]);
+          await tester.pump();
+          expect(player.song!.stems![SongStem.drums]!.volume, 33);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    });
+  }
+
+  testWidgets('a song is split after asking', (tester) async {
+    await withPlayer(
+      tester,
+      size: const Size(870, 340),
+      screen: const PlayerScreen(),
+      body: (ids) async {
+        await tester.runAsync(() => player.playSong(ids[0], queue: ids));
+        await tester.pump();
+        expect(find.text('Separar'), findsOneWidget);
+        await picture(tester, 'split_song');
+      },
+    );
+  });
+
+  testWidgets('a song without tracks shows no strip to an empty screen',
+      (tester) async {
+    await withPlayer(
+      tester,
+      size: const Size(870, 340),
+      screen: const StemsScreen(),
+      body: (_) async => expect(tester.takeException(), isNull),
     );
   });
 

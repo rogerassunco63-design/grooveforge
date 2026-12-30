@@ -68,7 +68,7 @@ class _MixerScreenState extends State<MixerScreen> {
     final selected = _mixer.controls.selected;
     if (selected == _followed) return;
     _followed = selected;
-    if (selected == null || !selected.kind.isOnStrip) return;
+    if (selected == null || selected.kind.place != ControlPlace.strip) return;
     final page = selected.part ~/ KeyboardMixer.pageSize;
     if (page != _page) _turnTo(page);
   }

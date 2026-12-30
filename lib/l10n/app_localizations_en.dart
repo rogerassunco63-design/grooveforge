@@ -1135,6 +1135,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerName => 'Name';
 
   @override
+  String get stemsTitle => 'Tracks';
+
+  @override
+  String get stemsSplit => 'Split';
+
+  @override
+  String get stemsSplitTitle => 'Split into instruments?';
+
+  @override
+  String get stemsSplitTime =>
+      'Voice, drums, bass, piano, guitar and the rest each get a fader. It can take as long as the song itself: keep the app open and the phone charged. You can go on playing.';
+
+  @override
+  String stemsSplitRoom(int megabytes) {
+    return 'The tracks take about $megabytes MB, and can be deleted later.';
+  }
+
+  @override
+  String stemsSplitDownload(int megabytes) {
+    return 'The first time, $megabytes MB are downloaded. After that it works without internet.';
+  }
+
+  @override
+  String get stemsDownloading => 'Downloading';
+
+  @override
+  String get stemsSeparating => 'Splitting';
+
+  @override
+  String get stemsFinishing => 'Finishing';
+
+  @override
+  String stemsDone(String name) {
+    return '$name: the tracks are ready.';
+  }
+
+  @override
+  String get stemsNoNetwork =>
+      'The download failed. Check the internet and try again.';
+
+  @override
+  String get stemsFailed =>
+      'The song could not be split. Check the free space and try again.';
+
+  @override
+  String get stemsNoVocals => 'No voice';
+
+  @override
+  String get stemsNoPiano => 'No piano';
+
+  @override
+  String get stemsReset => 'Reset';
+
+  @override
+  String get stemsDiscard => 'Delete the tracks';
+
+  @override
+  String get stemsDiscardHint =>
+      'The song stays, whole again. To have the tracks back, split it once more.';
+
+  @override
+  String get stemVocals => 'Voice';
+
+  @override
+  String get stemDrums => 'Drums';
+
+  @override
+  String get stemBass => 'Bass';
+
+  @override
+  String get stemPiano => 'Piano';
+
+  @override
+  String get stemGuitar => 'Guitar';
+
+  @override
+  String get stemOther => 'Others';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

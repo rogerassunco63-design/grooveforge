@@ -83,6 +83,11 @@ class PlatformSongAudio implements SongAudio {
   @override
   void setVolume(double gain) => _native.setVolume(gain);
   @override
+  void setTrack(int index, double left, double right) =>
+      _native.setTrack(index, left, right);
+  @override
+  double takePeak(int index) => _native.takePeak(index);
+  @override
   void setStretch(double speed, int semitones) =>
       _native.setStretch(speed, semitones.toDouble());
   @override
@@ -116,6 +121,10 @@ class _Bindings {
       'gf_player_position');
   late final setVolume = _lib.lookupFunction<Void Function(Float),
       void Function(double)>('gf_player_set_volume');
+  late final setTrack = _lib.lookupFunction<Void Function(Int32, Float, Float),
+      void Function(int, double, double)>('gf_player_set_track');
+  late final takePeak = _lib.lookupFunction<Float Function(Int32),
+      double Function(int)>('gf_player_take_peak');
   late final setStretch = _lib.lookupFunction<Void Function(Float, Float),
       void Function(double, double)>('gf_player_set_stretch');
   late final setLoop = _lib.lookupFunction<Void Function(Int64, Int64),

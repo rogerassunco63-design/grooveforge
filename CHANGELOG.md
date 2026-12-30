@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Songs: a song can be split on the device into voice, drums, bass, piano, guitar and the rest, each with its fader, mute, solo, pan and meter, all linkable to a MIDI controller. The network is downloaded once (57 MB); after that nothing leaves the device.
 - Songs, on Android: the MP3 button of the mixer opens a player for MP3, WAV, FLAC and M4A files, heard under the instruments, at a level of its own. A library with folders, favourites, setlists and search; speed and key, each without the other; a part to repeat; every button can be linked to a MIDI controller. The song goes on in the mixer, which shows it in one line.
 - Mixer: a part moves to another place when its name is held down and dragged, or with the arrows in its settings.
 - Mixer: each part shows its first and last keys. Touch them to split the keyboard, by playing the keys wanted.
@@ -36,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
 ### Architecture
+- `gf_stems.c`/`.h`: the sound side of HTDemucs (MIT, six sources): windows, spectrograms, and one WAV per instrument. `StemSeparator.kt` runs the network with ONNX Runtime (MIT, new dependency on Android). `gf_stems_smoke_test`.
 - `gf_player.cpp`/`.h`: the song player. A worker reads, mixes and stretches (Signalsmith Stretch, MIT, vendored) a tenth of a second ahead, up to eight tracks from a single position; the audio thread only copies. `gf_player_smoke_test`.
 - `gf_fluid_fade.c`/`.h`: makes room in a FluidSynth synth with quick fades, compiled into the library on Android. `gf_fluid_fade_smoke_test`, in `native_audio/fluid_test`.
 - `gf_sfz.cpp`/`.h`: SFZ instruments through sfizz (BSD-2, a submodule), fed by a queue the audio thread reads without waiting, on the audio bus beside FluidSynth. `gf_sfz_smoke_test`, in `native_audio/sfz_test`.

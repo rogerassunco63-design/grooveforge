@@ -64,6 +64,14 @@ class FakeSongAudio implements SongAudio {
 
   @override
   void setVolume(double gain) => calls.add('volume ${gain.toStringAsFixed(2)}');
+  /// Level of each track, left and right.
+  final Map<int, (double, double)> tracks = {};
+
+  @override
+  void setTrack(int index, double left, double right) =>
+      tracks[index] = (left, right);
+  @override
+  double takePeak(int index) => isPlaying ? 0.1 + index * 0.12 : 0;
   @override
   void setStretch(double speed, int semitones) =>
       calls.add('stretch ${speed.toStringAsFixed(2)} $semitones');

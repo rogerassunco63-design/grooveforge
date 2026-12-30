@@ -2092,6 +2092,144 @@ abstract class AppLocalizations {
   /// **'Name'**
   String get playerName;
 
+  /// No description provided for @stemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks'**
+  String get stemsTitle;
+
+  /// No description provided for @stemsSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get stemsSplit;
+
+  /// No description provided for @stemsSplitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into instruments?'**
+  String get stemsSplitTitle;
+
+  /// No description provided for @stemsSplitTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice, drums, bass, piano, guitar and the rest each get a fader. It can take as long as the song itself: keep the app open and the phone charged. You can go on playing.'**
+  String get stemsSplitTime;
+
+  /// No description provided for @stemsSplitRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'The tracks take about {megabytes} MB, and can be deleted later.'**
+  String stemsSplitRoom(int megabytes);
+
+  /// No description provided for @stemsSplitDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'The first time, {megabytes} MB are downloaded. After that it works without internet.'**
+  String stemsSplitDownload(int megabytes);
+
+  /// No description provided for @stemsDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get stemsDownloading;
+
+  /// No description provided for @stemsSeparating.
+  ///
+  /// In en, this message translates to:
+  /// **'Splitting'**
+  String get stemsSeparating;
+
+  /// No description provided for @stemsFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing'**
+  String get stemsFinishing;
+
+  /// No description provided for @stemsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: the tracks are ready.'**
+  String stemsDone(String name);
+
+  /// No description provided for @stemsNoNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The download failed. Check the internet and try again.'**
+  String get stemsNoNetwork;
+
+  /// No description provided for @stemsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The song could not be split. Check the free space and try again.'**
+  String get stemsFailed;
+
+  /// No description provided for @stemsNoVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'No voice'**
+  String get stemsNoVocals;
+
+  /// No description provided for @stemsNoPiano.
+  ///
+  /// In en, this message translates to:
+  /// **'No piano'**
+  String get stemsNoPiano;
+
+  /// No description provided for @stemsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get stemsReset;
+
+  /// No description provided for @stemsDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the tracks'**
+  String get stemsDiscard;
+
+  /// No description provided for @stemsDiscardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The song stays, whole again. To have the tracks back, split it once more.'**
+  String get stemsDiscardHint;
+
+  /// No description provided for @stemVocals.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get stemVocals;
+
+  /// No description provided for @stemDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get stemDrums;
+
+  /// No description provided for @stemBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get stemBass;
+
+  /// No description provided for @stemPiano.
+  ///
+  /// In en, this message translates to:
+  /// **'Piano'**
+  String get stemPiano;
+
+  /// No description provided for @stemGuitar.
+  ///
+  /// In en, this message translates to:
+  /// **'Guitar'**
+  String get stemGuitar;
+
+  /// No description provided for @stemOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get stemOther;
+
   /// No description provided for @rackTitle.
   ///
   /// In en, this message translates to:

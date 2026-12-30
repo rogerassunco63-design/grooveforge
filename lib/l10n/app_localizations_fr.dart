@@ -1142,6 +1142,85 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playerName => 'Nom';
 
   @override
+  String get stemsTitle => 'Pistes';
+
+  @override
+  String get stemsSplit => 'Séparer';
+
+  @override
+  String get stemsSplitTitle => 'Séparer les instruments ?';
+
+  @override
+  String get stemsSplitTime =>
+      'Voix, batterie, basse, piano, guitare et le reste ont chacun leur fader. Cela peut durer autant que le morceau : gardez l\'application ouverte et le téléphone chargé. Vous pouvez continuer à jouer.';
+
+  @override
+  String stemsSplitRoom(int megabytes) {
+    return 'Les pistes prennent environ $megabytes Mo, et peuvent être supprimées ensuite.';
+  }
+
+  @override
+  String stemsSplitDownload(int megabytes) {
+    return 'La première fois, $megabytes Mo sont téléchargés. Ensuite, tout marche sans internet.';
+  }
+
+  @override
+  String get stemsDownloading => 'Téléchargement';
+
+  @override
+  String get stemsSeparating => 'Séparation';
+
+  @override
+  String get stemsFinishing => 'Finalisation';
+
+  @override
+  String stemsDone(String name) {
+    return '$name : les pistes sont prêtes.';
+  }
+
+  @override
+  String get stemsNoNetwork =>
+      'Le téléchargement a échoué. Vérifiez internet et réessayez.';
+
+  @override
+  String get stemsFailed =>
+      'Le morceau n\'a pas pu être séparé. Vérifiez l\'espace libre et réessayez.';
+
+  @override
+  String get stemsNoVocals => 'Sans voix';
+
+  @override
+  String get stemsNoPiano => 'Sans piano';
+
+  @override
+  String get stemsReset => 'Rétablir';
+
+  @override
+  String get stemsDiscard => 'Supprimer les pistes';
+
+  @override
+  String get stemsDiscardHint =>
+      'Le morceau reste, entier. Pour retrouver les pistes, il faudra le séparer à nouveau.';
+
+  @override
+  String get stemVocals => 'Voix';
+
+  @override
+  String get stemDrums => 'Batterie';
+
+  @override
+  String get stemBass => 'Basse';
+
+  @override
+  String get stemPiano => 'Piano';
+
+  @override
+  String get stemGuitar => 'Guitare';
+
+  @override
+  String get stemOther => 'Autres';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

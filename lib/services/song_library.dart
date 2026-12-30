@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/song.dart';
+import '../models/song_stem.dart';
 
 /// What a shelf of the library holds.
 enum SongShelfKind { all, favourites, folder, setlist }
@@ -116,6 +117,36 @@ class SongLibrary extends ChangeNotifier {
     _changed();
     final file = File(await pathOf(song));
     if (file.existsSync()) await file.delete();
+    await _deleteStems(id);
+  }
+
+  // ─── Instruments ──────────────────────────────────────────────────────────
+
+  /// Rate at which the instruments of a song are kept, that of most devices.
+  static const int stemRate = 48000;
+
+  /// Where the instruments of the song [id] are, one WAV each.
+  Future<Directory> stemFolder(String id) async =>
+      Directory(p.join((await _rootFolder()).path, 'stems', id));
+
+  /// The files of the instruments of [song], in [SongStem]'s order.
+  Future<List<String>> stemPaths(Song song) async {
+    final folder = await stemFolder(song.id);
+    return [
+      for (final stem in SongStem.values) p.join(folder.path, '${stem.name}.wav'),
+    ];
+  }
+
+  /// Makes the song [id] whole again, and frees the room its instruments took.
+  Future<void> removeStems(String id) async {
+    final song = _songs[id];
+    if (song != null) update(song.withoutStems());
+    await _deleteStems(id);
+  }
+
+  Future<void> _deleteStems(String id) async {
+    final folder = await stemFolder(id);
+    if (folder.existsSync()) await folder.delete(recursive: true);
   }
 
   /// Where the original file of [song] is.

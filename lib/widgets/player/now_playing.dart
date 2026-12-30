@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/song.dart';
 import '../../services/song_player.dart';
+import 'split_button.dart';
 
 /// A time as "3:07".
 String songTime(Duration time) {
@@ -27,18 +28,28 @@ class NowPlaying extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            player.isOpening
-                ? l10n.playerPreparing
-                : song?.title ?? l10n.playerChoose,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  player.isOpening
+                      ? l10n.playerPreparing
+                      : song?.title ?? l10n.playerChoose,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (song != null) SplitButton(player: player, song: song),
+            ],
           ),
         ),
-        _PositionBar(player: player),
+        SongPositionBar(player: player),
         _Transport(player: player),
         _LoopRow(player: player),
         _StretchRow(player: player),
@@ -49,16 +60,17 @@ class NowPlaying extends StatelessWidget {
 }
 
 /// Where the song is: a bar to move in it, and the times at either end.
-class _PositionBar extends StatefulWidget {
-  const _PositionBar({required this.player});
+class SongPositionBar extends StatefulWidget {
+  /// Creates the bar of [player].
+  const SongPositionBar({super.key, required this.player});
 
   final SongPlayer player;
 
   @override
-  State<_PositionBar> createState() => _PositionBarState();
+  State<SongPositionBar> createState() => _SongPositionBarState();
 }
 
-class _PositionBarState extends State<_PositionBar> {
+class _SongPositionBarState extends State<SongPositionBar> {
   /// Where the finger is while it moves the bar. The song jumps once, when it
   /// is let go, rather than at each step on the way.
   double? _dragged;

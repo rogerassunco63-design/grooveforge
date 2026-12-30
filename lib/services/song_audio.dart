@@ -34,6 +34,13 @@ abstract interface class SongAudio {
   /// Level of the song, 1 as recorded.
   void setVolume(double gain);
 
+  /// Level of the track [index] on each side, 1 as recorded.
+  void setTrack(int index, double left, double right);
+
+  /// The loudest moment of the track [index] since the last call, 1 at most
+  /// as recorded.
+  double takePeak(int index);
+
   /// Speed and transposition, each without the other.
   void setStretch(double speed, int semitones);
 

@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/song.dart';
+import '../models/song_stem.dart';
 import 'song_audio.dart';
 import 'song_library.dart';
 
@@ -29,20 +30,43 @@ class SongCache {
   /// and then to be played, is converted once.
   final Map<String, Future<String?>> _underWay = {};
 
-  /// The path of [song] as a WAV at [rate], converting it if needed, or null
-  /// when its file cannot be read.
-  Future<String?> wavOf(Song song, int rate) async {
+  /// The tracks of [song] as WAVs at [rate]: its instruments if it was split,
+  /// or else the song itself. Null when a file cannot be read.
+  Future<List<String>?> tracksOf(Song song, int rate) async {
+    if (song.stems == null) {
+      final whole = await wavOf(song, rate);
+      return whole == null ? null : [whole];
+    }
+    final stems = await _library.stemPaths(song);
+    if (rate == SongLibrary.stemRate) return stems;
+    final converted = <String>[];
+    for (final (index, path) in stems.indexed) {
+      final name = '${song.id}-${SongStem.values[index].name}';
+      final track = await _convert(path, name, rate);
+      if (track == null) return null;
+      converted.add(track);
+    }
+    return converted;
+  }
+
+  /// The path of [song], whole, as a WAV at [rate], converting it if needed,
+  /// or null when its file cannot be read.
+  Future<String?> wavOf(Song song, int rate) async =>
+      _convert(await _library.pathOf(song), song.id, rate);
+
+  /// The path of [source] as a WAV at [rate], kept under [name].
+  Future<String?> _convert(String source, String name, int rate) async {
     final folder = _folder ??=
         Directory(p.join((await getTemporaryDirectory()).path, 'songs'));
     await folder.create(recursive: true);
-    final target = p.join(folder.path, '${song.id}-$rate.wav');
+    final target = p.join(folder.path, '$name-$rate.wav');
     // The block matters: remove() returns the future being waited for.
-    return _underWay[target] ??= _make(song, target, rate).whenComplete(() {
+    return _underWay[target] ??= _make(source, target, rate).whenComplete(() {
       _underWay.remove(target);
     });
   }
 
-  Future<String?> _make(Song song, String target, int rate) async {
+  Future<String?> _make(String source, String target, int rate) async {
     final file = File(target);
     if (file.existsSync()) {
       // Marks it as used, for _trim.
@@ -50,7 +74,6 @@ class SongCache {
       return target;
     }
     final draft = '$target.part';
-    final source = await _library.pathOf(song);
     if (!await _audio.decode(source, draft, rate)) return null;
     await File(draft).rename(target);
     await _trim();

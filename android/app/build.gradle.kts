@@ -122,6 +122,11 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // Runs the network that splits songs (StemSeparator.kt). MIT.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+}
+
 // Google Play only: billing and anything else Play needs that other builds
 // must not contain (see play.gradle). Passed by the release workflow as
 // `flutter build appbundle -P play=true`.

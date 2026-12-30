@@ -334,6 +334,13 @@ class MainActivity : FlutterActivity() {
         sfzImport = sfzImportPlugin
         sfzChannel.setMethodCallHandler(sfzImportPlugin)
 
+        // ── Songs split into their instruments ────────────────────────────
+        val stemChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            StemPlugin.METHOD_CHANNEL
+        )
+        stemChannel.setMethodCallHandler(StemPlugin(applicationContext, stemChannel))
+
         // ── Optional tips through Google Play Billing (Play build only) ─────
         registerPlayTips(flutterEngine)
 

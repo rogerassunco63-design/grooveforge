@@ -20,6 +20,7 @@ add_library(audio_input SHARED
     gf_timestretch.c
     gf_wav.c
     gf_aec.c
+    gf_stems.c
 )
 
 find_package(Threads REQUIRED)
@@ -39,6 +40,8 @@ else()
 endif()
 
 if (ANDROID)
+    # Called by StemSeparator.kt.
+    target_sources(audio_input PRIVATE gf_stems_jni.c)
     find_library(log-lib log)
     # aaudio: the feedback guard asks the capture stream which device it is
     # really routed to (AAudioStream_getDeviceId, API 26 = minSdk).

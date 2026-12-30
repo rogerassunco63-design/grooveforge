@@ -1137,6 +1137,85 @@ class AppLocalizationsPt extends AppLocalizations {
   String get playerName => 'Nome';
 
   @override
+  String get stemsTitle => 'Pistas';
+
+  @override
+  String get stemsSplit => 'Separar';
+
+  @override
+  String get stemsSplitTitle => 'Separar os instrumentos?';
+
+  @override
+  String get stemsSplitTime =>
+      'Voz, bateria, baixo, piano, guitarra e o resto ganham um fader cada. Pode levar o tempo da própria música: deixe o app aberto e o celular carregado. Dá para continuar tocando.';
+
+  @override
+  String stemsSplitRoom(int megabytes) {
+    return 'As pistas ocupam cerca de $megabytes MB, e dá para apagar depois.';
+  }
+
+  @override
+  String stemsSplitDownload(int megabytes) {
+    return 'Na primeira vez são baixados $megabytes MB. Depois funciona sem internet.';
+  }
+
+  @override
+  String get stemsDownloading => 'Baixando';
+
+  @override
+  String get stemsSeparating => 'Separando';
+
+  @override
+  String get stemsFinishing => 'Finalizando';
+
+  @override
+  String stemsDone(String name) {
+    return '$name: as pistas estão prontas.';
+  }
+
+  @override
+  String get stemsNoNetwork =>
+      'O download falhou. Confira a internet e tente de novo.';
+
+  @override
+  String get stemsFailed =>
+      'Não foi possível separar a música. Confira o espaço livre e tente de novo.';
+
+  @override
+  String get stemsNoVocals => 'Sem voz';
+
+  @override
+  String get stemsNoPiano => 'Sem piano';
+
+  @override
+  String get stemsReset => 'Restaurar';
+
+  @override
+  String get stemsDiscard => 'Apagar as pistas';
+
+  @override
+  String get stemsDiscardHint =>
+      'A música continua, inteira de novo. Para ter as pistas de volta, será preciso separar outra vez.';
+
+  @override
+  String get stemVocals => 'Voz';
+
+  @override
+  String get stemDrums => 'Bateria';
+
+  @override
+  String get stemBass => 'Baixo';
+
+  @override
+  String get stemPiano => 'Piano';
+
+  @override
+  String get stemGuitar => 'Guitarra';
+
+  @override
+  String get stemOther => 'Outros';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

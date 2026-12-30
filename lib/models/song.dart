@@ -1,3 +1,6 @@
+import 'keyboard_mix.dart';
+import 'song_stem.dart';
+
 /// A song in the player's library, with what the player set for it.
 ///
 /// Immutable: the library replaces it whole, so what is on screen and what is
@@ -15,6 +18,7 @@ class Song {
     this.semitones = 0,
     this.loopStart,
     this.loopEnd,
+    this.stems,
   });
 
   /// Reads a song back from storage.
@@ -31,6 +35,7 @@ class Song {
             .clamp(-maxSemitones, maxSemitones),
         loopStart: _duration(json['loopStart']),
         loopEnd: _duration(json['loopEnd']),
+        stems: _stemsFrom(json['stems']),
       );
 
   /// Slowest and fastest it can be played, as a part of the real speed.
@@ -63,6 +68,9 @@ class Song {
   final Duration? loopStart;
   final Duration? loopEnd;
 
+  /// How each instrument is mixed, once the song was split; null before.
+  final Map<SongStem, KeyboardMix>? stems;
+
   /// Whether a part of it is being repeated.
   bool get isLooping => loopStart != null && loopEnd != null;
 
@@ -74,6 +82,7 @@ class Song {
     Duration? length,
     double? speed,
     int? semitones,
+    Map<SongStem, KeyboardMix>? stems,
   }) =>
       Song(
         id: id,
@@ -87,6 +96,7 @@ class Song {
             (semitones ?? this.semitones).clamp(-maxSemitones, maxSemitones),
         loopStart: loopStart,
         loopEnd: loopEnd,
+        stems: stems ?? this.stems,
       );
 
   /// This song repeating from [start] to [end], or not when either is null.
@@ -101,6 +111,21 @@ class Song {
         semitones: semitones,
         loopStart: start,
         loopEnd: end,
+        stems: stems,
+      );
+
+  /// This song whole again, as if it had never been split.
+  Song withoutStems() => Song(
+        id: id,
+        title: title,
+        fileName: fileName,
+        folder: folder,
+        isFavourite: isFavourite,
+        length: length,
+        speed: speed,
+        semitones: semitones,
+        loopStart: loopStart,
+        loopEnd: loopEnd,
       );
 
   /// The song as stored; what was never changed is left out.
@@ -115,7 +140,23 @@ class Song {
         if (semitones != 0) 'semitones': semitones,
         if (loopStart != null) 'loopStart': loopStart!.inMilliseconds,
         if (loopEnd != null) 'loopEnd': loopEnd!.inMilliseconds,
+        if (stems case final stems?)
+          'stems': {
+            for (final MapEntry(:key, :value) in stems.entries)
+              key.name: value.toJson(),
+          },
       };
+
+  /// Reads the mix of every instrument, or null when there is none.
+  static Map<SongStem, KeyboardMix>? _stemsFrom(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    return {
+      for (final stem in SongStem.values)
+        stem: KeyboardMix.fromJson(
+          json[stem.name] as Map<String, dynamic>? ?? const {},
+        ),
+    };
+  }
 
   /// Reads milliseconds, or null.
   static Duration? _duration(Object? value) =>

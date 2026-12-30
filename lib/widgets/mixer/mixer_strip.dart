@@ -301,7 +301,7 @@ class _PartSwitch extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final mix = part.mix;
     return switch (kind) {
-      _SwitchKind.mute => _StripSwitch(
+      _SwitchKind.mute => StripSwitch(
           tooltip: l10n.mixerMute,
           label: l10n.mixerMuteShort,
           icon: mix.muted ? Icons.volume_off : Icons.volume_up,
@@ -310,7 +310,7 @@ class _PartSwitch extends StatelessWidget {
           onTap: () =>
               mixer.update(part.id, (m) => m.copyWith(muted: !m.muted)),
         ),
-      _SwitchKind.solo => _StripSwitch(
+      _SwitchKind.solo => StripSwitch(
           tooltip: l10n.mixerSolo,
           label: l10n.mixerSoloShort,
           icon: Icons.headphones,
@@ -318,7 +318,7 @@ class _PartSwitch extends StatelessWidget {
           color: Colors.amber,
           onTap: () => mixer.update(part.id, (m) => m.copyWith(solo: !m.solo)),
         ),
-      _SwitchKind.on => _StripSwitch(
+      _SwitchKind.on => StripSwitch(
           tooltip: l10n.mixerLayer,
           label: l10n.mixerLayerShort,
           icon: Icons.power_settings_new,
@@ -332,8 +332,10 @@ class _PartSwitch extends StatelessWidget {
 }
 
 /// One square switch, filled with its colour when on.
-class _StripSwitch extends StatelessWidget {
-  const _StripSwitch({
+class StripSwitch extends StatelessWidget {
+  /// Creates a switch.
+  const StripSwitch({
+    super.key,
     required this.tooltip,
     required this.label,
     required this.icon,

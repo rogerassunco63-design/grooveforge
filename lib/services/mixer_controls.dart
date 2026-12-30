@@ -3,16 +3,17 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/song_stem.dart';
 import 'keyboard_mixer.dart';
 import 'song_player.dart';
 
 /// What a fader, knob or button of a MIDI controller can move: something on a
 /// strip of the mixer, its master, or the song player.
 enum MixerControlKind {
-  volume(isOnStrip: true),
-  pan(isOnStrip: true),
-  on(isOnStrip: true),
-  mute(isOnStrip: true),
+  volume(ControlPlace.strip),
+  pan(ControlPlace.strip),
+  on(ControlPlace.strip),
+  mute(ControlPlace.strip),
   master,
   songPlay,
   songStop,
@@ -21,16 +22,23 @@ enum MixerControlKind {
   songBack,
   songForward,
   songLoop,
-  songVolume;
+  songVolume,
+  stemVolume(ControlPlace.stem),
+  stemMute(ControlPlace.stem),
+  stemSolo(ControlPlace.stem);
 
-  const MixerControlKind({this.isOnStrip = false});
+  const MixerControlKind([this.place = ControlPlace.single]);
 
-  /// Whether there is one for each strip.
-  final bool isOnStrip;
+  /// What there is one of these for.
+  final ControlPlace place;
 }
 
-/// One thing to move: a [kind], on the strip at [part] (from 0). What belongs
-/// to no strip is always on 0.
+/// Where a control belongs: to each strip of the mixer, to each instrument of
+/// a song that was split, or to nothing in particular.
+enum ControlPlace { strip, stem, single }
+
+/// One thing to move: a [kind], on the strip or instrument at [part] (from 0).
+/// What there is a single one of is always on 0.
 typedef MixerControl = ({MixerControlKind kind, int part});
 
 /// One physical control: the controller's name, and the MIDI channel and
@@ -124,9 +132,13 @@ class MixerControls extends ChangeNotifier {
 
   /// The same thing as [control] on the next strip, or null at the end.
   MixerControl? _after(MixerControl control) {
-    if (!control.kind.isOnStrip) return null;
+    final count = switch (control.kind.place) {
+      ControlPlace.strip => _mixer.parts.length,
+      ControlPlace.stem => SongStem.values.length,
+      ControlPlace.single => 1,
+    };
     final next = control.part + 1;
-    return next < _mixer.parts.length ? (kind: control.kind, part: next) : null;
+    return next < count ? (kind: control.kind, part: next) : null;
   }
 
   /// Whether [cc] can be a fader, knob or button. Bank selection comes along
@@ -151,7 +163,11 @@ class MixerControls extends ChangeNotifier {
 
   /// Moves [control] to [value], 0–127.
   void _move(MixerControl control, ControlSource source, int value) {
-    if (!control.kind.isOnStrip) {
+    if (control.kind.place == ControlPlace.stem) {
+      _moveStem(control, source, value);
+      return;
+    }
+    if (control.kind.place == ControlPlace.single) {
       _moveOther(control.kind, source, value);
       return;
     }
@@ -167,6 +183,23 @@ class MixerControls extends ChangeNotifier {
         _mixer.update(part.id, (mix) => mix.copyWith(layered: !mix.layered));
       case MixerControlKind.mute when _isPress(source, value):
         _mixer.update(part.id, (mix) => mix.copyWith(muted: !mix.muted));
+      case _:
+        break;
+    }
+  }
+
+  /// Moves an instrument of the song now open.
+  void _moveStem(MixerControl control, ControlSource source, int value) {
+    final stem = SongStem.values.elementAtOrNull(control.part);
+    if (stem == null) return;
+    final player = SongPlayer.instance;
+    switch (control.kind) {
+      case MixerControlKind.stemVolume:
+        player.updateStem(stem, (mix) => mix.copyWith(volume: value));
+      case MixerControlKind.stemMute when _isPress(source, value):
+        player.updateStem(stem, (mix) => mix.copyWith(muted: !mix.muted));
+      case MixerControlKind.stemSolo when _isPress(source, value):
+        player.updateStem(stem, (mix) => mix.copyWith(solo: !mix.solo));
       case _:
         break;
     }

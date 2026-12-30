@@ -34,7 +34,13 @@ class MixerLearnStrip extends StatelessWidget {
   /// What a part offers, at [part] (from 0).
   static List<MixerControl> targetsOf(int part) => [
         for (final kind in MixerControlKind.values)
-          if (kind.isOnStrip) (kind: kind, part: part),
+          if (kind.place == ControlPlace.strip) (kind: kind, part: part),
+      ];
+
+  /// What the instrument [index] of a song that was split offers.
+  static List<MixerControl> stemTargetsOf(int index) => [
+        for (final kind in MixerControlKind.values)
+          if (kind.place == ControlPlace.stem) (kind: kind, part: index),
       ];
 
   final MixerControls controls;
@@ -133,7 +139,11 @@ class _TargetButton extends StatelessWidget {
         MixerControlKind.songBack => (l10n.playerBack, Icons.replay_10),
         MixerControlKind.songForward => (l10n.playerForward, Icons.forward_10),
         MixerControlKind.songLoop => (l10n.playerLoop, Icons.repeat),
-        MixerControlKind.songVolume => (l10n.mixerVolume, Icons.volume_up),
+        MixerControlKind.songVolume ||
+        MixerControlKind.stemVolume =>
+          (l10n.mixerVolume, Icons.volume_up),
+        MixerControlKind.stemMute => (l10n.mixerMuteShort, Icons.volume_off),
+        MixerControlKind.stemSolo => (l10n.mixerSoloShort, Icons.headphones),
       };
 
   @override
