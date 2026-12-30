@@ -16,8 +16,4 @@ jobs:
           gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -o libstems.so
           pip install --break-system-packages MNN 2>&1 | tail -2
           pip install --break-system-packages -q numpy ml_dtypes 2>&1 | tail -2
-          python3 -c "import onnx;[ (lambda m:(print(m.opset_import,len(m.graph.node)),))(onnx.load(f)) for f in ('b.onnx','c.onnx')]"
-          for m in b c; do mnnconvert -f ONNX --modelFile $m.onnx --MNNModel $m.mnn --bizCode MNN --fp16 2>&1 | tail -8; done
-          mnnconvert -f ONNX --modelFile b.onnx --MNNModel b8.mnn --bizCode MNN --weightQuantBits 8 --weightQuantAsymmetric=1 2>&1 | tail -3
-          ls -l *.mnn
-          python3 medir/mnn.py
+          python3 medir/mnndbg.py
