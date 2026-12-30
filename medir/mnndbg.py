@@ -64,24 +64,19 @@ def check(sel):
     k=onnx.load('c.onnx'); k.graph.output.extend([ty[o] for o in sel]); onnx.save(k,'d.onnx')
     subprocess.run('mnnconvert -f ONNX --modelFile d.onnx --MNNModel d.mnn --bizCode MNN',shell=True,capture_output=True)
     se=ort.InferenceSession('d.onnx'); N=se.get_inputs()[0].shape[2]; F=L.gf_stems_columns(N); x=inputs(N,F); R=se.run(sel,x)
-    rt=nn.create_runtime_manager(({'precision':'high','backend':'CPU','numThread':4},)); net=nn.load_module_from_file('d.mnn',['mix','spec'],list(sel),runtime_manager=rt)
+    rt=nn.create_runtime_manager(({'precision':PREC,'backend':'CPU','numThread':4},)); net=nn.load_module_from_file('d.mnn',['mix','spec'],list(sel),runtime_manager=rt)
     o=net.forward([Fx.const(x['mix'],[1,2,N],Fx.NCHW),Fx.const(x['spec'],[1,2,2048,F,2],Fx.NCHW)]); res=[]
     for nme,r,v in zip(sel,R,o):
         a=np.array(Fx.convert(v,Fx.NCHW).read()).reshape(-1); res.append(db(r.reshape(-1).astype('f8'),a.astype('f8')) if a.size==r.size else -999)
     return res
 prod={o:n for n in m.graph.node for o in n.output}
 
-print('final nodes'); 
-for n in m.graph.node[-45:]: print('  ',n.op_type,list(n.input),list(n.output),[[x.dim_value for x in ty[i].type.tensor_type.shape.dim] for i in list(n.output) if i in ty])
-r=check(cand[-40:]); 
-for c0,v in zip(cand[-40:],r): print('  %-12s %-40s %6.1f dB'%(prod[c0].op_type,c0[:40],v))
-# the outputs themselves
-subprocess.run('mnnconvert -f ONNX --modelFile c.onnx --MNNModel e.mnn --bizCode MNN',shell=True,capture_output=True)
-se=ort.InferenceSession('c.onnx'); N=se.get_inputs()[0].shape[2]; F=L.gf_stems_columns(N); x=inputs(N,F); R=se.run(['freq','time'],x)
-for shape in (None,'static'):
-  for prec in ('high','low'):
-    cfg=({'precision':prec,'backend':'CPU','numThread':4},); rt=nn.create_runtime_manager(cfg); net=nn.load_module_from_file('e.mnn',['mix','spec'],['freq','time'],runtime_manager=rt,**({'shape_mutable':False} if shape else {}))
-    o=net.forward([Fx.const(x['mix'],[1,2,N],Fx.NCHW),Fx.const(x['spec'],[1,2,2048,F,2],Fx.NCHW)])
-    for nme,r,v in zip(('freq','time'),R,o):
-        print(shape,prec,nme,v.shape,r.shape,v.data_format); a=np.array(Fx.convert(v,Fx.NCHW).read()).reshape(r.shape); print('   whole %.1f dB'%db(r,a),['%.1f'%db(r[0,i],a[0,i]) for i in range(6)], 'std',r.std(),a.std())
-        for perm in range(6): print('     mine',perm,['%.0f'%db(r[0,perm],a[0,q]) for q in range(6)])
+
+PREC='low'
+print('LOW'); print('first nodes')
+for n in m.graph.node[:60]:
+    if n.op_type not in ('Cast','Constant'): print('  ',n.op_type,list(n.input),list(n.output),[[x.dim_value for x in ty[i].type.tensor_type.shape.dim] for i in list(n.output) if i in ty])
+sel=cand[:70]; r=check(sel)
+for c0,v in zip(sel,r): print('  %-12s %-40s %6.1f dB'%(prod[c0].op_type,c0[:40],v))
+sel=cand[70::20]; r=check(sel)
+for c0,v in zip(sel,r): print('  %-12s %-40s %6.1f dB'%(prod[c0].op_type,c0[:40],v))
