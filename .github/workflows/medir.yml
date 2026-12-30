@@ -12,10 +12,5 @@ jobs:
       - run: |
           H=https://huggingface.co/Andremi/audioweb-models/resolve/main/analysis
           for f in beat_this_small.onnx btc_majmin.onnx btc_large_voca.onnx btc_meta.json manifest.json; do curl -sSL -o $f $H/$f; done
-          ls -l *.onnx *.json; cat manifest.json | head -c 3000; echo; head -c 6000 btc_meta.json; echo
-          python3 - <<'P'
-          import onnxruntime as o,time,numpy as np
-          for m in ['beat_this_small','btc_majmin','btc_large_voca']:
-              s=o.InferenceSession(m+'.onnx'); print(m,[(i.name,i.shape,i.type) for i in s.get_inputs()],[(i.name,i.shape,i.type) for i in s.get_outputs()],s.get_modelmeta().custom_metadata_map,s.get_modelmeta().description)
-          P
-          curl -sSL https://huggingface.co/api/models/Andremi/audioweb-models | head -c 400
+          gcc -O2 -ffast-math -shared -fPIC -Inative_audio native_audio/gf_song_features.c native_audio/gf_fft.c native_audio/gf_media_import.c -lm -lpthread -ldl -o libfeat.so
+          python3 medir/chords.py
