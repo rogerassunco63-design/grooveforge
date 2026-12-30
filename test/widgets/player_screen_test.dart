@@ -482,7 +482,9 @@ void main() {
         await picture(tester, 'split_song');
         await tester.tap(find.widgetWithText(FilledButton, 'Separar'));
         // Each file written needs real time, then a turn of the test's own.
-        for (var i = 0; i < 100 && player.song!.stems == null; i++) {
+        bool isDone() =>
+            player.song!.stems != null && !StemSeparator.instance.isBusy;
+        for (var i = 0; i < 100 && !isDone(); i++) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 10)),
           );
