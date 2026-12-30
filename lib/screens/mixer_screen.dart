@@ -201,11 +201,10 @@ class _MixerScreenState extends State<MixerScreen> {
             targets: MixerLearnStrip.targetsOf(index),
           )
         else
-          MixerStrip(
+          _StripPlace(
             key: ValueKey(part.id),
-            mixer: _mixer,
-            part: part,
-            number: index + 1,
+            onDropped: (slotId) => _mixer.movePart(slotId, index),
+            child: MixerStrip(mixer: _mixer, part: part, number: index + 1),
           ),
       if (_mixer.canAddPart && !isLearning) _AddPartTile(isFirst: parts.isEmpty),
     ];
@@ -338,6 +337,33 @@ class _MixerGrid extends StatelessWidget {
             ),
           );
         },
+      );
+}
+
+/// A strip's place, where another strip can be dropped to take it. Lit while
+/// one is held over it.
+class _StripPlace extends StatelessWidget {
+  const _StripPlace({
+    super.key,
+    required this.onDropped,
+    required this.child,
+  });
+
+  /// Called with the part dropped here.
+  final ValueChanged<String> onDropped;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DragTarget<String>(
+        onAcceptWithDetails: (details) => onDropped(details.data),
+        builder: (context, held, _) => DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            color: held.isEmpty ? null : Colors.white24,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: child,
+        ),
       );
 }
 

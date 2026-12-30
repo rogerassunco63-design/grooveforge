@@ -8,6 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Table de mixage : une partie change de place quand on maintient son nom et qu'on la glisse, ou avec les flèches de ses réglages.
 - Table de mixage : chaque partie affiche sa première et sa dernière touche. On les touche pour partager le clavier, en jouant les touches voulues.
 - Table de mixage : jusqu'à quinze sons, six par page. On tourne la page en glissant le doigt ou avec les flèches.
 - Table de mixage : les faders, potentiomètres et boutons d'un contrôleur MIDI peuvent être associés au volume, au panoramique, à l'interrupteur et au muet d'une partie, et au fader général, en les bougeant.

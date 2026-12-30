@@ -84,7 +84,7 @@ class MixerStrip extends StatelessWidget {
             children: [
               Opacity(
                 opacity: resting ? 0.45 : 1,
-                child: _StripHeader(part: part, number: number, color: color),
+                child: _buildHandle(color),
               ),
               _LoadingBar(channel: part.midiChannel - 1, color: color),
               if (beside)
@@ -94,6 +94,22 @@ class MixerStrip extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// The header, which moves the strip when held down and dragged.
+  Widget _buildHandle(Color color) {
+    final header = _StripHeader(part: part, number: number, color: color);
+    return LayoutBuilder(
+      builder: (context, constraints) => LongPressDraggable<String>(
+        data: part.id,
+        feedback: SizedBox(
+          width: constraints.maxWidth,
+          child: Material(elevation: 8, child: header),
+        ),
+        childWhenDragging: Opacity(opacity: 0.3, child: header),
+        child: header,
       ),
     );
   }

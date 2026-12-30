@@ -1762,6 +1762,24 @@ abstract class AppLocalizations {
   /// **'All keys'**
   String get mixerSplitAll;
 
+  /// No description provided for @mixerMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Place in the mixer'**
+  String get mixerMove;
+
+  /// No description provided for @mixerMoveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the left'**
+  String get mixerMoveLeft;
+
+  /// No description provided for @mixerMoveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the right'**
+  String get mixerMoveRight;
+
   /// No description provided for @mixerLearn.
   ///
   /// In en, this message translates to:

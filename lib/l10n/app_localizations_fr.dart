@@ -963,6 +963,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerSplitAll => 'Toutes les touches';
 
   @override
+  String get mixerMove => 'Place dans la table';
+
+  @override
+  String get mixerMoveLeft => 'Déplacer vers la gauche';
+
+  @override
+  String get mixerMoveRight => 'Déplacer vers la droite';
+
+  @override
   String get mixerLearn => 'Associer faders et potentiomètres';
 
   @override

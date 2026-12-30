@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Mixer: a part moves to another place when its name is held down and dragged, or with the arrows in its settings.
 - Mixer: each part shows its first and last keys. Touch them to split the keyboard, by playing the keys wanted.
 - Mixer: up to fifteen sounds, six to a page. Slide a finger, or use the arrows, to turn the page.
 - Mixer: the faders, knobs and buttons of a MIDI controller can be linked to a part's volume, pan, on and mute, and to the master, by moving them.

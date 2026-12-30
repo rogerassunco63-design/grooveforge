@@ -270,6 +270,32 @@ void main() {
     });
   }
 
+  testWidgets('a strip held by its name moves to another place',
+      (tester) async {
+    await withMixer(tester, size: const Size(870, 340), count: 4, body: () async {
+      List<String> order() => [for (final p in rack.mixer.parts) p.id];
+      final hold = await tester.startGesture(
+        tester.getCenter(find.textContaining('1 ·')),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await hold.moveTo(tester.getCenter(find.textContaining('3 ·').last));
+      await tester.pump();
+      await picture(tester, 'moving_landscape');
+      await hold.up();
+      await tester.pumpAndSettle();
+      expect(order(), ['part-1', 'part-2', 'part-0', 'part-3']);
+      expect(tester.takeException(), isNull);
+
+      // One step back, from its settings.
+      await tester.tap(find.textContaining('3 ·'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byTooltip('Move to the left'));
+      await tester.tap(find.byTooltip('Move to the left'));
+      await tester.pumpAndSettle();
+      expect(order(), ['part-1', 'part-0', 'part-2', 'part-3']);
+    });
+  });
+
   testWidgets('a phone turns on its side, and back on the way out',
       (tester) async {
     final asked = <List<Object?>>[];

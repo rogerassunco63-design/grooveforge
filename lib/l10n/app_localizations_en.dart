@@ -958,6 +958,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerSplitAll => 'All keys';
 
   @override
+  String get mixerMove => 'Place in the mixer';
+
+  @override
+  String get mixerMoveLeft => 'Move to the left';
+
+  @override
+  String get mixerMoveRight => 'Move to the right';
+
+  @override
   String get mixerLearn => 'Link faders and knobs';
 
   @override

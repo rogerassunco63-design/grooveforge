@@ -130,6 +130,7 @@ class _PartSettings extends StatelessWidget {
             ),
           ],
         ),
+        _MoveRow(mixer: _mixer, slotId: part.id, place: number - 1),
         _TransposeRow(mix: part.mix, onChanged: _update),
         _KeyRangeRow(mix: part.mix, onChanged: _update),
         const SizedBox(height: 8),
@@ -137,6 +138,50 @@ class _PartSettings extends StatelessWidget {
           onPressed: () => _remove(context),
           icon: const Icon(Icons.delete_outline),
           label: Text(l10n.mixerRemovePart),
+        ),
+      ],
+    );
+  }
+}
+
+/// The part's place in the mixer, one step at a time: the way to another page.
+class _MoveRow extends StatelessWidget {
+  const _MoveRow({
+    required this.mixer,
+    required this.slotId,
+    required this.place,
+  });
+
+  final KeyboardMixer mixer;
+  final String slotId;
+
+  /// The part's place now, from 0.
+  final int place;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isLast = place >= mixer.parts.length - 1;
+    return Row(
+      children: [
+        Expanded(child: Text(l10n.mixerMove)),
+        IconButton(
+          tooltip: l10n.mixerMoveLeft,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: place > 0 ? () => mixer.movePart(slotId, place - 1) : null,
+        ),
+        SizedBox(
+          width: 40,
+          child: Text(
+            '${place + 1}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.mixerMoveRight,
+          icon: const Icon(Icons.arrow_forward),
+          onPressed: isLast ? null : () => mixer.movePart(slotId, place + 1),
         ),
       ],
     );

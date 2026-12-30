@@ -345,6 +345,21 @@ void main() {
       expect(mixer.parts.map((p) => p.midiChannel), isNot(contains(10)));
     });
 
+    test('a part moves to either side, and never out of the mixer', () {
+      for (var i = 0; i < 4; i++) {
+        addKeyboard('part-$i', i + 1);
+      }
+      List<String> order() => [for (final p in mixer.parts) p.id];
+      mixer.movePart('part-3', 0);
+      expect(order(), ['part-3', 'part-0', 'part-1', 'part-2']);
+      mixer.movePart('part-3', 2);
+      expect(order(), ['part-0', 'part-1', 'part-3', 'part-2']);
+      mixer
+        ..movePart('part-0', -1)
+        ..movePart('part-2', 4);
+      expect(order(), ['part-0', 'part-1', 'part-3', 'part-2']);
+    });
+
     test('a third and a fourth sound play with the first two', () {
       // Two keyboards from the rack, never layered.
       final piano = addKeyboard('piano', 1);

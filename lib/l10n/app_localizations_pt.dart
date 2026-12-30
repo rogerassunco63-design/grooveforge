@@ -959,6 +959,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixerSplitAll => 'Todas as teclas';
 
   @override
+  String get mixerMove => 'Posição no mixer';
+
+  @override
+  String get mixerMoveLeft => 'Mover para a esquerda';
+
+  @override
+  String get mixerMoveRight => 'Mover para a direita';
+
+  @override
   String get mixerLearn => 'Mapear faders e knobs';
 
   @override

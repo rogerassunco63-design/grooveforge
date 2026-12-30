@@ -167,6 +167,22 @@ class KeyboardMixer extends ChangeNotifier {
     return part;
   }
 
+  /// Moves the part [slotId] to [place] (from 0), the others closing up. Only
+  /// the order changes: each keeps its channel, sound and mix.
+  void movePart(String slotId, int place) {
+    final all = parts;
+    final from = all.indexWhere((p) => p.id == slotId);
+    if (from == -1 || place == from) return;
+    if (place < 0 || place >= all.length) return;
+    // The rack also holds modules that are not parts, hence its own indexes.
+    final target = _rack.plugins.indexOf(all[place]);
+    _rack.reorderPlugins(
+      _rack.plugins.indexOf(all[from]),
+      place > from ? target + 1 : target,
+    );
+    notifyListeners();
+  }
+
   /// Turns the mixer into [scene]: its sounds, levels, layers and key ranges.
   ///
   /// Keyboards are reused in place, and only added or removed for the
