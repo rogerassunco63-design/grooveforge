@@ -17,4 +17,5 @@ jobs:
           curl -sSL -o c.onnx $H/Andremi/audioweb-models/resolve/main/demucs_htdemucs_6s_s39_fp16w_ca.onnx
           ls -l *.onnx
       - run: |
-          for m in a b c; do for o in all basic none; do for ar in 0 1; do python3 medir/mem.py $m.onnx $o $ar || echo "$m $o $ar died"; done; done; done
+          gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -o libstems.so
+          python3 medir/full.py
