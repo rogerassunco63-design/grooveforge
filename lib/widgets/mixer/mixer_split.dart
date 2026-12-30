@@ -159,7 +159,8 @@ class _SplitDialogState extends State<_SplitDialog> {
               Text(l10n.mixerSplitHint),
               const SizedBox(height: 16),
               Wrap(
-                spacing: 16,
+                // No spacing: the dialog sizes itself without counting it, and
+                // would put the two ends on two lines where one is enough.
                 runSpacing: 12,
                 alignment: WrapAlignment.center,
                 children: [

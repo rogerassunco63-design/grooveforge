@@ -252,6 +252,13 @@ void main() {
           expect((mixOf(0).lowKey, mixOf(0).highKey), (36, 59));
           expect(tester.takeException(), isNull);
           await picture(tester, name);
+          // On its side, a phone has no height for one above the other.
+          if (size.width > size.height) {
+            expect(
+              tester.getCenter(find.text('De')).dy,
+              tester.getCenter(find.text('Até')).dy,
+            );
+          }
           await tester.tap(find.text('Todas as teclas'));
           await tester.pumpAndSettle();
           expect(mixOf(0).hasFullRange, isTrue);
