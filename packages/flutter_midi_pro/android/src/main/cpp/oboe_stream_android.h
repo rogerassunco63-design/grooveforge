@@ -270,6 +270,10 @@ int32_t oboe_stream_get_xrun_count(void);
 /// the output clicks. Pass non-zero to start over.
 int32_t oboe_stream_get_peak_load(int32_t reset);
 
+/// Whether rendering took most of its time in the last second or so, and the
+/// instruments had better play fewer voices.
+bool oboe_stream_is_strained(void);
+
 // ── Latency status and manual recovery ───────────────────────────────────────
 //
 // The stream can end up on a slow path two ways, and neither is visible from

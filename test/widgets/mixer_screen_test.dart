@@ -228,6 +228,41 @@ void main() {
     });
   }
 
+  for (final (name, size) in [
+    ('split_portrait', const Size(360, 640)),
+    ('split_landscape', const Size(870, 340)),
+  ]) {
+    testWidgets('a split is set by playing its keys: $name', (tester) async {
+      await withMixer(
+        tester,
+        size: size,
+        count: 4,
+        locale: const Locale('pt'),
+        body: () async {
+          rack.mixer.update('part-1', (m) => m.copyWith(lowKey: 48));
+          await tester.pumpAndSettle();
+          await picture(tester, '${name}_strips');
+          await tester.tap(find.textContaining('A0').first);
+          await tester.pumpAndSettle();
+          rack.mixer.onKeyPlayed!(36);
+          rack.mixer.onKeyPlayed!(59);
+          // Both ends are set: playing on changes nothing.
+          rack.mixer.onKeyPlayed!(80);
+          await tester.pumpAndSettle();
+          expect((mixOf(0).lowKey, mixOf(0).highKey), (36, 59));
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
+          await tester.tap(find.text('Todas as teclas'));
+          await tester.pumpAndSettle();
+          expect(mixOf(0).hasFullRange, isTrue);
+          await tester.tap(find.text('Concluir'));
+          await tester.pumpAndSettle();
+          expect(rack.mixer.onKeyPlayed, isNull);
+        },
+      );
+    });
+  }
+
   testWidgets('a phone turns on its side, and back on the way out',
       (tester) async {
     final asked = <List<Object?>>[];

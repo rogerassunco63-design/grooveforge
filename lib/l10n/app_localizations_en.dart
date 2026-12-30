@@ -942,6 +942,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerMaster => 'MASTER';
 
   @override
+  String get mixerSplit => 'Split: keys of this sound';
+
+  @override
+  String get mixerSplitHint =>
+      'Touch a box, then play the key on your keyboard.';
+
+  @override
+  String get mixerKeyFrom => 'From';
+
+  @override
+  String get mixerKeyTo => 'To';
+
+  @override
+  String get mixerSplitAll => 'All keys';
+
+  @override
   String get mixerLearn => 'Link faders and knobs';
 
   @override

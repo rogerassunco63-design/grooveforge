@@ -49,6 +49,7 @@
 #include <fluidsynth.h>
 
 #include <atomic>
+#include <cmath>
 #include <cstring>
 #include <mutex>
 #include <thread>
@@ -383,6 +384,13 @@ static float g_recentLoad = 0.0f;
 /// Heaviest load since it was last reset, for display.
 static std::atomic<float> g_peakLoad { 0.0f };
 
+/// Seconds of audio left in which the engine counts as strained. Set again by
+/// each heavy block, so that it does not flicker between two of them.
+static std::atomic<float> g_strainLeft { 0.0f };
+
+/// How long one heavy block counts, in seconds.
+static constexpr float kStrainSeconds = 1.0f;
+
 /// Tells Android how long each block takes against how long it may, so that it
 /// speeds the processor up in time. Left to itself it judges by the average,
 /// which between two chords is close to nothing: the next chord then starts on
@@ -448,6 +456,10 @@ static void noteLoad(int64_t spentNs, int32_t frames)
     if (load > g_peakLoad.load(std::memory_order_relaxed)) {
         g_peakLoad.store(load, std::memory_order_relaxed);
     }
+    const float left = g_strainLeft.load(std::memory_order_relaxed) -
+                       static_cast<float>(frames) / g_sampleRate;
+    g_strainLeft.store(load > kHighLoad ? kStrainSeconds : std::fmax(0.0f, left),
+                       std::memory_order_relaxed);
     g_performanceHint.report(spentNs, allowedNs);
 }
 
@@ -1621,6 +1633,12 @@ int32_t oboe_stream_get_peak_load(int32_t reset)
             ? g_peakLoad.exchange(0.0f, std::memory_order_relaxed)
             : g_peakLoad.load(std::memory_order_relaxed);
     return static_cast<int32_t>(load * 100.0f + 0.5f);
+}
+
+/// See oboe_stream_android.h.
+bool oboe_stream_is_strained(void)
+{
+    return g_strainLeft.load(std::memory_order_relaxed) > 0.0f;
 }
 
 /// Reports which output path is in use and whether a latch is holding it there.

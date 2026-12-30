@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <android/log.h>
+#include "gf_fluid_fade.h"
 #include "gf_sfz.h"
 #include "oboe_stream_android.h"
 
@@ -77,11 +78,25 @@ static gf_sfz* sfzOf(int id) {
 
 // ── Events, whichever engine plays them ──────────────────────────────────────
 
+/// Voices a soundfont may play at once. With 32, a few notes of strings under
+/// a pedal took them all, and each new note cut an old one short: a click.
+static constexpr int kPolyphony = 256;
+
+/// Voices from which the oldest notes fade, well before [kPolyphony], and when
+/// the processor can barely follow.
+static constexpr int kFadeFrom = 160;
+static constexpr int kFadeFromStrained = 64;
+
 /// Presses a key on instrument [id].
 static void noteOn(int id, int channel, int key, int velocity) {
-    if (gf_sfz* sfz = sfzOf(id)) gf_sfz_note_on(sfz, key, velocity);
-    else if (auto* synth = synthOf(id))
+    if (gf_sfz* sfz = sfzOf(id)) {
+        gf_sfz_note_on(sfz, key, velocity);
+    } else if (auto* synth = synthOf(id)) {
         fluid_synth_noteon(synth, channel, key, velocity);
+        gf_fluid_fade_oldest(synth, oboe_stream_is_strained()
+                                            ? kFadeFromStrained
+                                            : kFadeFrom);
+    }
 }
 
 /// Releases a key on instrument [id].
@@ -162,7 +177,7 @@ static bool loadSf2(int id, const std::string& path, double rate, int bank,
     // Render at the AAudio stream's actual rate so FluidSynth never resamples
     // and the mixed bus never needs AudioFlinger to resample either.
     fluid_settings_setnum(s, "synth.sample-rate", rate);
-    fluid_settings_setint(s, "synth.polyphony", 32);
+    fluid_settings_setint(s, "synth.polyphony", kPolyphony);
     fluid_settings_setint(s, "synth.dynamic-sample-loading",
                           fileSize(path) >= kLargeSoundfont ? 1 : 0);
 

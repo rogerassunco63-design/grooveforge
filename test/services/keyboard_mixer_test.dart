@@ -136,6 +136,16 @@ void main() {
       expect(sink.take(), ['on 0 36 90', 'off 0 36', 'on 0 59 90', 'off 0 59']);
     });
 
+    test('an end of the keys never crosses the other', () {
+      const split = KeyboardMix(lowKey: 40, highKey: 60);
+      expect(split.withLowKey(70).highKey, 127);
+      expect(split.withHighKey(30).lowKey, 0);
+      // The ends of a piano stand for every key beyond.
+      expect(split.withLowKey(21).withHighKey(108).hasFullRange, isTrue);
+      expect(const KeyboardMix().shownLowKey, 21);
+      expect(const KeyboardMix().shownHighKey, 108);
+    });
+
     test('transposition is undone at release, even if changed meanwhile', () {
       final part = addKeyboard('part', 1, const KeyboardMix(transpose: 12));
       press(part, 60);

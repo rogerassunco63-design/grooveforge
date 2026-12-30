@@ -27,7 +27,7 @@ struct Event {
 constexpr uint32_t kQueueSize = 1024;  // power of two: indexes wrap by masking
 
 /// Notes that can sound together. A pedalled piano needs more than fingers.
-constexpr int kVoices = 64;
+constexpr int kVoices = 128;
 
 constexpr int kVolumeCc = 7;
 constexpr int kPanCc = 10;

@@ -947,6 +947,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerMaster => 'MASTER';
 
   @override
+  String get mixerSplit => 'Split : touches de ce son';
+
+  @override
+  String get mixerSplitHint =>
+      'Touchez une case, puis jouez la touche sur votre clavier.';
+
+  @override
+  String get mixerKeyFrom => 'De';
+
+  @override
+  String get mixerKeyTo => 'À';
+
+  @override
+  String get mixerSplitAll => 'Toutes les touches';
+
+  @override
   String get mixerLearn => 'Associer faders et potentiomètres';
 
   @override

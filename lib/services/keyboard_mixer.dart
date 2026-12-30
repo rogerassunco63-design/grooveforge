@@ -40,6 +40,10 @@ class KeyboardMixer extends ChangeNotifier {
   /// is chosen.
   static const int _drumChannel = 10;
 
+  /// Told each key pressed on a controller while the ends of a split are
+  /// being chosen, or null.
+  ValueChanged<int>? onKeyPlayed;
+
   /// The faders and knobs of the player's controllers linked to this mixer.
   late final MixerControls controls = MixerControls(this);
 

@@ -8,6 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Table de mixage : chaque partie affiche sa première et sa dernière touche. On les touche pour partager le clavier, en jouant les touches voulues.
 - Table de mixage : jusqu'à quinze sons, six par page. On tourne la page en glissant le doigt ou avec les flèches.
 - Table de mixage : les faders, potentiomètres et boutons d'un contrôleur MIDI peuvent être associés au volume, au panoramique, à l'interrupteur et au muet d'une partie, et au fader général, en les bougeant.
 - Mes sons : une copie de tous les sons et associations peut être enregistrée dans un fichier et restaurée après une réinstallation.
@@ -28,11 +29,12 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Sur un téléphone, la table de mixage prend la place du guide dans la barre du rack ; le guide est maintenant dans le menu du projet.
 
 ### Corrigé
-- Android : superposer beaucoup de sons pouvait faire des clics, surtout sur les notes fortes ou graves. Le limiteur de sortie baisse maintenant le volume en douceur et le laisse se stabiliser, les synthés demandent moins de processeur, Android est prié d'accélérer à temps et le tampon s'agrandit avant de se vider.
+- Android : superposer beaucoup de sons pouvait faire des clics, surtout sur les notes fortes ou graves. Le limiteur de sortie baisse maintenant le volume en douceur et le laisse se stabiliser, les synthés demandent moins de processeur, Android est prié d'accélérer à temps et le tampon s'agrandit avant de se vider. Une soundfont peut aussi jouer 256 voix au lieu de 32, et ses notes les plus anciennes s'éteignent en fondu au lieu d'être coupées quand il y en a trop.
 - Les soundfonts de plus d'un gigaoctet échouaient au chargement avec « Out of Memory ». Elles sont maintenant copiées et lues par morceaux, et sur Android seuls les enregistrements des presets utilisés restent en mémoire. Choisir une soundfont n'en laisse plus une deuxième copie sur l'appareil.
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 
 ### Architecture
+- `gf_fluid_fade.c`/`.h` : fait de la place dans un synthé FluidSynth par des fondus rapides, compilé dans la bibliothèque sur Android. `gf_fluid_fade_smoke_test`, dans `native_audio/fluid_test`.
 - `gf_sfz.cpp`/`.h` : les instruments SFZ via sfizz (BSD-2, un sous-module), alimentés par une file que le thread audio lit sans attendre, sur le bus audio à côté de FluidSynth. `gf_sfz_smoke_test`, dans `native_audio/sfz_test`.
 - Android : les instruments réutilisent les emplacements libérés du bus audio. Une session qui changeait de soundfont une centaine de fois arrivait sur celui du Theremin.
 - Un APK de test peut être compilé sur GitHub sans les clés de publication. Il s'installe à côté de l'application publiée, et chacun met à jour le précédent.

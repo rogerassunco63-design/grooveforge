@@ -974,6 +974,9 @@ class _RackScreenState extends State<RackScreen> {
   void _onMidiPacket(MidiPacket packet) {
     final data = packet.data;
     if (data.isEmpty) return;
+    if (data.length >= 3 && data[0] & 0xF0 == 0x90 && data[2] > 0) {
+      _rackState.mixer.onKeyPlayed?.call(data[1]);
+    }
     // A fader or knob linked to the mixer does that and nothing else.
     final controller = _midiService.controllerOf(packet);
     if (_rackState.mixer.controls.handle(controller, data)) return;

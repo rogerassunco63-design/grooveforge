@@ -62,6 +62,17 @@ set(enable-readline     OFF CACHE BOOL "" FORCE)
 # only libfluidsynth gets built, as a dependency of native-lib below.
 add_subdirectory(fluidsynth-src EXCLUDE_FROM_ALL)
 
+# Fades old notes out before the synth runs out of voices. Inside the library,
+# as it uses what the library keeps to itself; FluidSynth's own files are held
+# to C90, this one is not.
+get_filename_component(GF_FLUID_FADE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../native_audio/gf_fluid_fade.c"
+        ABSOLUTE)
+target_sources(libfluidsynth-OBJ PRIVATE "${GF_FLUID_FADE}")
+set_source_files_properties("${GF_FLUID_FADE}"
+        TARGET_DIRECTORY libfluidsynth-OBJ
+        PROPERTIES COMPILE_OPTIONS "-std=gnu99;-Wno-declaration-after-statement")
+
 # The Android Gradle Plugin packages shared libraries it finds in the ABI's
 # output directory, so make sure libfluidsynth.so lands beside libnative-lib.so
 # instead of staying in fluidsynth-src/src/.

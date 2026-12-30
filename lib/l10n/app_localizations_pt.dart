@@ -943,6 +943,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixerMaster => 'MASTER';
 
   @override
+  String get mixerSplit => 'Split: teclas deste som';
+
+  @override
+  String get mixerSplitHint =>
+      'Toque num quadro e depois na tecla do seu teclado.';
+
+  @override
+  String get mixerKeyFrom => 'De';
+
+  @override
+  String get mixerKeyTo => 'Até';
+
+  @override
+  String get mixerSplitAll => 'Todas as teclas';
+
+  @override
   String get mixerLearn => 'Mapear faders e knobs';
 
   @override

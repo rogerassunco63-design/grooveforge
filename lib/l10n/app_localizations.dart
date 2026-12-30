@@ -1732,6 +1732,36 @@ abstract class AppLocalizations {
   /// **'MASTER'**
   String get mixerMaster;
 
+  /// No description provided for @mixerSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split: keys of this sound'**
+  String get mixerSplit;
+
+  /// No description provided for @mixerSplitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch a box, then play the key on your keyboard.'**
+  String get mixerSplitHint;
+
+  /// No description provided for @mixerKeyFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get mixerKeyFrom;
+
+  /// No description provided for @mixerKeyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get mixerKeyTo;
+
+  /// No description provided for @mixerSplitAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All keys'**
+  String get mixerSplitAll;
+
   /// No description provided for @mixerLearn.
   ///
   /// In en, this message translates to:

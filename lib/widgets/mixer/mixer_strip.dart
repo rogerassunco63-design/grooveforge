@@ -9,10 +9,10 @@ import '../../models/grooveforge_keyboard_plugin.dart';
 import '../../models/keyboard_mix.dart';
 import '../../services/audio_engine.dart';
 import '../../services/keyboard_mixer.dart';
-import '../virtual_piano.dart' show midiNoteName;
 import 'mixer_controller_menu.dart';
 import 'mixer_pan_slider.dart';
 import 'mixer_part_sheet.dart';
+import 'mixer_split.dart';
 
 /// The colour of each part, repeated past the sixth, so a glance finds the
 /// right strip on stage.
@@ -100,7 +100,8 @@ class MixerStrip extends StatelessWidget {
 
   /// Everything over the fader, on a tall strip.
   List<Widget> _buildStacked(Color color) => [
-        _KeySummary(mix: part.mix),
+        if (part.mix.transpose != 0) _TransposeSummary(mix: part.mix),
+        MixerSplitButton(mixer: mixer, part: part),
         if (_hasControllerChoice) MixerControllerMenu(mixer: mixer, part: part),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -131,6 +132,13 @@ class MixerStrip extends StatelessWidget {
                 children: [
                   for (final control in _switches(color))
                     Expanded(child: control),
+                  Expanded(
+                    child: MixerSplitButton(
+                      mixer: mixer,
+                      part: part,
+                      isSquare: true,
+                    ),
+                  ),
                   if (_hasControllerChoice)
                     Expanded(
                       child: MixerControllerMenu(
@@ -139,7 +147,7 @@ class MixerStrip extends StatelessWidget {
                         isSquare: true,
                       ),
                     ),
-                  if (_KeySummary.isNeeded(part.mix)) _KeySummary(mix: part.mix),
+                  if (part.mix.transpose != 0) _TransposeSummary(mix: part.mix),
                 ],
               ),
             ),
@@ -231,34 +239,25 @@ class _StripHeader extends StatelessWidget {
   }
 }
 
-/// A reminder of the key range and transposition, blank when neither is set:
-/// a part that ignores half the keys would otherwise look broken.
-class _KeySummary extends StatelessWidget {
-  const _KeySummary({required this.mix});
+/// A reminder that the part is transposed: it would otherwise sound wrong for
+/// no visible reason.
+class _TransposeSummary extends StatelessWidget {
+  const _TransposeSummary({required this.mix});
 
   final KeyboardMix mix;
 
-  /// Whether [mix] has anything to sum up.
-  static bool isNeeded(KeyboardMix mix) =>
-      !mix.hasFullRange || mix.transpose != 0;
-
   @override
-  Widget build(BuildContext context) {
-    final range = mix.hasFullRange
-        ? ''
-        : '${midiNoteName(mix.lowKey)}–${midiNoteName(mix.highKey)}';
-    final shift = mix.transpose == 0 ? '' : signedSemitones(mix.transpose);
-    return SizedBox(
-      height: 16,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          [range, shift].where((text) => text.isNotEmpty).join('  '),
-          style: const TextStyle(fontSize: 11, color: Colors.white70),
+  Widget build(BuildContext context) => SizedBox(
+        height: 16,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            signedSemitones(mix.transpose),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 11, color: Colors.white70),
+          ),
         ),
-      ),
-    );
-  }
+      );
 }
 
 /// What a switch of a strip does.

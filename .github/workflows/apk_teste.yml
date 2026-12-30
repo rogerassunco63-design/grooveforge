@@ -46,6 +46,14 @@ jobs:
           "$RUNNER_TEMP/sfz/gf_sfz_smoke_test"
           gcc -O2 native_audio/gf_limiter_smoke_test.c native_audio/gf_limiter.c -lm -o "$RUNNER_TEMP/limiter"
           "$RUNNER_TEMP/limiter"
+      # Counts the notes a soundfont cuts short under a pedal.
+      - name: Soundfont voices
+        if: always()
+        run: |
+          git submodule update --init packages/flutter_midi_pro/android/src/main/cpp/fluidsynth-src
+          cmake -S native_audio/fluid_test -B "$RUNNER_TEMP/fluid" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/fluid" --target gf_fluid_fade_smoke_test -j4
+          "$RUNNER_TEMP/fluid/gf_fluid_fade_smoke_test" assets/soundfonts/default.sf2
       - name: Pictures
         if: always()
         run: |

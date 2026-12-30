@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Mixer: each part shows its first and last keys. Touch them to split the keyboard, by playing the keys wanted.
 - Mixer: up to fifteen sounds, six to a page. Slide a finger, or use the arrows, to turn the page.
 - Mixer: the faders, knobs and buttons of a MIDI controller can be linked to a part's volume, pan, on and mute, and to the master, by moving them.
 - My sounds: a copy of every sound and link can be saved to a file and restored after a reinstall.
@@ -28,11 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A phone's rack bar gives the user guide's place to the mixer; the guide is now in the project menu.
 
 ### Fixed
-- Android: layering many sounds could click, above all on loud or low notes. The output limiter now eases the volume down and lets it settle, the synths use less processor, Android is asked to speed up in time, and the buffer grows before it runs dry.
+- Android: layering many sounds could click, above all on loud or low notes. The output limiter now eases the volume down and lets it settle, the synths use less processor, Android is asked to speed up in time, and the buffer grows before it runs dry. A soundfont can also play 256 voices instead of 32, and its oldest notes fade out rather than being cut when there are too many.
 - Soundfonts over a gigabyte failed to load with "Out of Memory". They are now copied and read in pieces, and on Android only the recordings of the presets in use are kept in memory. Picking a soundfont no longer leaves a second copy of it on the device.
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
 ### Architecture
+- `gf_fluid_fade.c`/`.h`: makes room in a FluidSynth synth with quick fades, compiled into the library on Android. `gf_fluid_fade_smoke_test`, in `native_audio/fluid_test`.
 - `gf_sfz.cpp`/`.h`: SFZ instruments through sfizz (BSD-2, a submodule), fed by a queue the audio thread reads without waiting, on the audio bus beside FluidSynth. `gf_sfz_smoke_test`, in `native_audio/sfz_test`.
 - Android: instruments use audio bus slots again once free. A session that changed soundfonts about a hundred times ran into the Theremin's.
 - A test APK can be built on GitHub without release keys. It installs beside the published app, and each one updates the last.

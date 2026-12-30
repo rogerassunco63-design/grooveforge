@@ -1,3 +1,5 @@
+import 'dart:math' show max, min;
+
 /// One keyboard's settings in the mixer: its level and place in the stereo
 /// field, which keys it answers, and whether it plays with the other parts.
 ///
@@ -55,6 +57,28 @@ class KeyboardMix {
 
   /// Whether the part answers every key.
   bool get hasFullRange => lowKey == 0 && highKey == 127;
+
+  /// The ends of a piano's 88 keys, A0 and C8. A part that reaches one of them
+  /// answers everything beyond too, and shows no further.
+  static const int pianoLowest = 21;
+  static const int pianoHighest = 108;
+
+  /// [lowKey] and [highKey] as shown to the player.
+  int get shownLowKey => max(lowKey, pianoLowest);
+  int get shownHighKey => min(highKey, pianoHighest);
+
+  /// This mix answering from [key] up. Past the last key, that one gives way,
+  /// as a part without keys would only seem broken.
+  KeyboardMix withLowKey(int key) => copyWith(
+        lowKey: key <= pianoLowest ? 0 : key,
+        highKey: key > highKey ? 127 : highKey,
+      );
+
+  /// This mix answering up to [key]; before the first key, that one gives way.
+  KeyboardMix withHighKey(int key) => copyWith(
+        highKey: key >= pianoHighest ? 127 : key,
+        lowKey: key < lowKey ? 0 : lowKey,
+      );
 
   /// This mix with some values replaced, each kept within its limits. An
   /// empty [controller] means any.
