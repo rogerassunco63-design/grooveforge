@@ -342,7 +342,7 @@ class _SongShelvesState extends State<SongShelves> {
     if (_shelf.kind == SongShelfKind.setlist && _query.trim().isEmpty) {
       return ReorderableListView.builder(
         itemCount: songs.length,
-        onReorder: (from, to) => _reorder(songs, from, to),
+        onReorderItem: (from, to) => _reorder(songs, from, to),
         itemBuilder: (_, index) => _tile(songs, index, isNumbered: true),
       );
     }
@@ -352,12 +352,11 @@ class _SongShelvesState extends State<SongShelves> {
     );
   }
 
-  /// Moves a song of the setlist, in [ReorderableListView]'s convention: the
-  /// new index still counts the song in its old place.
+  /// Moves a song of the setlist to the place it was dropped at.
   void _reorder(List<Song> songs, int from, int to) {
     final ids = [for (final song in songs) song.id];
     final id = ids.removeAt(from);
-    ids.insert(to > from ? to - 1 : to, id);
+    ids.insert(to, id);
     _library.updateSetlist(_shelf.id, (list) => list.copyWith(songs: ids));
   }
 

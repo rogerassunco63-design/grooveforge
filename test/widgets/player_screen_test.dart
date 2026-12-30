@@ -200,9 +200,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ReorderableListView), findsOneWidget);
         expect(find.text('Balada'), findsNothing);
+        await tester.ensureVisible(find.text('Ensaio'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Ensaio'));
         await tester.pumpAndSettle();
         expect(find.text('Nenhuma música aqui ainda.'), findsOneWidget);
+        await tester.ensureVisible(find.text('Todas'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Todas'));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'val');
