@@ -1,0 +1,16 @@
+name: Medir separacao
+on:
+  push:
+    branches: [medir-separacao]
+jobs:
+  medir:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -yq fluidsynth && pip install --break-system-packages -q onnxruntime mido numpy
+      - run: |
+          curl -sSL -o m.onnx https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx -w '%{http_code} %{size_download} %{url_effective}\n' | cut -c1-120
+          curl -sS https://huggingface.co/api/models/StemSplitio/htdemucs-6s-onnx | head -c 600; echo
+          ls -l m.onnx; sha256sum m.onnx; lscpu | grep -E "Model name|^CPU\(s\)"
+      - run: python3 medir/medir.py
