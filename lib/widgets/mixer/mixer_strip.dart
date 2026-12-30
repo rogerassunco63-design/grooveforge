@@ -107,7 +107,8 @@ class MixerStrip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
             children: [
-              for (final control in _switches(color)) Expanded(child: control),
+              for (final kind in _SwitchKind.values)
+                Expanded(child: _switch(color, kind)),
             ],
           ),
         ),
@@ -130,8 +131,8 @@ class MixerStrip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final control in _switches(color))
-                    Expanded(child: control),
+                  Expanded(child: _switch(color, _SwitchKind.mute)),
+                  Expanded(child: _switch(color, _SwitchKind.solo)),
                   Expanded(
                     child: MixerSplitButton(
                       mixer: mixer,
@@ -148,6 +149,8 @@ class MixerStrip extends StatelessWidget {
                       ),
                     ),
                   if (part.mix.transpose != 0) _TransposeSummary(mix: part.mix),
+                  // Last, at the edge: the one touched while playing.
+                  Expanded(child: _switch(color, _SwitchKind.on)),
                 ],
               ),
             ),
@@ -159,11 +162,9 @@ class MixerStrip extends StatelessWidget {
         ],
       );
 
-  /// Mute, solo and on.
-  List<Widget> _switches(Color color) => [
-        for (final kind in _SwitchKind.values)
-          _PartSwitch(mixer: mixer, part: part, color: color, kind: kind),
-      ];
+  /// The part's switch for [kind].
+  Widget _switch(Color color, _SwitchKind kind) =>
+      _PartSwitch(mixer: mixer, part: part, color: color, kind: kind);
 }
 
 /// A thin moving line while the part's sound loads, and the same room without

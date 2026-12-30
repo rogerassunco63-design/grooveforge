@@ -374,6 +374,11 @@ void main() {
       final strip = tester.getSize(find.byType(MixerStrip).first);
       final fader = tester.getSize(find.byType(GFFader).first);
       expect(fader.height, greaterThan(strip.height * 0.7));
+      // The switch touched on stage is at the bottom, easy to find.
+      expect(
+        tester.getCenter(find.byIcon(Icons.power_settings_new).first).dy,
+        greaterThan(tester.getCenter(find.byIcon(Icons.cable).first).dy),
+      );
       // Only the first part is on: the others are shown at rest.
       final parts = rack.mixer.parts;
       expect(parts.map(rack.mixer.isResting), [false, true, true, true, true]);
