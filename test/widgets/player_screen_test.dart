@@ -362,8 +362,8 @@ void main() {
           expect(find.textContaining('Tom D'), findsOneWidget);
           expect(find.textContaining('50 BPM'), findsOneWidget);
 
-          // A touch on the next bar goes there.
-          await tester.tap(chord('G').last);
+          // A touch on the next bar goes there. The first is the large one.
+          await tester.tap(chord('G').at(1));
           await tester.pump();
           expect(player.position.value.inMilliseconds, closeTo(7200, 40));
         },

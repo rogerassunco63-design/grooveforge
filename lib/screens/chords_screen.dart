@@ -122,11 +122,15 @@ class _Large extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: ChordsNow(
         player: player,
-        builder: (context, now, next) => Row(
+        builder: (context, now, next) => Flex(
+          // Side by side on a phone lying down, one above the other upright.
+          direction: MediaQuery.orientationOf(context) == Orientation.landscape
+              ? Axis.horizontal
+              : Axis.vertical,
           children: [
             Expanded(
               flex: 3,
-              child: _name(now, size: 130, color: Colors.amber),
+              child: Center(child: _name(now, size: 200, color: Colors.amber)),
             ),
             Expanded(
               flex: 2,
@@ -137,7 +141,7 @@ class _Large extends StatelessWidget {
                     l10n.chordsNext,
                     style: const TextStyle(color: Colors.white70),
                   ),
-                  Flexible(child: _name(next, size: 60, color: Colors.white)),
+                  Flexible(child: _name(next, size: 72, color: Colors.white)),
                   const SizedBox(height: 8),
                   FittedBox(
                     fit: BoxFit.scaleDown,
