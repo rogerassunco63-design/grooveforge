@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -q && sudo apt-get install -yq fluidsynth && pip install --break-system-packages -q onnxruntime==1.22.0 onnx==1.18.0 onnxconverter-common mido numpy sympy
+      - run: sudo apt-get update -q && sudo apt-get install -yq fluidsynth ccache && pip install --break-system-packages -q onnxruntime==1.22.0 onnx==1.18.0 onnxconverter-common mido numpy sympy
       - run: |
           H=https://huggingface.co/Andremi/audioweb-models/resolve/main
           curl -sSL -o b.onnx $H/demucs_htdemucs_6s_s78_fp16w_ca.onnx
@@ -16,10 +16,11 @@ jobs:
           gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -o libstems.so
           pip install --break-system-packages MNN 2>&1 | tail -2
           pip install --break-system-packages -q numpy ml_dtypes 2>&1 | tail -2
-          python3 medir/surgery.py
-          for m in bs cs; do mnnconvert -f ONNX --modelFile $m.onnx --MNNModel $m.mnn --bizCode MNN --fp16 | tail -1; done
-          mnnconvert -f ONNX --modelFile bs.onnx --MNNModel bs32.mnn --bizCode MNN | tail -1
-          mnnconvert -f ONNX --modelFile bs.onnx --MNNModel bs8.mnn --bizCode MNN --weightQuantBits 8 | tail -1
-          ls -l *.mnn
-          python3 medir/mnn.py
-          for a in normal low; do python3 medir/mem1.py bs.mnn 343980 $a; python3 medir/mem1.py cs.mnn 171990 $a; done
+          git ls-remote --tags https://github.com/alibaba/MNN.git | tail -4
+          python3 tools/stem_model/make_model.py stems.mnn; ls -l stems.mnn
+          for o in 4 8 10 16; do
+            cmake -S native_audio/stem_network -B build$o -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-DGF_STEMS_OVERLAP=$o $([ $o = 4 ] || echo -DFETCHCONTENT_SOURCE_DIR_MNN=$PWD/build4/_deps/mnn-src) > cm.log 2>&1 || tail -30 cm.log
+            time cmake --build build$o -j4 > bl.log 2>&1 || grep -E "rror" -A5 bl.log | head -40
+          done
+          ls -l build4/stem_network
+          python3 medir/overlap.py 4 8 10 16

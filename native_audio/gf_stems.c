@@ -19,6 +19,12 @@
 /// Samples before the window at which its first column starts.
 #define LEAD 1536
 
+/// The part of a window that the next one hears again, as one over this: they
+/// fade into each other there, as the network is less sure near an end.
+#ifndef GF_STEMS_OVERLAP
+#define GF_STEMS_OVERLAP 4
+#endif
+
 struct gf_stems {
     FILE* song;
     long data;          ///< Where its samples start.
@@ -202,7 +208,7 @@ gf_stems* gf_stems_open(const char* song, const char* const* outputs,
     gf_stems* s = calloc(1, sizeof(gf_stems));
     if (s == NULL) return NULL;
     s->window = window;
-    s->stride = window - window / 4;
+    s->stride = window - window / GF_STEMS_OVERLAP;
     s->columns = gf_stems_columns(window);
     int ok = open_song(s, song) && gf_fft_init(&s->fft, FFT_SIZE);
     for (int i = 0; i < FFT_SIZE; ++i) {
