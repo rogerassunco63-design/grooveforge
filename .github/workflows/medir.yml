@@ -13,4 +13,26 @@ jobs:
           H=https://huggingface.co/Andremi/audioweb-models/resolve/main/analysis
           for f in beat_this_small.onnx btc_majmin.onnx btc_large_voca.onnx btc_meta.json manifest.json; do curl -sSL -o $f $H/$f; done
           gcc -O2 -ffast-math -shared -fPIC -Inative_audio native_audio/gf_song_features.c native_audio/gf_fft.c native_audio/gf_media_import.c -lm -lpthread -ldl -o libfeat.so
+          sed -i "s/^for v in (True,False):/for v in (True,):/" medir/chords.py
           python3 medir/chords.py
+          sudo apt-get install -yq zulu17-jdk 2>/dev/null || true
+          J=$(dirname $(dirname $(readlink -f $(which javac)))); echo $J
+          curl -sSLO https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar
+          curl -sSL -o k.zip https://github.com/JetBrains/kotlin/releases/download/v2.1.0/kotlin-compiler-2.1.0.zip && unzip -q k.zip
+          gcc -O2 -ffast-math -Wall -Wextra -shared -fPIC -I$J/include -I$J/include/linux -Inative_audio native_audio/gf_stems.c native_audio/gf_stems_jni.c native_audio/gf_song_features.c native_audio/gf_song_features_jni.c native_audio/gf_fft.c -lm -o libaudio_input.so
+          kotlinc/bin/kotlinc jvm/*.kt -cp onnxruntime-1.22.0.jar -include-runtime -d app.jar
+          python3 - <<'P'
+          import ctypes as C,glob
+          L=C.CDLL('./libfeat.so'); L.gf_media_to_wav.argtypes=[C.c_char_p,C.c_char_p,C.c_int,C.c_int]
+          for w in glob.glob('songs/*.wav'): L.gf_media_to_wav(w.encode(),(w[:-4]+'.mono.wav').encode(),22050,1)
+          P
+          java -Djava.library.path=. -cp app.jar:onnxruntime-1.22.0.jar MainKt pop_c gospel forro waltz
+          python3 - <<'P'
+          import numpy as np,sys,base64,gzip
+          sys.argv=['x']; exec(open('medir/chords.py').read().split("print('=== whole")[0].rsplit('for v in',1)[0])
+          for k in ['pop_c','gospel','forro','waltz']:
+              m,q=feats(k); r=np.fromfile('songs/%s.beats.bin'%k,'>f4'); c=np.zeros((1500,128),'f4'); n=min(1494,len(m)); c[6:6+n]=m[:n]
+              b=beatnet.run(['beat'],{'spect':c[None]})[0][0][6:1494][:len(r)]; x=(q-meta['large']['mean'])/meta['large']['std']
+              l=np.concatenate([nets['large'].run(None,{'feature':a[None].astype('f4')})[0][0] for a in x]).ravel(); h=np.fromfile('songs/%s.chords.bin'%k,'>f4')
+              print(k,'kotlin same beats',abs(b-r[:len(b)]).max(),'chords',l.shape==h.shape and abs(l-h).max())
+          P
