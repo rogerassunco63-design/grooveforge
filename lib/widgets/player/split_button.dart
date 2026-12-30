@@ -16,6 +16,12 @@ class SplitButton extends StatelessWidget {
   final SongPlayer player;
   final Song song;
 
+  /// As low as the title beside it: a phone on its side has no height to give.
+  static const ButtonStyle _compact = ButtonStyle(
+    visualDensity: VisualDensity.compact,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
+
   StemSeparator get _separator => StemSeparator.instance;
 
   /// Says what it takes, and splits the song if the player agrees.
@@ -56,6 +62,7 @@ class SplitButton extends StatelessWidget {
               context,
               MaterialPageRoute<void>(builder: (_) => const StemsScreen()),
             ),
+            style: _compact,
             icon: const Icon(Icons.tune),
             label: Text(l10n.stemsTitle),
           );
@@ -63,6 +70,7 @@ class SplitButton extends StatelessWidget {
         return OutlinedButton.icon(
           // One song at a time.
           onPressed: _separator.isBusy ? null : () => _split(context),
+          style: _compact,
           icon: const Icon(Icons.call_split),
           label: Text(l10n.stemsSplit),
         );

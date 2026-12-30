@@ -47,8 +47,19 @@ class StemStrip extends StatelessWidget {
   void _update(KeyboardMix Function(KeyboardMix mix) change) =>
       player.updateStem(stem, change);
 
+  /// Least width in which the switches fit beside the fader.
+  static const double _besideWidth = 108;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => _buildStrip(
+          context,
+          isBeside: constraints.maxWidth >= _besideWidth,
+        ),
+      );
+
+  /// The strip, with its switches beside the fader or over it.
+  Widget _buildStrip(BuildContext context, {required bool isBeside}) {
     final mix = player.song?.stems?[stem] ?? const KeyboardMix();
     final color = stemColor(stem);
     final isAudible = player.isStemAudible(stem);
@@ -63,11 +74,18 @@ class StemStrip extends StatelessWidget {
       child: Column(
         children: [
           _StemHeader(stem: stem, color: color, isAudible: isAudible),
+          if (!isBeside)
+            SizedBox(
+              height: 44,
+              child: _buildSwitches(context, mix, Axis.horizontal),
+            ),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Expanded(child: _buildSwitches(context, mix)),
+                if (isBeside)
+                  Expanded(child: _buildSwitches(context, mix, Axis.vertical)),
                 _StemMeter(player: player, stem: stem, color: color),
                 SizedBox(
                   width: 56,
@@ -90,12 +108,13 @@ class StemStrip extends StatelessWidget {
     );
   }
 
-  /// Mute over solo, as large as the strip allows.
-  Widget _buildSwitches(BuildContext context, KeyboardMix mix) {
+  /// Mute and solo, one after the other along [axis], as large as they can be.
+  Widget _buildSwitches(BuildContext context, KeyboardMix mix, Axis axis) {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 0, 0),
-      child: Column(
+      child: Flex(
+        direction: axis,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
@@ -141,6 +160,7 @@ class _StemHeader extends StatelessWidget {
         opacity: isAudible ? 1 : 0.45,
         child: Container(
           height: 34,
+          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.18),
