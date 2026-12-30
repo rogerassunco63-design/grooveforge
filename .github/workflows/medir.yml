@@ -8,25 +8,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - run: sudo apt-get update -q && sudo apt-get install -yq fluidsynth && pip install --break-system-packages -q onnxruntime mido numpy
+      - run: sudo apt-get update -q && sudo apt-get install -yq fluidsynth && pip install --break-system-packages -q onnxruntime==1.22.0 onnx==1.18.0 onnxconverter-common mido numpy sympy
       - run: |
-          H=https://huggingface.co/Andremi/audioweb-models/resolve/main/analysis
-          for f in beat_this_small.onnx btc_majmin.onnx btc_large_voca.onnx btc_meta.json manifest.json; do curl -sSL -o $f $H/$f; done
-          gcc -O2 -ffast-math -shared -fPIC -Inative_audio native_audio/gf_song_features.c native_audio/gf_fft.c native_audio/gf_media_import.c -lm -lpthread -ldl -o libfeat.so
-          cat > dump.py <<'P'
-          import sys,base64,zlib
-          exec(open('medir/chords.py').read().split("for v in (True,False)")[0])
-          def raw(m):
-              n=len(m); out=np.zeros((2,n),'f4'); st=0
-              while st<n:
-                  lo=st-6; c=np.zeros((1500,128),'f4'); a=max(lo,0); b=min(lo+1500,n); c[a-lo:b-lo]=m[a:b]
-                  x,y=beatnet.run(['beat','downbeat'],{'spect':c[None]}); e=min(st+1488,n); out[0,st:e]=x[0][6:6+e-st]; out[1,st:e]=y[0][6:6+e-st]; st+=1488
-              return out
-          def emit(name,a):
-              t=base64.b64encode(zlib.compress(a.astype('f2').tobytes(),9)).decode()
-              for i in range(0,len(t),6000): print('DUMP',name,*a.shape,t[i:i+6000])
-          for k,d in SONGS.items():
-              song(k,**d); m,q=feats(k); emit(k+'.beat',raw(m)); x=(q-meta['large']['mean'])/meta['large']['std']
-              emit(k+'.chord',np.concatenate([nets['large'].run(None,{'feature':a[None].astype('f4')})[0][0] for a in x]))
-          P
-          python3 dump.py
+          H=https://huggingface.co/Andremi/audioweb-models/resolve/main
+          curl -sSL -o b.onnx $H/demucs_htdemucs_6s_s78_fp16w_ca.onnx
+          curl -sSL -o c.onnx $H/demucs_htdemucs_6s_s39_fp16w_ca.onnx
+          gcc -O2 -shared -fPIC -Inative_audio native_audio/gf_stems.c native_audio/gf_fft.c -lm -o libstems.so
+          python3 medir/speed.py
+          pip install --break-system-packages -q -U onnxruntime
+          python3 medir/speed.py
