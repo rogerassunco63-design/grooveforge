@@ -70,18 +70,18 @@ def check(sel):
         a=np.array(Fx.convert(v,Fx.NCHW).read()).reshape(-1); res.append(db(r.reshape(-1).astype('f8'),a.astype('f8')) if a.size==r.size else -999)
     return res
 prod={o:n for n in m.graph.node for o in n.output}
-lo,hi=0,len(cand)
-for rnd in range(3):
-    step=max(1,(hi-lo)//24); idx=list(range(lo,hi,step)); r=check([cand[i] for i in idx])
-    for i,v in zip(idx,r): print('  %4d %-12s %-40s %6.1f dB'%(i,prod[cand[i]].op_type,cand[i][:40],v),flush=True)
-    bad=[j for j,v in enumerate(r) if not v>40]
-    if not bad: print('all good'); break
-    j=bad[0]; hi=idx[j]+1; lo=idx[j-1] if j else lo
-    if step==1: break
-bad=cand[hi-1]; 
-def show(n,d=0):
-    print('  '*d,n.op_type,list(n.input),list(n.output),[(a.name,onnx.helper.get_attribute_value(a) if a.type!=4 else 't') for a in n.attribute],[[x.dim_value for x in ty[i].type.tensor_type.shape.dim] for i in list(n.input)+list(n.output) if i in ty])
-    if d<4:
-        for i in n.input:
-            if i in prod: show(prod[i],d+1)
-show(prod[bad])
+
+print('final nodes'); 
+for n in m.graph.node[-45:]: print('  ',n.op_type,list(n.input),list(n.output),[[x.dim_value for x in ty[i].type.tensor_type.shape.dim] for i in list(n.output) if i in ty])
+r=check(cand[-40:]); 
+for c0,v in zip(cand[-40:],r): print('  %-12s %-40s %6.1f dB'%(prod[c0].op_type,c0[:40],v))
+# the outputs themselves
+subprocess.run('mnnconvert -f ONNX --modelFile c.onnx --MNNModel e.mnn --bizCode MNN',shell=True,capture_output=True)
+se=ort.InferenceSession('c.onnx'); N=se.get_inputs()[0].shape[2]; F=L.gf_stems_columns(N); x=inputs(N,F); R=se.run(['freq','time'],x)
+for shape in (None,'static'):
+  for prec in ('high','low'):
+    cfg=({'precision':prec,'backend':'CPU','numThread':4},); rt=nn.create_runtime_manager(cfg); net=nn.load_module_from_file('e.mnn',['mix','spec'],['freq','time'],runtime_manager=rt,**({'shape_mutable':False} if shape else {}))
+    o=net.forward([Fx.const(x['mix'],[1,2,N],Fx.NCHW),Fx.const(x['spec'],[1,2,2048,F,2],Fx.NCHW)])
+    for nme,r,v in zip(('freq','time'),R,o):
+        print(shape,prec,nme,v.shape,r.shape,v.data_format); a=np.array(Fx.convert(v,Fx.NCHW).read()).reshape(r.shape); print('   whole %.1f dB'%db(r,a),['%.1f'%db(r[0,i],a[0,i]) for i in range(6)], 'std',r.std(),a.std())
+        for perm in range(6): print('     mine',perm,['%.0f'%db(r[0,perm],a[0,q]) for q in range(6)])
