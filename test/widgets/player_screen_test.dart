@@ -480,12 +480,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(tester.takeException(), isNull);
         await picture(tester, 'split_song');
-        await tester.runAsync(() async {
-          await tester.tap(find.widgetWithText(FilledButton, 'Separar'));
-          await tester.pump();
-          await Future<void>.delayed(const Duration(milliseconds: 500));
-        });
-        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Separar'));
+        // Each file written needs real time, then a turn of the test's own.
+        for (var i = 0; i < 100 && player.song!.stems == null; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+        }
         await tester.pump(const Duration(milliseconds: 500));
         expect(await StemSeparator.instance.isGentle(), isTrue);
         expect(find.byType(StemSliders), findsOneWidget);
