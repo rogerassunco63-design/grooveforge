@@ -943,6 +943,49 @@ class AppLocalizationsPt extends AppLocalizations {
   String get mixerMaster => 'MASTER';
 
   @override
+  String get mixerLearn => 'Mapear faders e knobs';
+
+  @override
+  String get mixerLearnChoose => 'Toque na função que quer mapear.';
+
+  @override
+  String get mixerLearnMove =>
+      'Agora mexa no fader, knob ou botão do seu teclado.';
+
+  @override
+  String get mixerLearnClear => 'Tirar o mapeamento';
+
+  @override
+  String get mixerLearnNone => 'livre';
+
+  @override
+  String mixerLearnCc(int number) {
+    return 'CC $number';
+  }
+
+  @override
+  String get mixerBackupSave => 'Salvar uma cópia dos meus sons';
+
+  @override
+  String get mixerBackupRestore => 'Restaurar uma cópia';
+
+  @override
+  String get mixerBackupSaved =>
+      'Cópia salva. Guarde também os arquivos .sf2 e SFZ: eles não vão junto.';
+
+  @override
+  String mixerBackupRestored(int count) {
+    return 'Sons restaurados: $count';
+  }
+
+  @override
+  String get mixerBackupInvalid =>
+      'Este arquivo não é uma cópia dos Meus sons.';
+
+  @override
+  String get mixerBackupFailed => 'Não foi possível ler ou gravar a cópia.';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

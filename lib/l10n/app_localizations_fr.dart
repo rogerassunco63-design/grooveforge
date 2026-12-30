@@ -947,6 +947,49 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerMaster => 'MASTER';
 
   @override
+  String get mixerLearn => 'Associer faders et potentiomètres';
+
+  @override
+  String get mixerLearnChoose => 'Touchez une fonction pour l\'associer.';
+
+  @override
+  String get mixerLearnMove =>
+      'Bougez maintenant le fader, le potentiomètre ou le bouton de votre clavier.';
+
+  @override
+  String get mixerLearnClear => 'Dissocier';
+
+  @override
+  String get mixerLearnNone => 'libre';
+
+  @override
+  String mixerLearnCc(int number) {
+    return 'CC $number';
+  }
+
+  @override
+  String get mixerBackupSave => 'Enregistrer une copie de mes sons';
+
+  @override
+  String get mixerBackupRestore => 'Restaurer une copie';
+
+  @override
+  String get mixerBackupSaved =>
+      'Copie enregistrée. Gardez aussi vos fichiers .sf2 et SFZ : elle ne les contient pas.';
+
+  @override
+  String mixerBackupRestored(int count) {
+    return 'Sons restaurés : $count';
+  }
+
+  @override
+  String get mixerBackupInvalid =>
+      'Ce fichier n\'est pas une copie de Mes sons.';
+
+  @override
+  String get mixerBackupFailed => 'La copie n\'a pas pu être lue ou écrite.';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

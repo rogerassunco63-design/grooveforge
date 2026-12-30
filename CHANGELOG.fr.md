@@ -8,6 +8,9 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Table de mixage : jusqu'à quinze sons, six par page. On tourne la page en glissant le doigt ou avec les flèches.
+- Table de mixage : les faders, potentiomètres et boutons d'un contrôleur MIDI peuvent être associés au volume, au panoramique, à l'interrupteur et au muet d'une partie, et au fader général, en les bougeant.
+- Mes sons : une copie de tous les sons et associations peut être enregistrée dans un fichier et restaurée après une réinstallation.
 - Préférences, sur Android : la charge maximale du moteur audio et ses coupures.
 - Préférences : une pédale de sustain qui marche à l'envers peut être inversée, pour chaque contrôleur.
 - Table de mixage, sur un téléphone couché : les interrupteurs sont à côté des faders, plus grands et aussi hauts que l'écran le permet. Les parties qui ne sonnent pas sont estompées.
@@ -17,7 +20,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Sur Android, l'écran reste allumé tant que l'application est au premier plan.
 - Mes sons, ouvert depuis la table de mixage : 128 emplacements qui gardent chacun une table entière (sons, niveaux, superpositions, étendues de touches) et la rappellent d'un seul appui.
 - L'application s'ouvre sur la table de mixage, qui a maintenant un fader général, choisit elle-même les fichiers .sf2 et peut se mettre à la verticale. Un réglage des préférences ouvre plutôt le rack.
-- Table de mixage (l'icône des curseurs dans la barre du rack) : chaque clavier est une partie avec son fader, son panoramique, son muet et son solo, jusqu'à six sur un écran. Les parties peuvent jouer ensemble depuis un seul clavier, sans câbles, et chacune peut avoir sa propre étendue de touches (un split) et sa transposition. Les potentiomètres de volume et de panoramique d'un contrôleur déplacent la partie de leur canal.
+- Table de mixage (l'icône des curseurs dans la barre du rack) : chaque clavier est une partie avec son fader, son panoramique, son muet et son solo. Les parties peuvent jouer ensemble depuis un seul clavier, sans câbles, et chacune peut avoir sa propre étendue de touches (un split) et sa transposition. Les potentiomètres de volume et de panoramique d'un contrôleur déplacent la partie de leur canal.
 - Le portugais, dans les préférences ou selon la langue du téléphone : le rack, la table de mixage, les menus, les préférences et les messages. Le reste s'affiche encore en anglais.
 - Sur un téléphone, la table de mixage s'ouvre en paysage.
 

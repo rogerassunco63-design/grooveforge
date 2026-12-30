@@ -323,7 +323,7 @@ void main() {
   });
 
   group('parts', () {
-    test('a second part joins the first, up to six', () {
+    test('a second part joins the first, up to every channel but the drums'', () {
       final piano = addKeyboard('piano', 1);
       expect(mixer.addPart()!.mix.layered, isTrue);
       expect(piano.mix.layered, isTrue);
@@ -332,6 +332,7 @@ void main() {
       }
       expect(mixer.parts, hasLength(KeyboardMixer.partCount));
       expect(mixer.addPart(), isNull);
+      expect(mixer.parts.map((p) => p.midiChannel), isNot(contains(10)));
     });
 
     test('a third and a fourth sound play with the first two', () {

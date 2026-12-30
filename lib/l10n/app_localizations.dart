@@ -1732,6 +1732,78 @@ abstract class AppLocalizations {
   /// **'MASTER'**
   String get mixerMaster;
 
+  /// No description provided for @mixerLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Link faders and knobs'**
+  String get mixerLearn;
+
+  /// No description provided for @mixerLearnChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch a function to link it.'**
+  String get mixerLearnChoose;
+
+  /// No description provided for @mixerLearnMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Now move the fader, knob or button on your keyboard.'**
+  String get mixerLearnMove;
+
+  /// No description provided for @mixerLearnClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get mixerLearnClear;
+
+  /// No description provided for @mixerLearnNone.
+  ///
+  /// In en, this message translates to:
+  /// **'free'**
+  String get mixerLearnNone;
+
+  /// No description provided for @mixerLearnCc.
+  ///
+  /// In en, this message translates to:
+  /// **'CC {number}'**
+  String mixerLearnCc(int number);
+
+  /// No description provided for @mixerBackupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of my sounds'**
+  String get mixerBackupSave;
+
+  /// No description provided for @mixerBackupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a copy'**
+  String get mixerBackupRestore;
+
+  /// No description provided for @mixerBackupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy saved. Keep your .sf2 and SFZ files too: they are not in it.'**
+  String get mixerBackupSaved;
+
+  /// No description provided for @mixerBackupRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sounds restored: {count}'**
+  String mixerBackupRestored(int count);
+
+  /// No description provided for @mixerBackupInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a copy of My sounds.'**
+  String get mixerBackupInvalid;
+
+  /// No description provided for @mixerBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy could not be read or written.'**
+  String get mixerBackupFailed;
+
   /// No description provided for @rackTitle.
   ///
   /// In en, this message translates to:

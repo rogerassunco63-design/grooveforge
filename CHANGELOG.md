@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Mixer: up to fifteen sounds, six to a page. Slide a finger, or use the arrows, to turn the page.
+- Mixer: the faders, knobs and buttons of a MIDI controller can be linked to a part's volume, pan, on and mute, and to the master, by moving them.
+- My sounds: a copy of every sound and link can be saved to a file and restored after a reinstall.
 - Preferences, on Android: the audio engine's highest load and its dropouts.
 - Preferences: a sustain pedal that works the wrong way round can be reversed, for each controller.
 - Mixer, on a phone lying on its side: the switches stand beside the faders, which are larger and as tall as the screen allows. Parts that are not sounding are dimmed.
@@ -17,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android, the screen stays lit while the app is in front.
 - My sounds, opened from the mixer: 128 places that each keep a whole mixer (sounds, levels, layers, key ranges) and bring it back with one touch.
 - The app opens on the mixer, which now has a master fader, picks .sf2 files itself, and can be turned upright. A setting in Preferences opens the rack first instead.
-- Mixer (the sliders icon in the rack's bar): each keyboard is a part with a fader, pan, mute and solo, up to six on one screen. Parts can play together from one keyboard without cables, and each can have its own key range (a split) and transposition. A controller's volume and pan knobs move the part on their channel.
+- Mixer (the sliders icon in the rack's bar): each keyboard is a part with a fader, pan, mute and solo. Parts can play together from one keyboard without cables, and each can have its own key range (a split) and transposition. A controller's volume and pan knobs move the part on their channel.
 - Portuguese, in Preferences or from the phone's language: the rack, the mixer, the menus, the preferences and the messages. The rest still shows in English.
 - On a phone, the mixer opens in landscape.
 

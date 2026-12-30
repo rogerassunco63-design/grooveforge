@@ -21,6 +21,7 @@ import 'package:grooveforge/models/keyboard_mix.dart';
 import 'package:grooveforge/screens/mixer_screen.dart';
 import 'package:grooveforge/services/audio_engine.dart';
 import 'package:grooveforge/services/audio_graph.dart';
+import 'package:grooveforge/services/mixer_controls.dart';
 import 'package:grooveforge/services/mixer_scenes.dart';
 import 'package:grooveforge/services/rack_state.dart';
 import 'package:grooveforge/services/transport_engine.dart';
@@ -88,7 +89,7 @@ void main() {
         id: 'part-$i',
         midiChannel: i + 1,
         soundfontPath: _sf,
-        program: programs[i],
+        program: programs[i % programs.length],
       ));
     }
     for (final channel in engine.channels) {
@@ -156,6 +157,74 @@ void main() {
         }
         await picture(tester, name);
       });
+    });
+  }
+
+  for (final (name, size) in [
+    ('pages_portrait', const Size(360, 640)),
+    ('pages_landscape', const Size(870, 340)),
+  ]) {
+    testWidgets('a finger slides to the next six strips: $name',
+        (tester) async {
+      await withMixer(tester, size: size, count: 9, body: () async {
+        expect(find.byType(MixerStrip), findsNWidgets(6));
+        expect(find.text('1/2'), findsOneWidget);
+        // From the name of a strip: a fader keeps the finger for itself.
+        await tester.fling(
+          find.textContaining('2 ·'),
+          Offset(-size.width / 2, 0),
+          1500,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('2/2'), findsOneWidget);
+        expect(find.byType(MixerStrip), findsNWidgets(3));
+        expect(find.byIcon(Icons.add), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await picture(tester, name);
+        await tester.tap(find.byIcon(Icons.chevron_left));
+        await tester.pumpAndSettle();
+        expect(find.byType(MixerStrip), findsNWidgets(6));
+      });
+    });
+  }
+
+  for (final (name, size) in [
+    ('learn_portrait', const Size(360, 640)),
+    ('learn_landscape', const Size(870, 340)),
+  ]) {
+    testWidgets('faders are linked by moving them: $name', (tester) async {
+      await withMixer(
+        tester,
+        size: size,
+        count: 7,
+        locale: const Locale('pt'),
+        body: () async {
+          await tester.tap(find.byTooltip('Mapear faders e knobs'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Volume').first);
+          await tester.pumpAndSettle();
+          final controls = rack.mixer.controls;
+          for (var i = 0; i < 6; i++) {
+            controls.handle('SMK37 Pro', [0xB0, 21 + i, 64]);
+          }
+          await tester.pumpAndSettle();
+          // The seventh strip is next, on the second page.
+          expect(controls.selected, (kind: MixerControlKind.volume, part: 6));
+          expect(find.text('2/2'), findsOneWidget);
+          await tester.tap(find.byIcon(Icons.chevron_left));
+          await tester.pumpAndSettle();
+          expect(find.text('CC 21'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
+
+          await tester.tap(find.text('Concluir'));
+          await tester.pumpAndSettle();
+          controls.handle('SMK37 Pro', [0xB0, 21, 33]);
+          await tester.pumpAndSettle();
+          expect(mixOf(0).volume, 33);
+          expect(find.byType(MixerStrip), findsNWidgets(6));
+        },
+      );
     });
   }
 

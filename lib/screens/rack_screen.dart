@@ -421,6 +421,7 @@ class _RackScreenState extends State<RackScreen> {
 
     _midiService = midiService;
     midiService.controllers.addListener(_updateControllers);
+    unawaited(_rackState.mixer.controls.load());
     // After this build: the mixer's listeners may be building too.
     WidgetsBinding.instance.addPostFrameCallback((_) => _updateControllers());
     midiService.onMidiDataReceived = _onMidiPacket;
@@ -973,6 +974,9 @@ class _RackScreenState extends State<RackScreen> {
   void _onMidiPacket(MidiPacket packet) {
     final data = packet.data;
     if (data.isEmpty) return;
+    // A fader or knob linked to the mixer does that and nothing else.
+    final controller = _midiService.controllerOf(packet);
+    if (_rackState.mixer.controls.handle(controller, data)) return;
     // Check whether an incoming CC matches any MIDI FX bypass assignment and
     // toggle it, and feed CC events to all looper sessions (for CC learn
     // mode and bound looper actions).  This is a side-effect check — the CC

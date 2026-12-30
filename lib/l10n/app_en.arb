@@ -511,6 +511,32 @@
   "mixerSceneReplace": "Replace with the current mixer",
   "mixerSceneName": "Name of this sound",
   "mixerMaster": "MASTER",
+  "mixerLearn": "Link faders and knobs",
+  "mixerLearnChoose": "Touch a function to link it.",
+  "mixerLearnMove": "Now move the fader, knob or button on your keyboard.",
+  "mixerLearnClear": "Unlink",
+  "mixerLearnNone": "free",
+  "mixerLearnCc": "CC {number}",
+  "@mixerLearnCc": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "mixerBackupSave": "Save a copy of my sounds",
+  "mixerBackupRestore": "Restore a copy",
+  "mixerBackupSaved": "Copy saved. Keep your .sf2 and SFZ files too: they are not in it.",
+  "mixerBackupRestored": "Sounds restored: {count}",
+  "@mixerBackupRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mixerBackupInvalid": "This file is not a copy of My sounds.",
+  "mixerBackupFailed": "The copy could not be read or written.",
   "rackTitle": "Rack",
   "rackAddPlugin": "Add Plugin",
   "rackAddGrooveForgeKeyboard": "GrooveForge Keyboard",

@@ -1,14 +1,18 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/audio_engine.dart';
 import '../services/keyboard_mixer.dart';
+import '../services/mixer_controls.dart';
 import '../services/mixer_preferences.dart';
 import '../services/rack_state.dart';
+import '../widgets/mixer/mixer_learn_strip.dart';
 import '../widgets/mixer/mixer_master_strip.dart';
+import '../widgets/mixer/mixer_page_switch.dart';
 import '../widgets/mixer/mixer_sound_picker.dart';
 import '../widgets/mixer/mixer_strip.dart';
 import 'mixer_scenes_screen.dart';
@@ -34,7 +38,41 @@ class _MixerScreenState extends State<MixerScreen> {
   /// first layout. A tablet or a window is left as it is.
   bool? _isPhone;
 
+  final PageController _pages = PageController();
+
+  /// The page of strips shown, from 0.
+  int _page = 0;
+
+  /// What was last selected to be linked, to follow it to its page once.
+  MixerControl? _followed;
+
+  late final KeyboardMixer _mixer = context.read<RackState>().mixer;
+
   MixerPreferences get _preferences => MixerPreferences.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _mixer.controls.addListener(_followSelection);
+  }
+
+  /// Turns to the page of the strip now waiting for a control: linking moves
+  /// from one strip to the next by itself.
+  void _followSelection() {
+    final selected = _mixer.controls.selected;
+    if (selected == _followed) return;
+    _followed = selected;
+    if (selected == null || selected.kind == MixerControlKind.master) return;
+    final page = selected.part ~/ KeyboardMixer.pageSize;
+    if (page != _page) _turnTo(page);
+  }
+
+  /// Slides to [page].
+  void _turnTo(int page) => _pages.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
 
   @override
   void didChangeDependencies() {
@@ -57,6 +95,10 @@ class _MixerScreenState extends State<MixerScreen> {
 
   @override
   void dispose() {
+    _mixer.controls
+      ..removeListener(_followSelection)
+      ..setLearning(false);
+    _pages.dispose();
     if (_isPhone ?? false) {
       _preferences.removeListener(_turnScreen);
       // An empty list hands the choice back to the system.
@@ -80,112 +122,223 @@ class _MixerScreenState extends State<MixerScreen> {
   /// Under this height the title bar shrinks: a phone lying on its side.
   static const double _shortHeight = 480;
 
+  /// Width from which the page switch fits in the title bar.
+  static const double _wideBar = 600;
+
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final rack = context.read<RackState>();
-    final short = MediaQuery.sizeOf(context).height < _shortHeight;
+  Widget build(BuildContext context) => ListenableBuilder(
+        // The rack for parts added, removed or given another sound; the mixer
+        // for the faders themselves; the links while they are made.
+        listenable: Listenable.merge([
+          context.read<RackState>(),
+          _mixer,
+          _mixer.controls,
+        ]),
+        builder: (context, _) => _buildScreen(context),
+      );
+
+  /// The whole screen, as the mixer is now.
+  Widget _buildScreen(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final strips = _strips(context);
+    final pageCount = max(1, (strips.length / KeyboardMixer.pageSize).ceil());
+    final switcher = pageCount == 1
+        ? null
+        : MixerPageSwitch(
+            page: min(_page, pageCount - 1),
+            count: pageCount,
+            onChanged: _turnTo,
+          );
+    final isWide = size.width >= _wideBar;
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: short ? 40 : null,
-        title: Text(l10n.mixerTitle),
-        actions: [
-          TextButton.icon(
-            onPressed: _openScenes,
-            icon: const Icon(Icons.grid_view),
-            label: Text(l10n.mixerScenes),
-          ),
-          if (_isPhone ?? false)
-            IconButton(
-              icon: const Icon(Icons.screen_rotation),
-              tooltip: l10n.mixerTurn,
-              onPressed: () =>
-                  _preferences.setLandscape(!_preferences.landscape),
-            ),
-          IconButton(
-            icon: const Icon(Icons.settings),
-            tooltip: l10n.synthTooltipSettings,
-            onPressed: _openPreferences,
-          ),
-        ],
-      ),
+      appBar: _mixer.controls.isLearning
+          ? _learningBar(context, size, isWide ? switcher : null)
+          : _bar(context, size, isWide ? switcher : null),
       body: SafeArea(
         top: false,
-        // The rack for parts added, removed or given another sound; the mixer
-        // for the faders themselves.
-        child: ListenableBuilder(
-          listenable: Listenable.merge([rack, rack.mixer]),
-          builder: (context, _) => Row(
-            children: [
-              Expanded(child: _MixerGrid(mixer: rack.mixer)),
-              const MixerMasterStrip(),
-            ],
-          ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: _buildPages(strips, pageCount)),
+                  if (!isWide && switcher != null) switcher,
+                ],
+              ),
+            ),
+            _master(context),
+          ],
         ),
       ),
     );
   }
+
+  /// The pages of strips, side by side: a finger slides from one to another.
+  Widget _buildPages(List<Widget> strips, int pageCount) => PageView.builder(
+        controller: _pages,
+        itemCount: pageCount,
+        onPageChanged: (page) => setState(() => _page = page),
+        itemBuilder: (_, page) => _MixerGrid(
+          strips: strips
+              .skip(page * KeyboardMixer.pageSize)
+              .take(KeyboardMixer.pageSize)
+              .toList(),
+        ),
+      );
+
+  /// Every strip, the one that adds a part last.
+  List<Widget> _strips(BuildContext context) {
+    final parts = _mixer.parts;
+    final isLearning = _mixer.controls.isLearning;
+    final engine = context.read<AudioEngine>();
+    return [
+      for (final (index, part) in parts.indexed)
+        if (isLearning)
+          MixerLearnStrip(
+            controls: _mixer.controls,
+            title: '${index + 1} · ${mixerPartName(engine, part)}',
+            color: partColor(index + 1),
+            targets: MixerLearnStrip.targetsOf(index),
+          )
+        else
+          MixerStrip(
+            key: ValueKey(part.id),
+            mixer: _mixer,
+            part: part,
+            number: index + 1,
+          ),
+      if (_mixer.canAddPart && !isLearning) _AddPartTile(isFirst: parts.isEmpty),
+    ];
+  }
+
+  /// The master fader, or its link while learning.
+  Widget _master(BuildContext context) {
+    if (!_mixer.controls.isLearning) return const MixerMasterStrip();
+    return Container(
+      width: MixerMasterStrip.width,
+      margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+      child: MixerLearnStrip(
+        controls: _mixer.controls,
+        title: AppLocalizations.of(context)!.mixerMaster,
+        color: Colors.white70,
+        targets: const [MixerControls.master],
+      ),
+    );
+  }
+
+  /// Height of the title bar, or null for the usual one.
+  double? _barHeight(Size size) => size.height < _shortHeight ? 40 : null;
+
+  /// The title bar, with [switcher] when the pages are changed there.
+  AppBar _bar(BuildContext context, Size size, Widget? switcher) {
+    final l10n = AppLocalizations.of(context)!;
+    return AppBar(
+      toolbarHeight: _barHeight(size),
+      title: Text(l10n.mixerTitle),
+      actions: [
+        if (switcher != null) switcher,
+        TextButton.icon(
+          onPressed: _openScenes,
+          icon: const Icon(Icons.grid_view),
+          label: Text(l10n.mixerScenes),
+        ),
+        IconButton(
+          icon: const Icon(Icons.settings_input_component),
+          tooltip: l10n.mixerLearn,
+          onPressed: () => _mixer.controls.setLearning(true),
+        ),
+        if (_isPhone ?? false)
+          IconButton(
+            icon: const Icon(Icons.screen_rotation),
+            tooltip: l10n.mixerTurn,
+            onPressed: () => _preferences.setLandscape(!_preferences.landscape),
+          ),
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: l10n.synthTooltipSettings,
+          onPressed: _openPreferences,
+        ),
+      ],
+    );
+  }
+
+  /// The title bar while linking: what to do now, and the way out.
+  AppBar _learningBar(BuildContext context, Size size, Widget? switcher) {
+    final l10n = AppLocalizations.of(context)!;
+    final controls = _mixer.controls;
+    final selected = controls.selected;
+    final canUnlink = selected != null && controls.ccsOf(selected).isNotEmpty;
+    return AppBar(
+      automaticallyImplyLeading: false,
+      toolbarHeight: _barHeight(size),
+      title: Text(
+        selected == null ? l10n.mixerLearnChoose : l10n.mixerLearnMove,
+        maxLines: 2,
+        style: const TextStyle(fontSize: 14),
+      ),
+      actions: [
+        if (switcher != null) switcher,
+        if (canUnlink)
+          IconButton(
+            icon: const Icon(Icons.link_off),
+            tooltip: l10n.mixerLearnClear,
+            onPressed: () => controls.unlink(selected),
+          ),
+        TextButton(
+          onPressed: () => controls.setLearning(false),
+          child: Text(l10n.actionDone),
+        ),
+      ],
+    );
+  }
 }
 
-/// Lays the strips out so that six fit on one screen: side by side on a wide
-/// one, in two rows of three on a phone held upright.
+/// Lays one page of strips out so that all fit on the screen: side by side on
+/// a wide one, in two rows of three on a phone held upright.
 class _MixerGrid extends StatelessWidget {
-  const _MixerGrid({required this.mixer});
+  const _MixerGrid({required this.strips});
 
-  final KeyboardMixer mixer;
+  final List<Widget> strips;
 
   /// Least height at which a strip's fader can still be set precisely.
   static const double _minStripHeight = 230;
 
-  /// Width from which six strips fit side by side.
+  /// Width from which the strips of a page fit side by side.
   static const double _wide = 520;
 
   /// Space around each strip.
   static const double _gap = 4;
 
   @override
-  Widget build(BuildContext context) {
-    final parts = mixer.parts;
-    final strips = <Widget>[
-      for (final (index, part) in parts.indexed)
-        MixerStrip(
-          key: ValueKey(part.id),
-          mixer: mixer,
-          part: part,
-          number: index + 1,
-        ),
-      if (mixer.canAddPart) _AddPartTile(isFirst: parts.isEmpty),
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= _wide;
-        final columns = wide ? KeyboardMixer.partCount : 3;
-        final visibleRows = wide ? 1 : 2;
-        final height = max(
-          _minStripHeight,
-          (constraints.maxHeight - _gap * 2) / visibleRows,
-        );
-        final width = (constraints.maxWidth - _gap * 2) / columns;
-        // Scrolls only when a rack holds more keyboards than fit.
-        return SingleChildScrollView(
-          padding: const EdgeInsets.all(_gap),
-          child: Wrap(
-            children: [
-              for (final strip in strips)
-                SizedBox(
-                  width: width,
-                  height: height,
-                  child: Padding(
-                    padding: const EdgeInsets.all(_gap),
-                    child: strip,
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= _wide;
+          final columns = wide ? KeyboardMixer.pageSize : 3;
+          final visibleRows = wide ? 1 : 2;
+          final height = max(
+            _minStripHeight,
+            (constraints.maxHeight - _gap * 2) / visibleRows,
+          );
+          final width = (constraints.maxWidth - _gap * 2) / columns;
+          // Scrolls only on a screen too short for the faders.
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(_gap),
+            child: Wrap(
+              children: [
+                for (final strip in strips)
+                  SizedBox(
+                    width: width,
+                    height: height,
+                    child: Padding(
+                      padding: const EdgeInsets.all(_gap),
+                      child: strip,
+                    ),
                   ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+              ],
+            ),
+          );
+        },
+      );
 }
 
 /// The empty strip that adds a part and lets the player pick its sound.

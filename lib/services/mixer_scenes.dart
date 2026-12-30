@@ -67,16 +67,50 @@ class MixerScenes extends ChangeNotifier {
     return _save();
   }
 
+  /// Adds the scenes of a copy made with [toJson] and returns how many it
+  /// holds. One whose place is taken by another scene goes to a free place.
+  Future<int> merge(Map<String, dynamic> json) async {
+    var count = 0;
+    for (final MapEntry(:key, :value) in json.entries) {
+      try {
+        final scene = MixerScene.fromJson(value as Map<String, dynamic>);
+        final place = _placeFor(int.parse(key), scene);
+        if (place == null) continue;
+        _scenes[place] = scene;
+        count++;
+      } catch (error) {
+        debugPrint('MixerScenes: skipping scene $key: $error');
+      }
+    }
+    await _save();
+    return count;
+  }
+
+  /// Where to put [scene], which was in [place]: there if it is free or holds
+  /// the same scene, else in the first free place, or null when all are taken.
+  int? _placeFor(int place, MixerScene scene) {
+    const placeCount = pageSize * pageCount;
+    final isValid = place >= 0 && place < placeCount;
+    final there = _scenes[place];
+    final isFree = there == null ||
+        jsonEncode(there.toJson()) == jsonEncode(scene.toJson());
+    if (isValid && isFree) return place;
+    for (var other = 0; other < placeCount; other++) {
+      if (_scenes[other] == null) return other;
+    }
+    return null;
+  }
+
+  /// Every scene by its place, as stored.
+  Map<String, dynamic> toJson() => {
+        for (final MapEntry(:key, :value) in _scenes.entries)
+          '$key': value.toJson(),
+      };
+
   /// Writes every scene to the device.
   Future<void> _save() async {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _key,
-      jsonEncode({
-        for (final MapEntry(:key, :value) in _scenes.entries)
-          '$key': value.toJson(),
-      }),
-    );
+    await prefs.setString(_key, jsonEncode(toJson()));
   }
 }

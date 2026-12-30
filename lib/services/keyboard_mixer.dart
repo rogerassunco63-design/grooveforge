@@ -6,6 +6,7 @@ import '../models/keyboard_mix.dart';
 import '../models/mixer_scene.dart';
 import '../models/plugin_instance.dart';
 import 'audio_engine.dart';
+import 'mixer_controls.dart';
 import 'rack_state.dart';
 
 /// The rack's keyboards seen as the parts of a mixer: levels, solo and mute,
@@ -28,9 +29,19 @@ class KeyboardMixer extends ChangeNotifier {
   final RackState _rack;
   final AudioEngine _engine;
 
-  /// How many parts the mixer offers to create. A rack that already holds
-  /// more keyboards still shows them all.
-  static const int partCount = 6;
+  /// How many parts the mixer offers to create: one for each MIDI channel
+  /// but the drums'.
+  static const int partCount = 15;
+
+  /// How many parts a page of the mixer shows.
+  static const int pageSize = 6;
+
+  /// The MIDI channel (1-based) on which soundfonts play drums, whatever sound
+  /// is chosen.
+  static const int _drumChannel = 10;
+
+  /// The faders and knobs of the player's controllers linked to this mixer.
+  late final MixerControls controls = MixerControls(this);
 
   /// The channels each held key was layered on, by source channel and key.
   /// A key released after the layers changed must stop what it started.
@@ -65,7 +76,20 @@ class KeyboardMixer extends ChangeNotifier {
 
   /// Whether another part can be added: a free strip and a free MIDI channel.
   bool get canAddPart =>
-      parts.length < partCount && _rack.nextAvailableMidiChannel() != -1;
+      parts.length < partCount && _freeChannel != -1;
+
+  /// The lowest MIDI channel (1-based) free for a part, or -1.
+  int get _freeChannel {
+    final used = {for (final p in _rack.plugins) p.midiChannel};
+    for (var channel = 1; channel <= 16; channel++) {
+      if (channel != _drumChannel && !used.contains(channel)) return channel;
+    }
+    return -1;
+  }
+
+  /// Sets the level of everything, from 0 to 1 of the master fader's travel.
+  void setMaster(double position) => _engine.fluidSynthGain.value =
+      position * AudioEngine.kFluidSynthGainMax;
 
   // ─── Changes ──────────────────────────────────────────────────────────────
 
@@ -130,7 +154,7 @@ class KeyboardMixer extends ChangeNotifier {
     }
     final part = GrooveForgeKeyboardPlugin(
       id: _rack.generateSlotId(),
-      midiChannel: _rack.nextAvailableMidiChannel(),
+      midiChannel: _freeChannel,
       soundfontPath: soundfontPath ?? _engine.loadedSoundfonts.firstOrNull,
       mix: const KeyboardMix(layered: true),
     );
@@ -179,7 +203,7 @@ class KeyboardMixer extends ChangeNotifier {
 
   /// Adds a keyboard with the sound and mix of [part], on a free channel.
   void _addScenePart(ScenePart part) {
-    final channel = _rack.nextAvailableMidiChannel();
+    final channel = _freeChannel;
     if (channel == -1) return;
     _rack.addPlugin(
       GrooveForgeKeyboardPlugin(
@@ -427,6 +451,7 @@ class KeyboardMixer extends ChangeNotifier {
   void dispose() {
     _rack.removeListener(_syncEngine);
     _engine.onMixerControl = null;
+    controls.dispose();
     super.dispose();
   }
 }

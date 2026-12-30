@@ -1,9 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/mixer_scene.dart';
 import '../services/audio_engine.dart';
+import '../services/file_picker_service.dart';
+import '../services/mixer_backup.dart';
 import '../services/mixer_scenes.dart';
 import '../services/rack_state.dart';
 import '../widgets/mixer/mixer_master_strip.dart';
@@ -21,6 +27,9 @@ class MixerScenesScreen extends StatefulWidget {
   @override
   State<MixerScenesScreen> createState() => _MixerScenesScreenState();
 }
+
+/// What can be done with a copy of all the scenes.
+enum _BackupAction { save, restore }
 
 /// What can be done to a scene held down.
 enum _SceneAction { replace, rename, delete }
@@ -98,6 +107,61 @@ class _MixerScenesScreenState extends State<MixerScenesScreen> {
     }
   }
 
+  /// Saves or restores a copy of every scene.
+  Future<void> _backUp(_BackupAction action) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    String? message;
+    try {
+      message = switch (action) {
+        _BackupAction.save => await _saveCopy(l10n),
+        _BackupAction.restore => await _restoreCopy(l10n),
+      };
+    } on IOException {
+      message = l10n.mixerBackupFailed;
+    }
+    if (message == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Writes the copy where the player chooses. Returns what to tell them, or
+  /// null when they back out.
+  Future<String?> _saveCopy(AppLocalizations l10n) async {
+    final controls = context.read<RackState>().mixer.controls;
+    final bytes = utf8.encode(MixerBackup.encode(_scenes, controls));
+    // On a computer the dialog only gives a path; elsewhere it also writes.
+    final isDesktop = !kIsWeb && !Platform.isAndroid && !Platform.isIOS;
+    final path = await FilePickerService.saveFile(
+      context: context,
+      dialogTitle: l10n.mixerBackupSave,
+      fileName: MixerBackup.fileName,
+      allowedExtensions: const ['json'],
+      bytes: isDesktop ? null : bytes,
+    );
+    if (path == null) return null;
+    if (isDesktop) await File(path).writeAsBytes(bytes);
+    return l10n.mixerBackupSaved;
+  }
+
+  /// Reads a copy the player chooses. Returns what to tell them, or null when
+  /// they back out.
+  Future<String?> _restoreCopy(AppLocalizations l10n) async {
+    final controls = context.read<RackState>().mixer.controls;
+    final path = await FilePickerService.pickFile(
+      context: context,
+      dialogTitle: l10n.mixerBackupRestore,
+    );
+    if (path == null) return null;
+    // Read as bytes: any file can be picked, even one that is not text.
+    final bytes = await File(path).readAsBytes();
+    final text = utf8.decode(bytes, allowMalformed: true);
+    await FilePickerService.clearCopies();
+    final count = await MixerBackup.restore(text, _scenes, controls);
+    return count == null
+        ? l10n.mixerBackupInvalid
+        : l10n.mixerBackupRestored(count);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -119,6 +183,19 @@ class _MixerScenesScreenState extends State<MixerScenesScreen> {
             onPressed: _page < MixerScenes.pageCount - 1
                 ? () => setState(() => _page++)
                 : null,
+          ),
+          PopupMenuButton<_BackupAction>(
+            onSelected: _backUp,
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _BackupAction.save,
+                child: Text(l10n.mixerBackupSave),
+              ),
+              PopupMenuItem(
+                value: _BackupAction.restore,
+                child: Text(l10n.mixerBackupRestore),
+              ),
+            ],
           ),
         ],
       ),
@@ -262,17 +339,21 @@ class _SceneLabel extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 5),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < scene.parts.length; i++)
-                Container(
-                  width: 12,
-                  height: 3,
-                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                  color: partColor(i + 1),
-                ),
-            ],
+          // Fifteen parts are wider than a small button.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < scene.parts.length; i++)
+                  Container(
+                    width: 12,
+                    height: 3,
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    color: partColor(i + 1),
+                  ),
+              ],
+            ),
           ),
         ],
       );

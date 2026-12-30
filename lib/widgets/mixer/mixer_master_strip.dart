@@ -14,7 +14,7 @@ class MixerMasterStrip extends StatelessWidget {
   const MixerMasterStrip({super.key});
 
   /// Width of the strip, with its margin.
-  static const double _width = 68;
+  static const double width = 68;
 
   /// Under this height the fader is drawn larger, like those of the parts.
   static const double _shortHeight = 420;
@@ -26,7 +26,7 @@ class MixerMasterStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final engine = context.read<AudioEngine>();
     return Container(
-      width: _width,
+      width: width,
       margin: const EdgeInsets.fromLTRB(0, 8, 8, 8),
       decoration: BoxDecoration(
         color: const Color(0xFF2A2833),
