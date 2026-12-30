@@ -6,8 +6,12 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:grooveforge/models/keyboard_mix.dart';
 import 'package:grooveforge/models/song.dart';
+import 'package:grooveforge/models/song_analysis.dart';
+import 'package:grooveforge/models/song_stem.dart';
 import 'package:grooveforge/services/song_analyser.dart';
 import 'package:grooveforge/services/song_library.dart';
 
@@ -35,6 +39,7 @@ void main() {
       );
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     downloadError = null;
     temp = Directory.systemTemp.createTempSync('gf_analysis');
     library = SongLibrary(root: Directory(p.join(temp.path, 'songs')));
@@ -92,6 +97,26 @@ void main() {
     await analyser.prepare(song.id);
     await analyser.prepare(song.id);
     expect(engine.count, 1);
+  });
+
+  test('a song that was split is heard with its bass alone', () async {
+    final analyser = create();
+    await analyser.analyse(song.id);
+    expect(engine.hadBass, isFalse);
+    library.update(song.copyWith(
+      stems: {for (final stem in SongStem.values) stem: const KeyboardMix()},
+    ));
+    await analyser.analyse(song.id);
+    expect(engine.hadBass, isTrue);
+    expect(filesLeft(), ['${song.id}.json']);
+  });
+
+  test('the level chosen is kept', () async {
+    expect(create().level, ChordLevel.advanced);
+    await create().setLevel(ChordLevel.basic);
+    final later = create();
+    await later.loadSettings();
+    expect(later.level, ChordLevel.basic);
   });
 
   test('a failure says why, and can be tried again', () async {

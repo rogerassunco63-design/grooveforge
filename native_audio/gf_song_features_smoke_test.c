@@ -22,7 +22,8 @@ static void check(int ok, const char* what) {
     if (!ok) ++g_failures;
 }
 
-static void write_song(const char* path) {
+/// Writes a tone of [hertz].
+static void write_song(const char* path, double hertz) {
     FILE* file = fopen(path, "wb");
     const uint32_t bytes = FRAMES * 2, riff = bytes + 36, size = 16,
                    rate = GF_FEATURES_RATE, speed = GF_FEATURES_RATE * 2;
@@ -34,7 +35,7 @@ static void write_song(const char* path) {
     fwrite(&two, 2, 1, file); fwrite(&bits, 2, 1, file);
     fwrite("data", 1, 4, file); fwrite(&bytes, 4, 1, file);
     for (int i = 0; i < FRAMES; ++i) {
-        const double turn = 2 * M_PI * 440 * i / GF_FEATURES_RATE;
+        const double turn = 2 * M_PI * hertz * i / GF_FEATURES_RATE;
         const int16_t value = (int16_t)(12000 * sin(turn));
         fwrite(&value, 2, 1, file);
     }
@@ -53,7 +54,7 @@ static int peak(const float* values, int count) {
 int main(void) {
     const char* path = "gf_song_features_test.wav";
     check(gf_features_open(&path, 1) == NULL, "a missing file is refused");
-    write_song(path);
+    write_song(path, 440);
     gf_features* song = gf_features_open(&path, 1);
     check(song != NULL, "the song is read");
     if (!song) return 1;
@@ -76,6 +77,18 @@ int main(void) {
     check(silent, "nothing before the song");
     gf_features_mel(song, 100, 3, mel);
     check(mel[peak(mel, GF_MEL_BANDS)] > 1, "the note is there");
+
+    // An A of 440 Hz is no bass; two octaves lower it is one.
+    write_song(path, 110);
+    gf_features* low = gf_features_open(&path, 1);
+    gf_features_cqt(low, 0, cqt);
+    float* bass = malloc(sizeof(float) * GF_CQT_COLUMNS * 12);
+    gf_features_bass(cqt, bass);
+    right = 0;
+    for (int i = 10; i < 98; ++i) right += peak(bass + i * 12, 12) == 9;
+    check(right == 88, "a low A is heard in the bass");
+    gf_features_close(low);
+    free(bass);
 
     free(cqt);
     gf_features_close(song);

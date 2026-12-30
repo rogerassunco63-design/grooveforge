@@ -79,7 +79,8 @@ class _Chord extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ChordsNow(
         player: player,
-        builder: (context, now, next) {
+        builder: (context, chords) {
+          final (:now, :next, start: _, nextStart: _) = chords;
           if (now == null && next == null) return const SizedBox.shrink();
           return Container(
             // Always as wide, so that the title does not move with the chords.

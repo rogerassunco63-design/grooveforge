@@ -1153,6 +1153,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get chordsLevel => 'Nível dos acordes';
+
+  @override
+  String get chordsBasic => 'Básico';
+
+  @override
+  String get chordsIntermediate => 'Intermediário';
+
+  @override
+  String get chordsAdvanced => 'Avançado';
+
+  @override
   String get chordsFind => 'Identificar os acordes';
 
   @override
@@ -1180,9 +1192,24 @@ class AppLocalizationsPt extends AppLocalizations {
       'Voz, bateria, baixo, piano, guitarra e o resto ganham um fader cada. Leva alguns minutos: deixe o app aberto e o celular carregado. Dá para continuar tocando.';
 
   @override
-  String stemsSplitRoom(int megabytes) {
-    return 'As pistas ocupam cerca de $megabytes MB, e dá para apagar depois.';
-  }
+  String get stemsSplitRoom =>
+      'As pistas ocupam uns 6 MB por minuto de música, e dá para apagar depois.';
+
+  @override
+  String get stemsGentle => 'Esquentar menos';
+
+  @override
+  String get stemsGentleHint => 'Usa metade do processador e demora mais.';
+
+  @override
+  String get stemsLater => 'Agora não';
+
+  @override
+  String get stemsWaiting => 'Na fila';
+
+  @override
+  String get stemsInvite =>
+      'Separe a música para ajustar aqui a voz, a bateria, o baixo e o piano.';
 
   @override
   String get stemsSeparating => 'Separando';

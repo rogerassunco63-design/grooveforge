@@ -19,6 +19,7 @@
 #include <unistd.h>
 #endif
 
+#include "gf_opus_track.h"
 #include "signalsmith-stretch.h"
 
 #if defined(_WIN32)
@@ -55,15 +56,22 @@ struct Block {
     bool isLast;
 };
 
-/// A 16-bit WAV read a piece at a time.
+/// A 16-bit WAV, or a packed track (gf_opus_track.h), read a piece at a time.
 class Track {
 public:
     ~Track() {
         if (m_file != nullptr) fclose(m_file);
+        gf_opus_close(m_packed);
     }
 
     /// Opens [path]. Returns whether it can be played at [rate].
     bool open(const char* path, int rate) {
+        m_packed = gf_opus_open(path);
+        if (m_packed != nullptr) {
+            m_channels = 2;
+            m_frames = gf_opus_frames(m_packed);
+            return rate == GF_OPUS_RATE;
+        }
         m_file = fopen(path, "rb");
         if (m_file == nullptr) return false;
         setvbuf(m_file, nullptr, _IOFBF, 1 << 16);
@@ -158,6 +166,9 @@ private:
         if (from < 0 || from >= m_frames) return 0;
         count = static_cast<int>(std::min<int64_t>(count, m_frames - from));
         m_samples.resize(static_cast<size_t>(count * m_channels));
+        if (m_packed != nullptr) {
+            return gf_opus_read(m_packed, from, count, m_samples.data());
+        }
         const int frameBytes = 2 * m_channels;
         if (from != m_next) fseeko(m_file, m_data + from * frameBytes, SEEK_SET);
         const int got = static_cast<int>(
@@ -167,6 +178,7 @@ private:
         return got;
     }
 
+    gf_opus_track* m_packed = nullptr;
     FILE* m_file = nullptr;
     int m_channels = 0;
     int64_t m_data = 0;

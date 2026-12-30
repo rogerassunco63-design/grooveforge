@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -26,6 +27,13 @@ class StemPlugin(
          * threads take after the one that starts them.
          */
         private const val PRIORITY = 5
+
+        /** Threads for the network, and with less heat: half the work at a time. */
+        private const val THREADS = 4
+        private const val GENTLE_THREADS = 2
+
+        /** How often a rest looks whether the song is still wanted. */
+        private const val NAP_MS = 100L
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -51,6 +59,7 @@ class StemPlugin(
         }
         val song = call.argument<String>("song")!!
         val outputs = call.argument<List<String>>("outputs")!!.toTypedArray()
+        val isGentle = call.argument<Boolean>("isGentle")!!
         deleteOldModels()
         isBusy = true
         isCancelled.set(false)
@@ -58,7 +67,17 @@ class StemPlugin(
             Process.setThreadPriority(PRIORITY)
             // Errors too: running out of memory is one.
             val outcome = runCatching {
-                StemSeparator(context.assets, ::report, isCancelled::get).separate(song, outputs)
+                val guard = HeatGuard(context, isGentle)
+                val threads = if (isGentle) GENTLE_THREADS else THREADS
+                var lastEnd = SystemClock.elapsedRealtime()
+                val onProgress = { done: Int, total: Int ->
+                    report(done, total)
+                    val worked = SystemClock.elapsedRealtime() - lastEnd
+                    if (done in 1 until total) rest(guard.restAfter(worked))
+                    lastEnd = SystemClock.elapsedRealtime()
+                }
+                StemSeparator(context.assets, threads, onProgress, isCancelled::get)
+                    .separate(song, outputs)
             }
             mainHandler.post {
                 isBusy = false
@@ -71,6 +90,12 @@ class StemPlugin(
                 )
             }
         }.start()
+    }
+
+    /** Waits for [milliseconds], or until the song is no longer wanted. */
+    private fun rest(milliseconds: Long) {
+        val end = SystemClock.elapsedRealtime() + milliseconds
+        while (!isCancelled.get() && SystemClock.elapsedRealtime() < end) Thread.sleep(NAP_MS)
     }
 
     /** Frees what the first test versions downloaded: the network now comes with the app. */

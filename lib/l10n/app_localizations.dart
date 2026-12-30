@@ -2116,6 +2116,30 @@ abstract class AppLocalizations {
   /// **'{bpm} BPM'**
   String chordsTempo(int bpm);
 
+  /// No description provided for @chordsLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Level of the chords'**
+  String get chordsLevel;
+
+  /// No description provided for @chordsBasic.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic'**
+  String get chordsBasic;
+
+  /// No description provided for @chordsIntermediate.
+  ///
+  /// In en, this message translates to:
+  /// **'Intermediate'**
+  String get chordsIntermediate;
+
+  /// No description provided for @chordsAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get chordsAdvanced;
+
   /// No description provided for @chordsFind.
   ///
   /// In en, this message translates to:
@@ -2167,8 +2191,38 @@ abstract class AppLocalizations {
   /// No description provided for @stemsSplitRoom.
   ///
   /// In en, this message translates to:
-  /// **'The tracks take about {megabytes} MB, and can be deleted later.'**
-  String stemsSplitRoom(int megabytes);
+  /// **'The tracks take about 6 MB for each minute of music, and can be deleted later.'**
+  String get stemsSplitRoom;
+
+  /// No description provided for @stemsGentle.
+  ///
+  /// In en, this message translates to:
+  /// **'Less heat'**
+  String get stemsGentle;
+
+  /// No description provided for @stemsGentleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses half the processor and takes longer.'**
+  String get stemsGentleHint;
+
+  /// No description provided for @stemsLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get stemsLater;
+
+  /// No description provided for @stemsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get stemsWaiting;
+
+  /// No description provided for @stemsInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Split the song to set the level of the voice, the drums, the bass and the piano here.'**
+  String get stemsInvite;
 
   /// No description provided for @stemsSeparating.
   ///

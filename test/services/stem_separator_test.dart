@@ -75,7 +75,7 @@ void main() {
     expect(audio.calls, containsAllInOrder(['open 6', 'seek 2400000']));
     expect(player.isPlaying, isTrue);
     expect(await stemsOnDisk(),
-        [for (final stem in SongStem.values) '${stem.name}.wav']..sort());
+        [for (final stem in SongStem.values) '${stem.name}.gfo']..sort());
     // The network's order is not the one on screen.
     expect(p.basename(engine.outputs.first), 'drums-raw.wav');
     expect(separator.isBusy, isFalse);
@@ -143,6 +143,43 @@ void main() {
     expect(audio.calls, contains('open 1'));
     expect(await stemsOnDisk(), isEmpty);
     expect(library[song.id]!.stems, isNull);
+  });
+
+  test('songs wait for their turn', () async {
+    final files = [
+      for (final name in ['b', 'c', 'd'])
+        (File(p.join(temp.path, '$name.mp3'))..writeAsStringSync(name)).path,
+    ];
+    final others = await library.add(files);
+    final ids = [song.id, for (final other in others) other.id];
+    await separator.setGentle(true);
+    separator
+      ..enqueue(ids)
+      ..dequeue(ids[2]);
+    expect(separator.songId, ids[0]);
+    expect(separator.isWaiting(ids[1]), isTrue);
+    while (separator.isBusy) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      [for (final id in ids) library[id]!.stems != null],
+      [true, true, false, true],
+    );
+    expect(engine.isGentle, isTrue);
+  });
+
+  test('songs split long ago come to take less room', () async {
+    await separator.separate(song.id);
+    final folder = await library.stemFolder(song.id);
+    for (final stem in SongStem.values) {
+      File(p.join(folder.path, '${stem.name}.gfo'))
+          .renameSync(p.join(folder.path, '${stem.name}.wav'));
+    }
+    expect(p.extension((await library.stemPaths(song)).first), '.wav');
+    await separator.packOldSongs();
+    expect(await stemsOnDisk(),
+        [for (final stem in SongStem.values) '${stem.name}.gfo']..sort());
+    expect(p.extension((await library.stemPaths(song)).first), '.gfo');
   });
 
   test('only one song at a time', () async {

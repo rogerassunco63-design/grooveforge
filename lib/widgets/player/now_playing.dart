@@ -14,8 +14,8 @@ String songTime(Duration time) {
   return '${time.inMinutes}:$seconds';
 }
 
-/// The song now open, with everything to play it: large buttons, as they are
-/// touched on stage.
+/// The song now open, with everything to play it, beside the library: on a
+/// tablet. On a phone it has a screen of its own, SongScreen.
 class NowPlaying extends StatelessWidget {
   /// Creates the panel for [player].
   const NowPlaying({super.key, required this.player});
@@ -52,10 +52,10 @@ class NowPlaying extends StatelessWidget {
               if (MediaQuery.sizeOf(context).height >= _tall)
                 ChordRow(player: player),
               SongPositionBar(player: player),
-              _Transport(player: player),
-              _LoopRow(player: player),
+              SongTransport(player: player),
+              SongLoopRow(player: player),
               StretchRow(player: player),
-              _VolumeRow(player: player),
+              SongVolumeRow(player: player),
             ],
           );
         },
@@ -79,27 +79,31 @@ class NowPlaying extends StatelessWidget {
     final song = player.song;
     if (song == null) return const [];
     return [
-      if (SongAnalyser.instance.isSupported) const _ChordsButton(),
+      const ChordsButton(),
       const SizedBox(width: 8),
       SplitButton(player: player, song: song),
     ];
   }
 }
 
-/// Opens the chords of the song.
-class _ChordsButton extends StatelessWidget {
-  const _ChordsButton();
+/// Opens the chords of the song, where songs can be listened to.
+class ChordsButton extends StatelessWidget {
+  /// Creates the button.
+  const ChordsButton({super.key});
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute<void>(builder: (_) => const ChordsScreen()),
-        ),
-        style: SplitButton.compact,
-        icon: const Icon(Icons.music_note),
-        label: Text(AppLocalizations.of(context)!.chordsTitle),
-      );
+  Widget build(BuildContext context) {
+    if (!SongAnalyser.instance.isSupported) return const SizedBox.shrink();
+    return OutlinedButton.icon(
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const ChordsScreen()),
+      ),
+      style: SplitButton.compact,
+      icon: const Icon(Icons.music_note),
+      label: Text(AppLocalizations.of(context)!.chordsTitle),
+    );
+  }
 }
 
 /// Where the song is: a bar to move in it, and the times at either end.
@@ -201,8 +205,9 @@ class _LoopPainter extends CustomPainter {
 }
 
 /// Play, and the ways to move.
-class _Transport extends StatelessWidget {
-  const _Transport({required this.player});
+class SongTransport extends StatelessWidget {
+  /// Creates the buttons of [player].
+  const SongTransport({super.key, required this.player});
 
   final SongPlayer player;
 
@@ -253,8 +258,9 @@ class _Transport extends StatelessWidget {
 }
 
 /// The part to repeat, and what happens at the end.
-class _LoopRow extends StatelessWidget {
-  const _LoopRow({required this.player});
+class SongLoopRow extends StatelessWidget {
+  /// Creates the row of [player].
+  const SongLoopRow({super.key, required this.player});
 
   final SongPlayer player;
 
@@ -510,8 +516,9 @@ class _Stepper extends StatelessWidget {
 }
 
 /// The level of the songs, apart from the instruments'.
-class _VolumeRow extends StatelessWidget {
-  const _VolumeRow({required this.player});
+class SongVolumeRow extends StatelessWidget {
+  /// Creates the row of [player].
+  const SongVolumeRow({super.key, required this.player});
 
   final SongPlayer player;
 

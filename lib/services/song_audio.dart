@@ -24,8 +24,16 @@ abstract interface class SongAudio {
     int channels = 2,
   });
 
-  /// Opens the WAV files at [paths] as the tracks of one song. Returns its
-  /// length in frames, or a negative number.
+  /// Packs the WAV [source] into [target], a [packedExtension] file, which
+  /// [open] and [decode] read as well: a tenth of the size. Returns whether it
+  /// could.
+  Future<bool> pack(String source, String target);
+
+  /// Extension of the files [pack] makes.
+  static const String packedExtension = '.gfo';
+
+  /// Opens the WAV or packed files at [paths] as the tracks of one song.
+  /// Returns its length in frames, or a negative number.
   int open(List<String> paths, int rate);
   void close();
   void play();

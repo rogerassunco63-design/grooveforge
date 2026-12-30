@@ -31,6 +31,9 @@ class PlatformSongAudio implements SongAudio {
     int rate, {
     int channels = 2,
   }) async {
+    if (source.endsWith(SongAudio.packedExtension)) {
+      return _decodePacked(source, target, rate, channels);
+    }
     if (await _convert(source, target, rate, channels)) return true;
     // Not MP3, WAV or FLAC: Android may know it (M4A, OGG). It writes a WAV
     // at the file's own rate, which is then converted like any other.
@@ -40,6 +43,54 @@ class PlatformSongAudio implements SongAudio {
     final converted = await _convert(halfway, target, rate, channels);
     await File(halfway).delete();
     return converted;
+  }
+
+  static Future<bool> _decodePacked(
+    String source,
+    String target,
+    int rate,
+    int channels,
+  ) async {
+    final whole = '$target.unpacked';
+    if (!await Isolate.run(() => _unpack(source, whole))) return false;
+    final converted = await _convert(whole, target, rate, channels);
+    await File(whole).delete();
+    return converted;
+  }
+
+  @override
+  Future<bool> pack(String source, String target) async {
+    // The one rate the codec knows.
+    final whole = '$target.wav';
+    if (!await _convert(source, whole, 48000, 2)) return false;
+    final isPacked = await Isolate.run(() => _pack(whole, target));
+    await File(whole).delete();
+    return isPacked;
+  }
+
+  /// Bits a second for one stereo instrument: beyond, no one hears a change.
+  static const int _bitrate = 128000;
+
+  static bool _pack(String source, String target) {
+    final pack = DynamicLibrary.open('libnative-lib.so').lookupFunction<
+        Int64 Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
+        int Function(Pointer<Utf8>, Pointer<Utf8>, int)>('gf_opus_pack');
+    return using((arena) {
+      final from = source.toNativeUtf8(allocator: arena);
+      final to = target.toNativeUtf8(allocator: arena);
+      return pack(from, to, _bitrate) > 0;
+    });
+  }
+
+  static bool _unpack(String source, String target) {
+    final unpack = DynamicLibrary.open('libnative-lib.so').lookupFunction<
+        Int64 Function(Pointer<Utf8>, Pointer<Utf8>),
+        int Function(Pointer<Utf8>, Pointer<Utf8>)>('gf_opus_unpack');
+    return using((arena) {
+      final from = source.toNativeUtf8(allocator: arena);
+      final to = target.toNativeUtf8(allocator: arena);
+      return unpack(from, to) > 0;
+    });
   }
 
   /// Runs [_toWav] in an isolate of its own. Static, or the closure would take

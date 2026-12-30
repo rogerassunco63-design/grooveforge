@@ -125,6 +125,9 @@ class _MixerScreenState extends State<MixerScreen> {
         MaterialPageRoute<void>(builder: (_) => const PlayerScreen()),
       );
 
+  /// Opens the song that plays over the mixer.
+  void _openSong() => PlayerScreen.openSong(context);
+
   /// Opens the app's preferences over the mixer.
   void _openPreferences() => Navigator.push(
         context,
@@ -182,7 +185,7 @@ class _MixerScreenState extends State<MixerScreen> {
                   Expanded(child: _buildPages(strips, pageCount)),
                   if (!isWide && switcher != null) switcher,
                   if (!isWide && _player.song != null)
-                    MiniPlayer(player: _player, onOpen: _openPlayer),
+                    MiniPlayer(player: _player, onOpen: _openSong),
                 ],
               ),
             ),
@@ -275,7 +278,7 @@ class _MixerScreenState extends State<MixerScreen> {
       // The song playing takes the place of the title, where there is room:
       // a bar of its own would take height from the faders.
       title: size.width >= _wideBar && _player.song != null
-          ? MiniPlayer(player: _player, onOpen: _openPlayer)
+          ? MiniPlayer(player: _player, onOpen: _openSong)
           : Padding(
               padding: const EdgeInsets.only(left: 16),
               child: Text(l10n.mixerTitle),

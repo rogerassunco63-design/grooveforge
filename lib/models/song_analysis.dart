@@ -2,6 +2,18 @@
 /// sounds on each, and its key.
 library;
 
+/// How much of a chord is shown.
+enum ChordLevel {
+  /// Major or minor, and nothing else.
+  basic,
+
+  /// With sevenths, suspensions and the like.
+  intermediate,
+
+  /// With the bass too, where it is not the root: A/C#.
+  advanced,
+}
+
 /// How a chord is built, with what its symbol adds to the root.
 enum ChordQuality {
   major('', [0, 4, 7]),
@@ -20,6 +32,9 @@ enum ChordQuality {
 
   /// Semitones above the root.
   final List<int> intervals;
+
+  /// The plain chord a beginner plays in its place.
+  ChordQuality get basic => intervals.contains(3) ? minor : major;
 }
 
 /// A key: its tonic, 0 for C, and whether it is minor.
@@ -67,25 +82,40 @@ class SongKey {
   }
 }
 
-/// A chord: its root, 0 for C, and how it is built.
+/// A chord: its root, 0 for C, how it is built, and its lowest note.
 class SongChord {
-  /// Creates a chord.
-  const SongChord(this.root, this.quality);
+  /// Creates a chord, over its root unless there is another [bass].
+  const SongChord(this.root, this.quality, {int? bass}) : bass = bass ?? root;
 
   final int root;
   final ChordQuality quality;
+  final int bass;
+
+  /// This chord as shown at [level].
+  SongChord at(ChordLevel level) => switch (level) {
+        ChordLevel.basic => SongChord(root, quality.basic),
+        ChordLevel.intermediate => SongChord(root, quality),
+        ChordLevel.advanced => this,
+      };
 
   /// Its symbol, spelled as in [key], both [semitones] higher.
-  String nameIn(SongKey key, {int semitones = 0}) =>
-      '${key.transposed(semitones).noteName((root + semitones) % 12)}'
-      '${quality.suffix}';
+  String nameIn(SongKey key, {int semitones = 0}) {
+    final played = key.transposed(semitones);
+    String note(int pitchClass) =>
+        played.noteName((pitchClass + semitones) % 12);
+    final over = bass == root ? '' : '/${note(bass)}';
+    return '${note(root)}${quality.suffix}$over';
+  }
 
   @override
   bool operator ==(Object other) =>
-      other is SongChord && other.root == root && other.quality == quality;
+      other is SongChord &&
+      other.root == root &&
+      other.quality == quality &&
+      other.bass == bass;
 
   @override
-  int get hashCode => Object.hash(root, quality);
+  int get hashCode => Object.hash(root, quality, bass);
 }
 
 /// One beat of a song.
@@ -118,7 +148,7 @@ class SongAnalysis {
       );
 
   /// The layout of [toJson]. Raised when songs should be listened to again.
-  static const int version = 1;
+  static const int version = 2;
 
   final List<SongBeat> beats;
   final SongKey key;
@@ -142,18 +172,26 @@ class SongAnalysis {
     return low - 1;
   }
 
+  /// The chord shown at [level] on the beat [index], or null for none.
+  SongChord? chordAt(int index, ChordLevel level) =>
+      index < 0 ? null : beats.elementAtOrNull(index)?.chord?.at(level);
+
+  /// Whether another chord begins on the beat [index], as shown at [level].
+  bool isChange(int index, ChordLevel level) =>
+      chordAt(index, level) != chordAt(index - 1, level);
+
   /// Index of the first beat after [index] with another chord than there, or
   /// −1 when none follows.
-  int nextChange(int index) {
-    final now = beats.elementAtOrNull(index < 0 ? beats.length : index)?.chord;
-    return beats.indexWhere(
-      (beat) => beat.chord != null && beat.chord != now,
-      index + 1,
-    );
+  int nextChange(int index, ChordLevel level) {
+    for (var i = index + 1; i < beats.length; i++) {
+      if (chordAt(i, level) != null && isChange(i, level)) return i;
+    }
+    return -1;
   }
 
   /// The analysis as stored: a beat is its milliseconds, 1 at the start of a
-  /// bar or else 0, then the root and quality of its chord if it has one.
+  /// bar or else 0, then the root, quality and bass of its chord if it
+  /// has one.
   Map<String, dynamic> toJson() => {
         'version': version,
         'tonic': key.tonic,
@@ -167,6 +205,7 @@ class SongAnalysis {
               if (beat.chord case final chord?) ...[
                 chord.root,
                 chord.quality.name,
+                chord.bass,
               ],
             ],
         ],
@@ -175,11 +214,12 @@ class SongAnalysis {
   static SongBeat _beatFrom(List<dynamic> json) => SongBeat(
         Duration(milliseconds: json[0] as int),
         isBarStart: json[1] == 1,
-        chord: json.length < 4
+        chord: json.length < 5
             ? null
             : SongChord(
                 json[2] as int,
                 ChordQuality.values.byName(json[3] as String),
+                bass: json[4] as int,
               ),
       );
 }

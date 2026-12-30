@@ -22,7 +22,7 @@ String stemName(AppLocalizations l10n, SongStem stem) => switch (stem) {
     };
 
 /// The picture of [stem].
-IconData _stemIcon(SongStem stem) => switch (stem) {
+IconData stemIcon(SongStem stem) => switch (stem) {
       SongStem.vocals => Icons.mic,
       SongStem.drums => Icons.album,
       SongStem.bass => Icons.graphic_eq,
@@ -170,7 +170,7 @@ class _StemHeader extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Row(
               children: [
-                Icon(_stemIcon(stem), size: 18, color: color),
+                Icon(stemIcon(stem), size: 18, color: color),
                 const SizedBox(width: 6),
                 Text(
                   stemName(AppLocalizations.of(context)!, stem),

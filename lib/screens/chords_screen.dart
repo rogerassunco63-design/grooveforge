@@ -71,6 +71,7 @@ class _ChordsScreenState extends State<ChordsScreen> {
                 showsChord: false,
                 onOpen: () => Navigator.pop(context),
               ),
+              actions: [if (analysis != null) _LevelMenu(analyser: _analyser)],
             ),
             body: SafeArea(
               top: false,
@@ -87,7 +88,7 @@ class _ChordsScreenState extends State<ChordsScreen> {
                                 analysis: analysis,
                               ),
                   ),
-                  ChordRow(player: _player, height: 64),
+                  ChordRow(player: _player, height: 64, showsNow: false),
                   StretchRow(player: _player),
                   SizedBox(height: 36, child: SongPositionBar(player: _player)),
                 ],
@@ -96,6 +97,45 @@ class _ChordsScreenState extends State<ChordsScreen> {
           );
         },
       );
+}
+
+/// Chooses how much of the chords is shown.
+class _LevelMenu extends StatelessWidget {
+  const _LevelMenu({required this.analyser});
+
+  final SongAnalyser analyser;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    String nameOf(ChordLevel level) => switch (level) {
+          ChordLevel.basic => l10n.chordsBasic,
+          ChordLevel.intermediate => l10n.chordsIntermediate,
+          ChordLevel.advanced => l10n.chordsAdvanced,
+        };
+    return PopupMenuButton<ChordLevel>(
+      initialValue: analyser.level,
+      tooltip: l10n.chordsLevel,
+      onSelected: analyser.setLevel,
+      itemBuilder: (_) => [
+        for (final level in ChordLevel.values)
+          PopupMenuItem(value: level, child: Text(nameOf(level))),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              nameOf(analyser.level),
+              style: const TextStyle(color: Colors.cyan),
+            ),
+            const Icon(Icons.arrow_drop_down, color: Colors.cyan),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// The chord that sounds, as large as fits; the next, the key and the tempo.
@@ -122,7 +162,7 @@ class _Large extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: ChordsNow(
         player: player,
-        builder: (context, now, next) => Flex(
+        builder: (context, chords) => Flex(
           // Side by side on a phone lying down, one above the other upright.
           direction: MediaQuery.orientationOf(context) == Orientation.landscape
               ? Axis.horizontal
@@ -130,7 +170,14 @@ class _Large extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: Center(child: _name(now, size: 200, color: Colors.amber)),
+              child: Center(
+                child: _name(
+                  chords.now,
+                  size: 200,
+                  color: Colors.amber,
+                  start: chords.start,
+                ),
+              ),
             ),
             Expanded(
               flex: 2,
@@ -141,7 +188,14 @@ class _Large extends StatelessWidget {
                     l10n.chordsNext,
                     style: const TextStyle(color: Colors.white70),
                   ),
-                  Flexible(child: _name(next, size: 72, color: Colors.white)),
+                  Flexible(
+                    child: _name(
+                      chords.next,
+                      size: 72,
+                      color: Colors.white,
+                      start: chords.nextStart,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -159,17 +213,27 @@ class _Large extends StatelessWidget {
     );
   }
 
-  /// A chord's name, smaller when it is long; a dash for none.
-  Widget _name(String? name, {required double size, required Color color}) =>
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          name ?? '–',
-          style: TextStyle(
-            fontSize: size,
-            height: 1.1,
-            fontWeight: FontWeight.bold,
-            color: color,
+  /// A chord's name, smaller when it is long; a dash for none. A touch plays
+  /// from [start].
+  Widget _name(
+    String? name, {
+    required double size,
+    required Color color,
+    required Duration? start,
+  }) =>
+      InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: start == null ? null : () => player.seek(start),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            name ?? '–',
+            style: TextStyle(
+              fontSize: size,
+              height: 1.1,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
           ),
         ),
       );

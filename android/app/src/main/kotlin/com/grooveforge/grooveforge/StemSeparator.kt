@@ -11,15 +11,14 @@ import java.io.IOException
  */
 class StemSeparator(
     private val assets: AssetManager,
+    /** Threads of the network: beyond the fast cores, more only heats. */
+    private val threads: Int,
     /** Told of each window of the song, as done and total. */
     private val onProgress: (Int, Int) -> Unit,
     private val isCancelled: () -> Boolean,
 ) {
     companion object {
         private const val MODEL = "stems.mnn"
-
-        /** Threads of the network: more than the fast cores only heats. */
-        private const val THREADS = 4
 
         /** The first values of gf_split_end. */
         private const val DONE = 0
@@ -40,7 +39,7 @@ class StemSeparator(
      * something fails.
      */
     fun separate(song: String, outputs: Array<String>): Boolean =
-        when (split(assets, MODEL, song, outputs, THREADS)) {
+        when (split(assets, MODEL, song, outputs, threads)) {
             DONE -> true
             CANCELLED -> false
             else -> throw IOException("the song could not be split")

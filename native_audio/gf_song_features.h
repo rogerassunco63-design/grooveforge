@@ -45,6 +45,10 @@ void gf_features_mel(gf_features* features, int first, int count, float* out);
 /// [GF_CQT_COLUMNS][GF_CQT_BINS].
 void gf_features_cqt(gf_features* features, int block, float* out);
 
+/// How strongly each of the twelve notes, from C, is played in the bass, as
+/// [GF_CQT_COLUMNS][12], from a block of gf_features_cqt.
+void gf_features_bass(const float* cqt, float* out);
+
 void gf_features_close(gf_features* features);
 
 #ifdef __cplusplus

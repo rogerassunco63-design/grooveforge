@@ -32,6 +32,7 @@ SongHearing _waltz() {
     beats: part(1, moments + 1),
     downbeats: part(moments + 1, moments * 2 + 1),
     chords: part(moments * 2 + 1, values.length),
+    bass: Float32List(0),
   );
 }
 
@@ -94,9 +95,50 @@ void main() {
       beats: Float32List(0),
       downbeats: Float32List(0),
       chords: Float32List(0),
+      bass: Float32List(0),
     );
     expect(empty.read().beats, isEmpty);
     expect(empty.read().indexAt(Duration.zero), -1);
+  });
+
+  test('the bass is told where it is not the root', () {
+    // C, G/B, Am, Am/G: a bass that walks down, the last under one chord.
+    final analysis = hearingOf(
+      const [(0, 1), (7, 1), (9, 0), (9, 0)],
+      bass: const {1: 11, 3: 7},
+      seconds: 60,
+    ).read();
+    expect(barsOf(analysis).take(5), ['C', 'G/B', 'Am', 'Am/G', 'C']);
+
+    // Without it, the last two are one.
+    expect(analysis.nextChange(8, ChordLevel.advanced), 12);
+    expect(analysis.nextChange(8, ChordLevel.intermediate), 16);
+    expect(analysis.isChange(12, ChordLevel.basic), isFalse);
+  });
+
+  test('a bass that only passes by a fifth stays on the root', () {
+    final hearing = hearingOf(const [(7, 1)], seconds: 60);
+    // On every second beat, a D as strong as the G on the others.
+    for (var column = 0; column * 12 < hearing.bass.length; column++) {
+      if ((column + 0.5) / 10.8 ~/ 0.6 % 2 == 0) continue;
+      hearing.bass
+        ..[column * 12 + 7] = 0.4
+        ..[column * 12 + 2] = 1;
+    }
+    expect(barsOf(hearing.read()).toSet(), {'G'});
+  });
+
+  test('a level shows as much of a chord as it says', () {
+    const key = SongKey(0, isMinor: false);
+    const chord = SongChord(9, ChordQuality.minorSeventh, bass: 7);
+    expect(
+      [for (final level in ChordLevel.values) chord.at(level).nameIn(key)],
+      ['Am', 'Am7', 'Am7/G'],
+    );
+    const dim = SongChord(11, ChordQuality.diminished);
+    expect(dim.at(ChordLevel.basic).nameIn(key), 'Bm');
+    const sus = SongChord(7, ChordQuality.suspendedFourth);
+    expect(sus.at(ChordLevel.basic).nameIn(key), 'G');
   });
 
   test('notes are spelled as in the key', () {
@@ -123,8 +165,9 @@ void main() {
     expect(back.toJson(), analysis.toJson());
     expect(back.indexAt(const Duration(milliseconds: 599)), 0);
     expect(back.indexAt(const Duration(milliseconds: 600)), 1);
-    expect(back.nextChange(0), 4);
-    expect(back.nextChange(-1), 0);
-    expect(back.nextChange(back.beats.length - 1), -1);
+    const level = ChordLevel.advanced;
+    expect(back.nextChange(0, level), 4);
+    expect(back.nextChange(-1, level), 0);
+    expect(back.nextChange(back.beats.length - 1, level), -1);
   });
 }

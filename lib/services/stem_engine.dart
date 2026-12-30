@@ -15,12 +15,14 @@ class StemEngine {
   bool get isSupported => !kIsWeb && Platform.isAndroid;
 
   /// Splits [song], a stereo WAV at 44.1 kHz, into [outputs]. Reports how far
-  /// it is through [onProgress], from 0, once the network is ready, to 1.
+  /// it is through [onProgress], from 0, once the network is ready, to 1. With
+  /// [isGentle] it takes longer and warms the phone less.
   ///
   /// Returns false when cancelled; throws a [PlatformException] on failure.
   Future<bool> separate({
     required String song,
     required List<String> outputs,
+    required bool isGentle,
     required ValueChanged<double> onProgress,
   }) async {
     _channel.setMethodCallHandler((call) async {
@@ -32,6 +34,7 @@ class StemEngine {
       final isDone = await _channel.invokeMethod<bool>('separate', {
         'song': song,
         'outputs': outputs,
+        'isGentle': isGentle,
       });
       return isDone ?? false;
     } finally {

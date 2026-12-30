@@ -19,6 +19,7 @@ import 'package:grooveforge/models/song_stem.dart';
 import 'package:grooveforge/screens/chords_screen.dart';
 import 'package:grooveforge/screens/mixer_screen.dart';
 import 'package:grooveforge/screens/player_screen.dart';
+import 'package:grooveforge/screens/song_screen.dart';
 import 'package:grooveforge/screens/stems_screen.dart';
 import 'package:grooveforge/services/audio_engine.dart';
 import 'package:grooveforge/services/audio_graph.dart';
@@ -31,6 +32,7 @@ import 'package:grooveforge/services/song_player.dart';
 import 'package:grooveforge/services/stem_separator.dart';
 import 'package:grooveforge/services/transport_engine.dart';
 import 'package:grooveforge/widgets/player/mini_player.dart';
+import 'package:grooveforge/widgets/player/stem_sliders.dart';
 import 'package:grooveforge/widgets/player/stem_strip.dart';
 
 import '../support/fake_song_analysis.dart';
@@ -175,16 +177,16 @@ void main() {
     }
   }
 
-  for (final (name, size) in [
-    ('player_landscape', const Size(870, 340)),
-    ('player_portrait', const Size(360, 700)),
-    ('player_tablet', const Size(1280, 800)),
+  for (final (name, screen, size) in [
+    ('song_landscape', const SongScreen(), const Size(870, 340)),
+    ('song_portrait', const SongScreen(), const Size(360, 700)),
+    ('player_tablet', const PlayerScreen(), const Size(1280, 800)),
   ]) {
     testWidgets('the player fits: $name', (tester) async {
       await withPlayer(
         tester,
         size: size,
-        screen: const PlayerScreen(),
+        screen: screen,
         body: (ids) async {
           expect(find.text('Escolha uma música para tocar.'), findsOneWidget);
           await tester.runAsync(() => player.playSong(ids[0], queue: ids));
@@ -196,7 +198,7 @@ void main() {
             ..setStretch(speed: 0.85, semitones: 2);
           await tester.pump();
           expect(tester.takeException(), isNull);
-          expect(find.text('Abertura'), findsNWidgets(2));
+          expect(find.text('Abertura'), findsWidgets);
           expect(find.text('85%'), findsOneWidget);
           expect(find.text('+2'), findsOneWidget);
           await picture(tester, name);
@@ -206,6 +208,49 @@ void main() {
           expect(audio.isPlaying, isFalse);
           await tester.tap(find.byTooltip('Avançar 10 s'));
           expect(player.position.value, const Duration(seconds: 85));
+        },
+      );
+    });
+  }
+
+  for (final (name, size) in [
+    ('player_landscape', const Size(870, 340)),
+    ('player_portrait', const Size(360, 700)),
+  ]) {
+    testWidgets('a song chosen opens on a page of its own: $name',
+        (tester) async {
+      await withPlayer(
+        tester,
+        size: size,
+        screen: const PlayerScreen(),
+        body: (ids) async {
+          expect(find.byType(MiniPlayer), findsNothing);
+          await tester.runAsync(() async {
+            await tester.tap(find.text('Balada'));
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+          });
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(SongScreen), findsOneWidget);
+          expect(player.isPlaying, isTrue);
+
+          // Back in the library, it stays at hand.
+          await tester.tap(find.byType(BackButton));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(SongScreen), findsNothing);
+          // The band of the song that plays ends where the list does.
+          await tester.drag(find.text('Forró'), const Offset(0, -45));
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await picture(tester, name);
+          await tester.tap(find.descendant(
+            of: find.byType(MiniPlayer),
+            matching: find.text('Balada'),
+          ));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(find.byType(SongScreen), findsOneWidget);
         },
       );
     });
@@ -284,7 +329,7 @@ void main() {
       await withPlayer(
         tester,
         size: size,
-        screen: const PlayerScreen(),
+        screen: const SongScreen(),
         body: (ids) async {
           await tester.runAsync(() async {
             await player.playSong(ids[0], queue: ids);
@@ -334,7 +379,7 @@ void main() {
       await withPlayer(
         tester,
         size: size,
-        screen: const PlayerScreen(),
+        screen: const SongScreen(),
         body: (ids) async {
           await tester.runAsync(() => player.playSong(ids[0], queue: ids));
           await tester.pump();
@@ -364,17 +409,34 @@ void main() {
           expect(find.textContaining('Tom D'), findsOneWidget);
           expect(find.textContaining('50 BPM'), findsOneWidget);
 
-          // A touch on the next bar goes there. The first is the large one.
-          await tester.tap(chord('G').at(1));
+          // A touch on the next chord goes there: the large one, then the
+          // one after it, in the row.
+          await tester.tap(chord('G').first);
           await tester.pump();
           expect(player.position.value.inMilliseconds, closeTo(7200, 40));
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.tap(chord('D').at(1));
+          await tester.pump();
+          expect(player.position.value.inMilliseconds, closeTo(9600, 40));
+
+          // With the bass, or without.
+          player.setStretch(semitones: 0);
+          await tester.pump();
+          expect(chord('G/B'), findsWidgets);
+          await tester.tap(find.text('Avançado'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Básico').last);
+          await tester.pumpAndSettle();
+          expect(chord('G/B'), findsNothing);
+          expect(chord('G'), findsWidgets);
         },
       );
     });
   }
 
   for (final (name, screen, size) in [
-    ('player_chords', const PlayerScreen(), const Size(360, 700)),
+    ('song_chords_portrait', const SongScreen(), const Size(411, 850)),
+    ('song_chords_landscape', const SongScreen(), const Size(870, 340)),
     ('stems_chords_portrait', const StemsScreen(), const Size(360, 700)),
     ('stems_chords_landscape', const StemsScreen(), const Size(870, 340)),
     ('mixer_chords', const MixerScreen(), const Size(870, 340)),
@@ -393,11 +455,6 @@ void main() {
           player.seek(const Duration(milliseconds: 3000));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 20));
-          if (screen is PlayerScreen) {
-            // The band of the song that plays ends where the list does.
-            await tester.drag(find.text('Balada'), const Offset(0, -45));
-            await tester.pump();
-          }
           expect(find.textContaining('G'), findsWidgets);
           expect(tester.takeException(), isNull);
           await picture(tester, name);
@@ -409,13 +466,30 @@ void main() {
   testWidgets('a song is split after asking', (tester) async {
     await withPlayer(
       tester,
-      size: const Size(870, 340),
-      screen: const PlayerScreen(),
+      size: const Size(360, 700),
+      screen: const SongScreen(),
       body: (ids) async {
         await tester.runAsync(() => player.playSong(ids[0], queue: ids));
         await tester.pump();
-        expect(find.text('Separar'), findsOneWidget);
+        await tester.tap(find.text('Separar'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.tap(find.text('Esquentar menos'));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.takeException(), isNull);
         await picture(tester, 'split_song');
+        await tester.runAsync(() async {
+          await tester.tap(find.widgetWithText(FilledButton, 'Separar'));
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        });
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(await StemSeparator.instance.isGentle(), isTrue);
+        expect(find.byType(StemSliders), findsOneWidget);
+        await tester.tap(find.text('Voz'));
+        await tester.pump();
+        expect(player.isStemAudible(SongStem.vocals), isFalse);
       },
     );
   });

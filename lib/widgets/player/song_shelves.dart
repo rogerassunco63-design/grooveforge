@@ -9,12 +9,20 @@ import 'now_playing.dart' show songTime;
 /// The library: its shelves, a search, and the songs.
 class SongShelves extends StatefulWidget {
   /// Creates the library of [player].
-  const SongShelves({super.key, required this.player, required this.onShelf});
+  const SongShelves({
+    super.key,
+    required this.player,
+    required this.onShelf,
+    required this.onPlay,
+  });
 
   final SongPlayer player;
 
   /// Told the shelf shown, where songs added now belong.
   final ValueChanged<SongShelf> onShelf;
+
+  /// Called when a song is chosen, as it begins to open.
+  final VoidCallback onPlay;
 
   @override
   State<SongShelves> createState() => _SongShelvesState();
@@ -43,10 +51,12 @@ class _SongShelvesState extends State<SongShelves> {
   Future<void> _play(Song song, List<Song> shown) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final plays = await _player.playSong(
+    final opening = _player.playSong(
       song.id,
       queue: [for (final other in shown) other.id],
     );
+    widget.onPlay();
+    final plays = await opening;
     if (plays) return;
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.playerUnreadable(song.title))),

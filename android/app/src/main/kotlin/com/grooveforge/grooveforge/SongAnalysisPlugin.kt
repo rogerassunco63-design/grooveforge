@@ -28,10 +28,13 @@ class SongAnalysisPlugin : MethodChannel.MethodCallHandler {
         val beatModel = call.argument<String>("beatModel")!!
         val chordModel = call.argument<String>("chordModel")!!
         val song = call.argument<String>("song")!!
+        val bassTrack = call.argument<String>("bassTrack")
         Thread {
             Process.setThreadPriority(PRIORITY)
             // Errors too: running out of memory is one.
-            val outcome = runCatching { SongAnalyser().analyse(beatModel, chordModel, song) }
+            val outcome = runCatching {
+                SongAnalyser().analyse(beatModel, chordModel, song, bassTrack)
+            }
             mainHandler.post {
                 outcome.fold(
                     onSuccess = {
@@ -40,6 +43,7 @@ class SongAnalysisPlugin : MethodChannel.MethodCallHandler {
                                 "beats" to it.beats,
                                 "downbeats" to it.downbeats,
                                 "chords" to it.chords,
+                                "bass" to it.bass,
                             )
                         )
                     },

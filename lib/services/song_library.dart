@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/song.dart';
 import '../models/song_stem.dart';
+import 'song_audio.dart';
 
 /// What a shelf of the library holds.
 enum SongShelfKind { all, favourites, folder, setlist }
@@ -136,7 +137,8 @@ class SongLibrary extends ChangeNotifier {
   /// Rate at which the instruments of a song are kept, that of most devices.
   static const int stemRate = 48000;
 
-  /// Where the instruments of the song [id] are, one WAV each.
+  /// Where the instruments of the song [id] are, one packed file each, or a
+  /// WAV if it was split before those.
   Future<Directory> stemFolder(String id) async =>
       Directory(p.join((await _rootFolder()).path, 'stems', id));
 
@@ -144,8 +146,15 @@ class SongLibrary extends ChangeNotifier {
   Future<List<String>> stemPaths(Song song) async {
     final folder = await stemFolder(song.id);
     return [
-      for (final stem in SongStem.values) p.join(folder.path, '${stem.name}.wav'),
+      for (final stem in SongStem.values) _stemPath(folder, stem.name),
     ];
+  }
+
+  static String _stemPath(Directory folder, String name) {
+    final old = p.join(folder.path, '$name.wav');
+    return File(old).existsSync()
+        ? old
+        : p.join(folder.path, '$name${SongAudio.packedExtension}');
   }
 
   /// Makes the song [id] whole again, and frees the room its instruments took.

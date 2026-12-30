@@ -50,7 +50,9 @@ jobs:
       - name: Song player
         if: always()
         run: |
-          g++ -std=c++17 -O2 -Inative_audio -Inative_audio/third_party/signalsmith native_audio/gf_player*.cpp -lpthread -o "$RUNNER_TEMP/player"
+          sudo apt-get install -yq libopus-dev
+          gcc -c -O2 -I/usr/include/opus -Inative_audio native_audio/gf_opus_track.c -o "$RUNNER_TEMP/opus_track.o"
+          g++ -std=c++17 -O2 -I/usr/include/opus -Inative_audio -Inative_audio/third_party/signalsmith native_audio/gf_player*.cpp "$RUNNER_TEMP/opus_track.o" -lopus -lpthread -o "$RUNNER_TEMP/player"
           "$RUNNER_TEMP/player"
           gcc -O2 -Inative_audio native_audio/gf_stems_smoke_test.c native_audio/gf_stems.c native_audio/gf_fft.c -lm -lpthread -o "$RUNNER_TEMP/stems"
           "$RUNNER_TEMP/stems"

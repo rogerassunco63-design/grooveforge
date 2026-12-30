@@ -17,7 +17,13 @@ import java.nio.ByteOrder
  */
 class SongAnalyser {
     /** What the networks answered, before any decision. */
-    class Answer(val beats: FloatArray, val downbeats: FloatArray, val chords: FloatArray)
+    class Answer(
+        val beats: FloatArray,
+        val downbeats: FloatArray,
+        val chords: FloatArray,
+        /** How strongly each of the twelve notes sounds in the bass, for each column of chords. */
+        val bass: FloatArray,
+    )
 
     companion object {
         /** Columns the beat network takes at a time, and those at either end
@@ -28,6 +34,13 @@ class SongAnalyser {
 
         private const val COLUMNS = 108
         private const val BINS = 144
+        private const val NOTES = 12
+
+        /**
+         * What the bass on its own counts for, beside the whole song: it is much clearer, but
+         * silent where a piano plays the low notes.
+         */
+        private const val TRACK_WEIGHT = 3f
 
         /** Average and spread of what the chord network was trained on. */
         private const val MEAN = -2.2279878897355596f
@@ -43,17 +56,24 @@ class SongAnalyser {
     private external fun blocks(handle: Long): Int
     private external fun mel(handle: Long, first: Int, count: Int, out: ByteBuffer)
     private external fun constantQ(handle: Long, block: Int, out: ByteBuffer)
+    private external fun bassOf(cqt: ByteBuffer, out: ByteBuffer)
     private external fun close(handle: Long)
 
     private val environment = OrtEnvironment.getEnvironment()
 
-    /** Listens to [song], a mono WAV at 22.05 kHz. Throws when it cannot. */
-    fun analyse(beatModel: String, chordModel: String, song: String): Answer {
+    /**
+     * Listens to [song], a mono WAV at 22.05 kHz, and to its bass alone in [bassTrack], if it was
+     * split. Throws when it cannot.
+     */
+    fun analyse(beatModel: String, chordModel: String, song: String, bassTrack: String?): Answer {
         val handle = open(song)
         if (handle == 0L) throw IOException("cannot read the song")
         try {
             val (beats, downbeats) = findBeats(beatModel, handle)
-            return Answer(beats, downbeats, findChords(chordModel, handle))
+            val chords = findChords(chordModel, handle)
+            val bass = findBass(handle, 1f)
+            if (bassTrack != null) addBass(bass, bassTrack)
+            return Answer(beats, downbeats, chords, bass)
         } finally {
             close(handle)
         }
@@ -118,6 +138,33 @@ class SongAnalyser {
             }
         }
         return answers
+    }
+
+    /** How strongly each note sounds in the bass of the song at [handle], times [weight]. */
+    private fun findBass(handle: Long, weight: Float): FloatArray {
+        val size = COLUMNS * NOTES
+        val columns = buffer(COLUMNS * BINS)
+        val notes = buffer(size)
+        val bass = FloatArray(blocks(handle) * size)
+        for (block in 0 until blocks(handle)) {
+            constantQ(handle, block, columns)
+            bassOf(columns, notes)
+            notes.asFloatBuffer().get(bass, block * size, size)
+        }
+        for (i in bass.indices) bass[i] *= weight
+        return bass
+    }
+
+    /** Adds what the bass on its own, in [track], says to [bass]. */
+    private fun addBass(bass: FloatArray, track: String) {
+        val handle = open(track)
+        if (handle == 0L) return
+        try {
+            val alone = findBass(handle, TRACK_WEIGHT)
+            for (i in 0 until minOf(bass.size, alone.size)) bass[i] += alone[i]
+        } finally {
+            close(handle)
+        }
     }
 
     /** Native memory for [size] numbers. */

@@ -238,6 +238,61 @@ gf_features* gf_features_open(const char* const* paths, int count) {
     return NULL;
 }
 
+// ─── The bass ───────────────────────────────────────────────────────────────
+
+/// The lowest and highest notes looked for: an E1, the lowest of a bass, and
+/// an E flat 3, as low as a pianist's left hand mostly goes.
+#define BASS_LOW 28
+#define BASS_HIGH 51
+
+/// The note of the first row of the transform, a C1.
+#define FIRST_NOTE 24
+
+/// Partials that tell a note from another's, and what each counts.
+#define PARTIALS 4
+
+/// The loudest of the row [row] and those beside it: a bass is rarely in tune
+/// to the quarter tone.
+static float loudest_near(const float* rows, int row) {
+    float best = 0;
+    for (int i = row - 1; i <= row + 1; ++i) {
+        if (i >= 0 && i < GF_CQT_BINS && rows[i] > best) best = rows[i];
+    }
+    return best;
+}
+
+/// How strongly the note [note] sounds in a column of amplitudes.
+static float bass_note(const float* rows, int note) {
+    /// Rows from a note to its partials: an octave is 24.
+    static const int distance[PARTIALS] = {0, 24, 38, 48};
+    static const float weight[PARTIALS] = {1.0f, 0.8f, 0.6f, 0.4f};
+    const int row = (note - FIRST_NOTE) * 2;
+    float sum = 0;
+    for (int i = 0; i < PARTIALS; ++i) {
+        sum += weight[i] * loudest_near(rows, row + distance[i]);
+    }
+    // Partials alone are those of a chord above, not of a note down here.
+    const float own = loudest_near(rows, row) * 3;
+    if (own < sum) sum = own;
+    // Between two octaves, the lower.
+    return sum * (1 - 0.02f * (float)(note - BASS_LOW));
+}
+
+void gf_features_bass(const float* cqt, float* out) {
+    float rows[GF_CQT_BINS];
+    for (int column = 0; column < GF_CQT_COLUMNS; ++column) {
+        for (int i = 0; i < GF_CQT_BINS; ++i) {
+            rows[i] = expf(cqt[column * GF_CQT_BINS + i]);
+        }
+        float* notes = out + column * 12;
+        memset(notes, 0, 12 * sizeof(float));
+        for (int note = BASS_LOW; note <= BASS_HIGH; ++note) {
+            const float strength = bass_note(rows, note);
+            if (strength > notes[note % 12]) notes[note % 12] = strength;
+        }
+    }
+}
+
 void gf_features_close(gf_features* f) {
     if (f == NULL) return;
     for (int bin = 0; bin < GF_CQT_BINS; ++bin) {

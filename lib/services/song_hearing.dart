@@ -16,6 +16,7 @@ class SongHearing {
     required this.beats,
     required this.downbeats,
     required this.chords,
+    required this.bass,
   });
 
   /// How likely a beat, and the first of a bar, is at each moment of a 50th of
@@ -26,6 +27,10 @@ class SongHearing {
   /// Score of each of [_chordCount] chords in each of the chord network's
   /// columns, one column after the other.
   final Float32List chords;
+
+  /// How strongly each of the twelve notes sounds in the bass, in each of the
+  /// same columns.
+  final Float32List bass;
 
   static const int _beatRate = 50;
 
@@ -76,7 +81,7 @@ class SongHearing {
     final bars = isFree
         ? List.filled(times.length, (beats: 1, place: 1))
         : _countBars(times);
-    final heard = _findChords(times, bars);
+    final heard = _findBass(times, _findChords(times, bars));
     return SongAnalysis(
       beats: [
         for (final (index, time) in times.indexed)
@@ -213,6 +218,7 @@ class SongHearing {
       for (var i = 0; i < times.length; i++)
         _sumBeat(
           columns,
+          _symbolCount,
           times[i],
           i + 1 < times.length ? times[i + 1] : _length,
         ),
@@ -230,6 +236,72 @@ class SongHearing {
         (beats: 4, place: 2) => _halfChange,
         _ => _beatChange,
       };
+
+  // ─── Bass ─────────────────────────────────────────────────────────────────
+
+  /// How unlikely the bass is to move while the chord stays.
+  static const double _bassMove = 2;
+
+  /// The [chords] of the beats of [times], each with its lowest note.
+  ///
+  /// The root, unless another note is clearly stronger down there. Not just
+  /// any: a third or a seventh leads to the next chord, while a fifth is what
+  /// a bass player goes to and comes back from.
+  List<SongChord?> _findBass(List<double> times, List<SongChord?> chords) {
+    final columns = [
+      for (var at = 0; at + 12 <= bass.length; at += 12)
+        Float32List.sublistView(bass, at, at + 12),
+    ];
+    final scores = <Float64List>[
+      for (var i = 0; i < times.length; i++)
+        _scoreBass(
+          _sumBeat(
+            columns,
+            12,
+            times[i],
+            i + 1 < times.length ? times[i + 1] : _length,
+          ),
+          chords[i],
+        ),
+    ];
+    final path = _likeliest(
+      scores,
+      (beat, from, to) =>
+          from == to || chords[beat] != chords[beat - 1] ? 0 : _bassMove,
+    );
+    return [
+      for (final (index, chord) in chords.indexed)
+        chord == null
+            ? null
+            : SongChord(chord.root, chord.quality, bass: path[index]),
+    ];
+  }
+
+  /// How likely each note is to be the bass of [chord], given how strong each
+  /// is there.
+  static Float64List _scoreBass(Float64List strengths, SongChord? chord) {
+    final scores = Float64List(12);
+    if (chord == null) return scores;
+    final total = strengths.reduce((a, b) => a + b) + 1e-9;
+    for (var note = 0; note < 12; note++) {
+      scores[note] = log(strengths[note] / total + 0.001) -
+          _bassCost((note - chord.root) % 12, chord.quality);
+    }
+    return scores;
+  }
+
+  /// How unlikely a bass [interval] semitones above the root is.
+  static double _bassCost(int interval, ChordQuality quality) =>
+      switch (interval) {
+        0 => 0,
+        3 || 4 when quality.intervals.contains(interval) => 0.3,
+        2 || 10 || 11 => 0.4,
+        7 => 0.7,
+        _ when quality.intervals.contains(interval) => 0.4,
+        _ => 1.2,
+      };
+
+  // ─── Reading the columns ──────────────────────────────────────────────────
 
   /// The chord numbered [symbol], or null for none.
   static SongChord? _chordOf(int symbol) {
@@ -267,17 +339,19 @@ class SongHearing {
         _qualities[index % _perRoot].index;
   }
 
-  /// Adds up the columns from [start] to [end], in seconds.
+  /// Adds up the columns, of [size] numbers each, from [start] to [end], in
+  /// seconds.
   static Float64List _sumBeat(
-    List<Float64List> columns,
+    List<List<double>> columns,
+    int size,
     double start,
     double end,
   ) {
-    final sum = Float64List(_symbolCount);
+    final sum = Float64List(size);
     final from = (start * _columnRate).round();
     final to = max(from + 1, (end * _columnRate).round());
     for (final column in columns.skip(from).take(to - from)) {
-      for (var i = 0; i < _symbolCount; i++) {
+      for (var i = 0; i < sum.length; i++) {
         sum[i] += column[i];
       }
     }

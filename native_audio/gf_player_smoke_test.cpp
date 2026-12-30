@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 
+#include "gf_opus_track.h"
 #include "gf_player.h"
 
 namespace {
@@ -236,6 +237,38 @@ void testStretch() {
           "slowed down, a note comes when the position says");
 }
 
+/// The same song packed, against itself upside down.
+void testPacked() {
+    const int length = 10 * kRate + 123;
+    const auto upsideDown =
+            writeSong("b", length, [](int i) { return -music(i); });
+    const std::string packed = "/tmp/gf_player_a.gfo";
+    check(gf_opus_pack(writeSong("a", length, music).c_str(), packed.c_str(),
+                       128000) == length,
+          "a track is packed whole");
+    FILE* file = fopen(packed.c_str(), "rb");
+    fseek(file, 0, SEEK_END);
+    check(ftell(file) < length * 4 / 8, "into less than an eighth");
+    fclose(file);
+
+    check(open({packed, upsideDown}) == length, "and plays beside others");
+    gf_player_play();
+    settle();
+    listen(kRate);
+    // Late by a single frame, what is left of the two would be louder.
+    check(loudest(listen(kRate)) < 0.12f, "at the same place");
+    gf_player_seek(234567);
+    settle();
+    check(loudest(listen(kRate)) < 0.12f, "after a jump too");
+
+    const std::string back = "/tmp/gf_player_back.wav";
+    check(gf_opus_unpack(packed.c_str(), back.c_str()) == length,
+          "and is unpacked again");
+    check(open({back}) == length, "into a file like the first");
+    check(gf_opus_unpack(upsideDown.c_str(), back.c_str()) == -1,
+          "what is not packed is refused");
+}
+
 void testRefusals() {
     check(open({"/tmp/gf_player_nothing.wav"}) == -1, "a missing file is refused");
     FILE* junk = fopen("/tmp/gf_player_junk.wav", "wb");
@@ -253,6 +286,7 @@ int main() {
     testTogether();
     testLoop();
     testStretch();
+    testPacked();
     testRefusals();
     gf_player_close();
     printf("%s\n", g_failures == 0 ? "PASS" : "FAIL");

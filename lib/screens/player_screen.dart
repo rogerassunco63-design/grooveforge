@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/song.dart';
 import '../services/file_picker_service.dart';
 import '../services/mixer_controls.dart';
 import '../services/platform_media_decoder.dart';
@@ -11,11 +12,16 @@ import '../services/rack_state.dart';
 import '../services/song_analyser.dart';
 import '../services/song_library.dart';
 import '../services/song_player.dart';
+import '../services/stem_separator.dart';
 import '../widgets/mixer/mixer_learn_strip.dart';
+import '../widgets/player/mini_player.dart';
 import '../widgets/player/now_playing.dart';
 import '../widgets/player/song_shelves.dart';
+import '../widgets/player/split_button.dart';
+import 'song_screen.dart';
 
-/// The song player: the library, and the song now open.
+/// The song player: the library and, on a tablet, the song now open beside
+/// it. On a phone the song has a screen of its own, over this one.
 ///
 /// Leaving it stops nothing: the song goes on under the mixer, which shows it
 /// in one line.
@@ -23,14 +29,31 @@ class PlayerScreen extends StatefulWidget {
   /// Creates the player's screen.
   const PlayerScreen({super.key});
 
+  /// Smallest sides of a screen with room for the song beside the library.
+  static const Size _beside = Size(900, 600);
+
+  /// Whether the song is shown beside the library on this screen.
+  static bool showsSong(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return size.width >= _beside.width && size.height >= _beside.height;
+  }
+
+  /// Opens the song that plays, over the library it is from.
+  static void openSong(BuildContext context) {
+    final navigator = Navigator.of(context);
+    final isBeside = showsSong(context);
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const PlayerScreen()),
+    );
+    if (isBeside) return;
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const SongScreen()));
+  }
+
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  /// Width from which the library and the song stand side by side.
-  static const double _wide = 700;
-
   /// Under this height the title bar shrinks: a phone lying on its side.
   static const double _short = 480;
 
@@ -46,8 +69,24 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void initState() {
     super.initState();
-    _player.library.load();
+    _prepare();
     _player.addListener(_findKey);
+  }
+
+  /// Reads what is kept, and has songs split long ago take less room.
+  Future<void> _prepare() async {
+    await _player.library.load();
+    await SongAnalyser.instance.loadSettings();
+    await StemSeparator.instance.packOldSongs();
+  }
+
+  /// Shows the song that plays, unless it already is.
+  void _openSong() {
+    if (PlayerScreen.showsSong(context)) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const SongScreen()),
+    );
   }
 
   /// Has a song just opened listened to, for its key and chords. Once it is
@@ -76,8 +115,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (paths.isEmpty || !mounted) return;
     setState(() => _isAdding = true);
     try {
-      await _addToShelf(paths);
+      final songs = await _addToShelf(paths);
       await FilePickerService.clearCopies();
+      if (mounted) await SplitButton.offer(context, songs);
     } on FileSystemException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.sfzNoSpace)));
     } finally {
@@ -86,19 +126,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   /// Adds the files at [paths] to the library, and to the shelf shown.
-  Future<void> _addToShelf(List<String> paths) async {
+  Future<List<Song>> _addToShelf(List<String> paths) async {
     final shelf = _shelf;
     final songs = await _player.library.add(
       paths,
       folder: shelf.kind == SongShelfKind.folder ? shelf.id : '',
     );
-    if (shelf.kind != SongShelfKind.setlist) return;
+    if (shelf.kind != SongShelfKind.setlist) return songs;
     _player.library.updateSetlist(
       shelf.id,
       (list) => list.copyWith(
         songs: [...list.songs, for (final song in songs) song.id],
       ),
     );
+    return songs;
   }
 
   @override
@@ -116,7 +157,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                 : _bar(barHeight),
             body: SafeArea(
               top: false,
-              child: size.width >= _wide ? _buildWide() : _buildTall(),
+              child: PlayerScreen.showsSong(context)
+                  ? _buildWide()
+                  : _buildPhone(size),
             ),
           );
         },
@@ -170,16 +213,22 @@ class _PlayerScreenState extends State<PlayerScreen> {
         ],
       );
 
-  Widget _buildTall() => Column(
+  /// The library alone, over the line of the song that plays. While buttons
+  /// are linked, what they can do takes the library's place on a phone on its
+  /// side, and half of it upright.
+  Widget _buildPhone(Size size) => Column(
         children: [
-          Expanded(child: _shelves()),
-          const Divider(height: 1),
+          if (!_controls.isLearning || size.height >= _short)
+            Expanded(child: _shelves()),
           if (_controls.isLearning)
-            SizedBox(height: 300, child: _buildLinks())
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: NowPlaying(player: _player),
+            Expanded(child: _buildLinks())
+          else if (_player.song != null)
+            ColoredBox(
+              color: const Color(0xFF2A2833),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: MiniPlayer(player: _player, onOpen: _openSong),
+              ),
             ),
         ],
       );
@@ -187,6 +236,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Widget _shelves() => SongShelves(
         player: _player,
         onShelf: (shelf) => _shelf = shelf,
+        onPlay: _openSong,
       );
 
   /// What the controller's buttons can do here, to be linked.

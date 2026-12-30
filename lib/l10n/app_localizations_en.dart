@@ -1151,6 +1151,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chordsLevel => 'Level of the chords';
+
+  @override
+  String get chordsBasic => 'Basic';
+
+  @override
+  String get chordsIntermediate => 'Intermediate';
+
+  @override
+  String get chordsAdvanced => 'Advanced';
+
+  @override
   String get chordsFind => 'Find the chords';
 
   @override
@@ -1177,9 +1189,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'Voice, drums, bass, piano, guitar and the rest each get a fader. It takes some minutes: keep the app open and the phone charged. You can go on playing.';
 
   @override
-  String stemsSplitRoom(int megabytes) {
-    return 'The tracks take about $megabytes MB, and can be deleted later.';
-  }
+  String get stemsSplitRoom =>
+      'The tracks take about 6 MB for each minute of music, and can be deleted later.';
+
+  @override
+  String get stemsGentle => 'Less heat';
+
+  @override
+  String get stemsGentleHint => 'Uses half the processor and takes longer.';
+
+  @override
+  String get stemsLater => 'Not now';
+
+  @override
+  String get stemsWaiting => 'Waiting';
+
+  @override
+  String get stemsInvite =>
+      'Split the song to set the level of the voice, the drums, the bass and the piano here.';
 
   @override
   String get stemsSeparating => 'Splitting';

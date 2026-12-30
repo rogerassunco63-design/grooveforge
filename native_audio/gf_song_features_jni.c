@@ -50,6 +50,15 @@ JNIEXPORT void JNICALL Java_com_grooveforge_grooveforge_SongAnalyser_constantQ(
                     (*env)->GetDirectBufferAddress(env, out));
 }
 
+/// Fills [out] with the bass in [cqt], a block of constantQ; both are direct
+/// buffers.
+JNIEXPORT void JNICALL Java_com_grooveforge_grooveforge_SongAnalyser_bassOf(
+    JNIEnv* env, jobject self, jobject cqt, jobject out) {
+    (void)self;
+    gf_features_bass((*env)->GetDirectBufferAddress(env, cqt),
+                     (*env)->GetDirectBufferAddress(env, out));
+}
+
 JNIEXPORT void JNICALL Java_com_grooveforge_grooveforge_SongAnalyser_close(
     JNIEnv* env, jobject self, jlong handle) {
     (void)env;

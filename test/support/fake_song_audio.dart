@@ -41,6 +41,16 @@ class FakeSongAudio implements SongAudio {
     return true;
   }
 
+  /// Files packed, by path.
+  final List<String> packed = [];
+
+  @override
+  Future<bool> pack(String source, String target) async {
+    packed.add(source);
+    await File(target).writeAsString('packed');
+    return true;
+  }
+
   @override
   int open(List<String> paths, int rate) {
     calls.add('open ${paths.length}');

@@ -20,8 +20,8 @@ extern "C" {
 /// Most tracks a song can be split into.
 #define GF_PLAYER_MAX_TRACKS 8
 
-/// Opens the [count] files at [paths], 16-bit WAV in mono or stereo, as the
-/// tracks of one song, stopped at its start. All must be at [sample_rate],
+/// Opens the [count] files at [paths], 16-bit WAV in mono or stereo or packed
+/// tracks (gf_opus_track.h), as the tracks of one song, stopped at its start. All must be at [sample_rate],
 /// the rate of the output. What was open is closed first.
 ///
 /// Returns the length in frames, or -1 when a file cannot be played.

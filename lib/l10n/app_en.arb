@@ -624,6 +624,10 @@
       }
     }
   },
+  "chordsLevel": "Level of the chords",
+  "chordsBasic": "Basic",
+  "chordsIntermediate": "Intermediate",
+  "chordsAdvanced": "Advanced",
   "chordsFind": "Find the chords",
   "chordsDownloading": "Downloading what finds the chords: 12 MB, the first time only.",
   "chordsListening": "Listening to the song to find its chords…",
@@ -632,14 +636,12 @@
   "stemsSplit": "Split",
   "stemsSplitTitle": "Split into instruments?",
   "stemsSplitTime": "Voice, drums, bass, piano, guitar and the rest each get a fader. It takes some minutes: keep the app open and the phone charged. You can go on playing.",
-  "stemsSplitRoom": "The tracks take about {megabytes} MB, and can be deleted later.",
-  "@stemsSplitRoom": {
-    "placeholders": {
-      "megabytes": {
-        "type": "int"
-      }
-    }
-  },
+  "stemsSplitRoom": "The tracks take about 6 MB for each minute of music, and can be deleted later.",
+  "stemsGentle": "Less heat",
+  "stemsGentleHint": "Uses half the processor and takes longer.",
+  "stemsLater": "Not now",
+  "stemsWaiting": "Waiting",
+  "stemsInvite": "Split the song to set the level of the voice, the drums, the bass and the piano here.",
   "stemsSeparating": "Splitting",
   "stemsFinishing": "Finishing",
   "stemsTimeLeft": "{minutes} min left",

@@ -87,6 +87,23 @@ set_target_properties(libfluidsynth PROPERTIES
 set(ENABLE_LTO OFF CACHE BOOL "" FORCE)
 add_subdirectory(sfizz-src EXCLUDE_FROM_ALL)
 
+# ── Opus, for the tracks of a song ────────────────────────────────────────────
+#
+# Keeps the instruments of a split song in a tenth of the room
+# (native_audio/gf_opus_track.c). BSD, by Xiph.
+include(FetchContent)
+# Linked in: FluidSynth, above, asks for shared libraries.
+set(BUILD_SHARED_LIBS OFF)
+set(OPUS_BUILD_SHARED_LIBRARY OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(opus
+        GIT_REPOSITORY https://github.com/xiph/opus.git
+        GIT_TAG v1.5.2
+        GIT_SHALLOW ON
+)
+FetchContent_MakeAvailable(opus)
+
 # Library that will be called directly from JAVA.
 # gfpa_audio_android.cpp provides the FluidSynth audio callback and insert chain.
 # gfpa_dsp.cpp contains the C++ DSP implementations (reverb, delay, wah, EQ,
@@ -97,6 +114,7 @@ add_library(native-lib SHARED
         ../../../../../../native_audio/gf_sfz.cpp
         # Songs and backing tracks, played under the instruments.
         ../../../../../../native_audio/gf_player.cpp
+        ../../../../../../native_audio/gf_opus_track.c
         gfpa_audio_android.cpp
         oboe_stream_android.cpp
         # Optional direct USB output: streams the bus to a USB DAC that
@@ -161,6 +179,7 @@ target_link_libraries(
         native-lib
         libfluidsynth
         sfizz::static
+        opus
         android
         aaudio
         log

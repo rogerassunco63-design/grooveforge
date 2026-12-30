@@ -23,15 +23,31 @@ class SplitButton extends StatelessWidget {
 
   StemSeparator get _separator => StemSeparator.instance;
 
-  /// Says what it takes, and splits the song if the player agrees.
+  /// Asks whether to split [songs], just added, and does if so.
+  static Future<void> offer(BuildContext context, List<Song> songs) async {
+    if (songs.isEmpty || !StemSeparator.instance.isSupported) return;
+    if (!await _asks(context)) return;
+    StemSeparator.instance.enqueue([for (final song in songs) song.id]);
+  }
+
+  /// Says what splitting takes. Returns whether the player agrees.
+  static Future<bool> _asks(BuildContext context) async {
+    final isGentle = await StemSeparator.instance.isGentle();
+    if (!context.mounted) return false;
+    final agrees = await showDialog<bool>(
+      context: context,
+      builder: (_) => _SplitDialog(isGentle: isGentle),
+    );
+    return agrees ?? false;
+  }
+
+  /// Splits the song, or puts it behind the one that is being split, if the
+  /// player agrees.
   Future<void> _split(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final agrees = await showDialog<bool>(
-      context: context,
-      builder: (_) => _SplitDialog(song: song),
-    );
-    if (agrees != true) return;
+    if (!await _asks(context)) return;
+    if (_separator.isBusy) return _separator.enqueue([song.id]);
     final result = await _separator.separate(song.id);
     final message = switch (result) {
       StemResult.done => l10n.stemsDone(song.title),
@@ -63,9 +79,16 @@ class SplitButton extends StatelessWidget {
             label: Text(l10n.stemsTitle),
           );
         }
+        if (_separator.isWaiting(song.id)) {
+          return OutlinedButton.icon(
+            onPressed: () => _separator.dequeue(song.id),
+            style: compact,
+            icon: const Icon(Icons.close),
+            label: Text(l10n.stemsWaiting),
+          );
+        }
         return OutlinedButton.icon(
-          // One song at a time.
-          onPressed: _separator.isBusy ? null : () => _split(context),
+          onPressed: () => _split(context),
           style: compact,
           icon: const Icon(Icons.call_split),
           label: Text(l10n.stemsSplit),
@@ -129,14 +152,25 @@ class _SplitProgress extends StatelessWidget {
 }
 
 /// Asks before splitting: it takes time, battery and room.
-class _SplitDialog extends StatelessWidget {
-  const _SplitDialog({required this.song});
+class _SplitDialog extends StatefulWidget {
+  const _SplitDialog({required this.isGentle});
 
-  final Song song;
+  /// Whether the last song was split with less heat.
+  final bool isGentle;
 
-  /// Room the six instruments take, in megabytes: stereo, 16 bits, 48 kHz.
-  int get _megabytes =>
-      song.length.inSeconds * 48000 * 4 * 6 ~/ (1000 * 1000);
+  @override
+  State<_SplitDialog> createState() => _SplitDialogState();
+}
+
+class _SplitDialogState extends State<_SplitDialog> {
+  late bool _isGentle = widget.isGentle;
+
+  /// Remembers the choice, and closes.
+  Future<void> _agree() async {
+    final navigator = Navigator.of(context);
+    await StemSeparator.instance.setGentle(_isGentle);
+    navigator.pop(true);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,18 +183,22 @@ class _SplitDialog extends StatelessWidget {
         children: [
           Text(l10n.stemsSplitTime),
           const SizedBox(height: 8),
-          Text(l10n.stemsSplitRoom(_megabytes)),
+          Text(l10n.stemsSplitRoom),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.stemsGentle),
+            subtitle: Text(l10n.stemsGentleHint),
+            value: _isGentle,
+            onChanged: (value) => setState(() => _isGentle = value),
+          ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: Text(l10n.actionCancel),
+          child: Text(l10n.stemsLater),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(l10n.stemsSplit),
-        ),
+        FilledButton(onPressed: _agree, child: Text(l10n.stemsSplit)),
       ],
     );
   }

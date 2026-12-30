@@ -12,6 +12,9 @@ class FakeStemEngine extends StemEngine {
   VoidCallback? onSeparate;
   bool isCancelled = false;
 
+  /// Whether it was last asked to take its time.
+  bool isGentle = false;
+
   /// What it was last asked for.
   List<String> outputs = const [];
 
@@ -22,9 +25,11 @@ class FakeStemEngine extends StemEngine {
   Future<bool> separate({
     required String song,
     required List<String> outputs,
+    required bool isGentle,
     required ValueChanged<double> onProgress,
   }) async {
     this.outputs = outputs;
+    this.isGentle = isGentle;
     if (error case final error?) throw error;
     isCancelled = false;
     onProgress(0);

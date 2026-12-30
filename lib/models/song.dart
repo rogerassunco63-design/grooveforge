@@ -71,6 +71,25 @@ class Song {
   /// How each instrument is mixed, once the song was split; null before.
   final Map<SongStem, KeyboardMix>? stems;
 
+  /// Words a file's name puts after the song's: they say how it was recorded.
+  static final RegExp _recording =
+      RegExp(r'^(ao vivo|live|acústico|acoustic)', caseSensitive: false);
+
+  /// The [title] taken apart: who sings, or empty, and the song. Files are
+  /// mostly called "Artist - Song", or "Song - Live - Artist".
+  ({String artist, String name}) get credits {
+    final parts = title.split(' - ').map((part) => part.trim()).toList();
+    final recording = parts.indexWhere(_recording.hasMatch);
+    if (recording > 0 && recording < parts.length - 1) {
+      return (
+        artist: parts.sublist(recording + 1).join(' - '),
+        name: parts.sublist(0, recording + 1).join(' - '),
+      );
+    }
+    if (parts.length < 2 || recording == 1) return (artist: '', name: title);
+    return (artist: parts.first, name: parts.sublist(1).join(' - '));
+  }
+
   /// Whether a part of it is being repeated.
   bool get isLooping => loopStart != null && loopEnd != null;
 

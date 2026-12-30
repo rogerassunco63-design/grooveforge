@@ -34,21 +34,24 @@ class SongAnalysisEngine {
   bool get isSupported => !kIsWeb && Platform.isAndroid;
 
   /// Has the networks at [beats] and [chords] listen to [song], a mono WAV at
-  /// [rate]. Throws a [PlatformException] on failure.
+  /// [rate], and looks for the bass in it and in [bassTrack], the bass alone. Throws a [PlatformException] on failure.
   Future<SongHearing> listen({
     required String beats,
     required String chords,
     required String song,
+    String? bassTrack,
   }) async {
     final answer = await _channel.invokeMapMethod<String, Object>('analyse', {
       'beatModel': beats,
       'chordModel': chords,
       'song': song,
+      'bassTrack': bassTrack,
     });
     return SongHearing(
       beats: answer!['beats']! as Float32List,
       downbeats: answer['downbeats']! as Float32List,
       chords: answer['chords']! as Float32List,
+      bass: answer['bass']! as Float32List,
     );
   }
 }
