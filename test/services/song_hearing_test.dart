@@ -42,7 +42,7 @@ void main() {
     expect(analysis.key.name, 'F');
     expect(
       barsOf(analysis).take(10).map((name) => name!.replaceAll('7', '')),
-      ['F', 'C', 'F', 'B♭', 'F', 'C', 'F', 'F', 'F', 'C'],
+      ['F', 'C', 'F', 'Bb', 'F', 'C', 'F', 'F', 'F', 'C'],
     );
     final starts = analysis.beats.where((beat) => beat.isBarStart).toList();
     for (var bar = 0; bar < 10; bar++) {
@@ -102,18 +102,18 @@ void main() {
   test('notes are spelled as in the key', () {
     String spell(int tonic, int note, {bool isMinor = false}) =>
         SongKey(tonic, isMinor: isMinor).noteName(note);
-    expect(spell(4, 8), 'G♯'); // E major
-    expect(spell(5, 10), 'B♭'); // F major
-    expect(spell(0, 10), 'B♭'); // C major, borrowed
-    expect(spell(0, 6), 'F♯');
-    expect(spell(3, 8), 'A♭'); // E flat major
-    expect(spell(9, 8, isMinor: true), 'G♯'); // A minor's leading note
-    expect(spell(7, 3, isMinor: true), 'E♭'); // G minor
+    expect(spell(4, 8), 'G#'); // E major
+    expect(spell(5, 10), 'Bb'); // F major
+    expect(spell(0, 10), 'Bb'); // C major, borrowed
+    expect(spell(0, 6), 'F#');
+    expect(spell(3, 8), 'Ab'); // E flat major
+    expect(spell(9, 8, isMinor: true), 'G#'); // A minor's leading note
+    expect(spell(7, 3, isMinor: true), 'Eb'); // G minor
     expect(const SongKey(0, isMinor: false).transposed(-3).name, 'A');
     expect(
       const SongChord(9, ChordQuality.minorSeventh)
           .nameIn(const SongKey(0, isMinor: false), semitones: 4),
-      'C♯m7',
+      'C#m7',
     );
   });
 

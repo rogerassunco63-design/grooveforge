@@ -374,7 +374,7 @@ void main() {
   }
 
   for (final (name, screen, size) in [
-    ('player_chords', const PlayerScreen(), const Size(411, 890)),
+    ('player_chords', const PlayerScreen(), const Size(360, 700)),
     ('stems_chords_portrait', const StemsScreen(), const Size(360, 700)),
     ('stems_chords_landscape', const StemsScreen(), const Size(870, 340)),
     ('mixer_chords', const MixerScreen(), const Size(870, 340)),
@@ -393,6 +393,11 @@ void main() {
           player.seek(const Duration(milliseconds: 3000));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 20));
+          if (screen is PlayerScreen) {
+            // The band of the song that plays ends where the list does.
+            await tester.drag(find.text('Balada'), const Offset(0, -45));
+            await tester.pump();
+          }
           expect(find.textContaining('G'), findsWidgets);
           expect(tester.takeException(), isNull);
           await picture(tester, name);

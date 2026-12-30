@@ -126,7 +126,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final l10n = AppLocalizations.of(context)!;
     return AppBar(
       toolbarHeight: height,
-      title: Text(l10n.playerTitle),
+      // Upright, a phone has little room beside the button.
+      titleSpacing: 4,
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(l10n.playerTitle),
+      ),
       actions: [
         IconButton(
           icon: const Icon(Icons.settings_input_component),

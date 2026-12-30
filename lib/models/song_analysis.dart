@@ -30,11 +30,13 @@ class SongKey {
   final int tonic;
   final bool isMinor;
 
+  // Plain signs: the font of many phones lacks ♯, and borrows one that sits
+  // too low.
   static const List<String> _sharps = [
-    'C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B', //
+    'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B', //
   ];
   static const List<String> _flats = [
-    'C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B', //
+    'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B', //
   ];
 
   /// The black keys in the order in which key signatures sharpen them.
@@ -44,7 +46,7 @@ class SongKey {
   SongKey transposed(int semitones) =>
       SongKey((tonic + semitones) % 12, isMinor: isMinor);
 
-  /// Its name, as "F♯m".
+  /// Its name, as "F#m".
   String get name => '${noteName(tonic)}${isMinor ? 'm' : ''}';
 
   /// How far round the circle of fifths the signature is: 1 for one sharp, −1
@@ -55,7 +57,7 @@ class SongKey {
   }
 
   /// How a musician spells the note [pitchClass] in this key: the third chord
-  /// of E is G♯m, and never A♭m.
+  /// of E is G#m, and never Abm.
   String noteName(int pitchClass) {
     final order = _sharpOrder.indexOf(pitchClass);
     // The signature's sharps, and the one that comes next: the fourth raised.

@@ -249,7 +249,15 @@ class _SongShelvesState extends State<SongShelves> {
             children: [
               SizedBox(height: 44, child: _buildShelves()),
               _buildSearch(),
-              Expanded(child: _buildSongs(songs)),
+              // The band of the song that plays is painted on the nearest
+              // Material: one of the list's own, or it would show beyond it.
+              Expanded(
+                child: Material(
+                  type: MaterialType.transparency,
+                  clipBehavior: Clip.hardEdge,
+                  child: _buildSongs(songs),
+                ),
+              ),
             ],
           );
         },
