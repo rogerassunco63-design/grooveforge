@@ -374,6 +374,9 @@ class _EndButton extends StatelessWidget {
 }
 
 /// Speed and key, each without changing the other.
+///
+/// The key by its name once the song was listened to, with how far it is from
+/// the original; until then, only the latter.
 class StretchRow extends StatelessWidget {
   /// Creates the row for [player].
   const StretchRow({super.key, required this.player});
@@ -393,6 +396,8 @@ class StretchRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final song = player.song;
     final semitones = song?.semitones ?? 0;
+    final steps = semitones > 0 ? '+$semitones' : '$semitones';
+    final key = SongAnalyser.instance.of(song)?.key.transposed(semitones).name;
     return Row(
       children: [
         Expanded(
@@ -410,7 +415,8 @@ class StretchRow extends StatelessWidget {
         Expanded(
           child: _Stepper(
             name: l10n.playerKey,
-            value: semitones > 0 ? '+$semitones' : '$semitones',
+            value: key ?? steps,
+            detail: key == null || semitones == 0 ? null : steps,
             isChanged: semitones != 0,
             downName: l10n.mixerTransposeDown,
             upName: l10n.mixerTransposeUp,
@@ -433,6 +439,7 @@ class _Stepper extends StatelessWidget {
   const _Stepper({
     required this.name,
     required this.value,
+    this.detail,
     required this.isChanged,
     required this.downName,
     required this.upName,
@@ -443,6 +450,9 @@ class _Stepper extends StatelessWidget {
 
   final String name;
   final String value;
+
+  /// What else to say of it, smaller.
+  final String? detail;
 
   /// Whether it is not as recorded, which lights it.
   final bool isChanged;
@@ -469,8 +479,17 @@ class _Stepper extends StatelessWidget {
                     name,
                     style: const TextStyle(fontSize: 11, color: Colors.white70),
                   ),
-                  Text(
-                    value,
+                  Text.rich(
+                    TextSpan(
+                      text: value,
+                      children: [
+                        if (detail != null)
+                          TextSpan(
+                            text: '  $detail',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                      ],
+                    ),
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,

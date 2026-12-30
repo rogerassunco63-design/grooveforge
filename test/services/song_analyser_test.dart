@@ -45,7 +45,7 @@ void main() {
   });
 
   tearDown(() async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await library.save();
     temp.deleteSync(recursive: true);
   });
 
@@ -73,6 +73,24 @@ void main() {
     final later = create();
     await later.load(song.id);
     expect(later.of(song)!.beats, hasLength(analyser.of(song)!.beats.length));
+    expect(engine.count, 1);
+  });
+
+  test('a song that opens is listened to only with the networks there',
+      () async {
+    var isPresent = false;
+    final analyser = SongAnalyser(
+      library: library,
+      audio: audio,
+      engine: engine,
+      fetch: (model) async => model.fileName,
+      isPresent: (_) async => isPresent,
+    );
+    await analyser.prepare(song.id);
+    expect(engine.count, 0);
+    isPresent = true;
+    await analyser.prepare(song.id);
+    await analyser.prepare(song.id);
     expect(engine.count, 1);
   });
 

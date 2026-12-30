@@ -2,6 +2,7 @@
 #include "gf_stems.h"
 
 #include <math.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +20,23 @@
 /// Samples before the window at which its first column starts.
 #define LEAD 1536
 
+/// The part of a window that the next one hears again, as one over this: they
+/// fade into each other there, as the network is less sure near an end.
+#ifndef GF_STEMS_OVERLAP
+#define GF_STEMS_OVERLAP 8
+#endif
+
+/// Where one instrument is made: each has a thread of its own, or the fast
+/// cores would wait while a single one of them did this.
+typedef struct {
+    gf_stems* stems;
+    int stem;
+    const float* spectrogram;   ///< Its part of what the network gave.
+    const float* waves;
+    float bins[FFT_SIZE * 2];   ///< Complex work area.
+    float* wave;                ///< Two sides with room around them.
+} bench;
+
 struct gf_stems {
     FILE* song;
     long data;          ///< Where its samples start.
@@ -33,9 +51,8 @@ struct gf_stems {
 
     gf_fft fft;
     float hann[FFT_SIZE];
-    float bins[FFT_SIZE * 2];   ///< Complex work area.
     int16_t* pcm;               ///< A window of the song, interleaved.
-    float* wave;                ///< Two sides with room around them.
+    bench* benches;             ///< One for each instrument.
     /// What was made so far of each side of each instrument, from [written] on.
     float* made[GF_STEMS_COUNT][2];
 };
@@ -124,8 +141,9 @@ static void mirror(float* wave, int length, int total) {
 /// Computes the spectrogram of both sides of [mix]. Two real signals fit in
 /// one complex transform and are told apart by its symmetry.
 static void analyse(gf_stems* s, const float* mix, float* out) {
+    bench* b = &s->benches[0];
     const int total = s->columns * GF_STEMS_HOP + 2 * LEAD;
-    float* sides[2] = {s->wave, s->wave + total};
+    float* sides[2] = {b->wave, b->wave + total};
     for (int side = 0; side < 2; ++side) {
         memcpy(sides[side] + LEAD, mix + side * s->window,
                (size_t)s->window * sizeof(float));
@@ -135,14 +153,14 @@ static void analyse(gf_stems* s, const float* mix, float* out) {
     for (int column = 0; column < s->columns; ++column) {
         const int at = column * GF_STEMS_HOP;
         for (int i = 0; i < FFT_SIZE; ++i) {
-            s->bins[i * 2] = sides[0][at + i] * s->hann[i];
-            s->bins[i * 2 + 1] = sides[1][at + i] * s->hann[i];
+            b->bins[i * 2] = sides[0][at + i] * s->hann[i];
+            b->bins[i * 2 + 1] = sides[1][at + i] * s->hann[i];
         }
-        gf_fft_execute(&s->fft, s->bins, 0);
+        gf_fft_execute(&s->fft, b->bins, 0);
         for (int band = 0; band < GF_STEMS_BANDS; ++band) {
             const int twin = (FFT_SIZE - band) % FFT_SIZE;
-            const float re = s->bins[band * 2], im = s->bins[band * 2 + 1];
-            const float re2 = s->bins[twin * 2], im2 = s->bins[twin * 2 + 1];
+            const float re = b->bins[band * 2], im = b->bins[band * 2 + 1];
+            const float re2 = b->bins[twin * 2], im2 = b->bins[twin * 2 + 1];
             float* left = out + (band * s->columns + column) * 2;
             float* right = left + GF_STEMS_BANDS * s->columns * 2;
             left[0] = (re + re2) * scale;
@@ -154,39 +172,40 @@ static void analyse(gf_stems* s, const float* mix, float* out) {
 }
 
 /// Turns the spectrogram of one instrument, [4][bands][columns] with the real
-/// and imaginary parts of each side in turn, back into sound in s->wave.
-static void synthesise(gf_stems* s, const float* spectrogram) {
+/// and imaginary parts of each side in turn, back into sound in b->wave.
+static void synthesise(bench* b) {
+    const gf_stems* s = b->stems;
     const int total = s->columns * GF_STEMS_HOP + 2 * LEAD;
     const int size = GF_STEMS_BANDS * s->columns;
-    memset(s->wave, 0, (size_t)total * 2 * sizeof(float));
+    memset(b->wave, 0, (size_t)total * 2 * sizeof(float));
     // Four windows overlap everywhere, and their squares add up to 1.5.
     const float scale = sqrtf(FFT_SIZE) / 1.5f;
     for (int column = 0; column < s->columns; ++column) {
-        memset(s->bins, 0, sizeof(s->bins));
+        memset(b->bins, 0, sizeof(b->bins));
         for (int band = 0; band < GF_STEMS_BANDS; ++band) {
-            const float* z = spectrogram + band * s->columns + column;
+            const float* z = b->spectrogram + band * s->columns + column;
             const float lr = z[0], li = z[size];
             const float rr = z[2 * size], ri = z[3 * size];
             // Left plus i times right, and the mirror image that makes each
             // of them real.
-            s->bins[band * 2] = lr - ri;
-            s->bins[band * 2 + 1] = li + rr;
+            b->bins[band * 2] = lr - ri;
+            b->bins[band * 2 + 1] = li + rr;
             if (band == 0) {
                 // The lowest band has no imaginary part.
-                s->bins[0] = lr;
-                s->bins[1] = rr;
+                b->bins[0] = lr;
+                b->bins[1] = rr;
                 continue;
             }
             const int twin = FFT_SIZE - band;
-            s->bins[twin * 2] = lr + ri;
-            s->bins[twin * 2 + 1] = rr - li;
+            b->bins[twin * 2] = lr + ri;
+            b->bins[twin * 2 + 1] = rr - li;
         }
-        gf_fft_execute(&s->fft, s->bins, 1);
+        gf_fft_execute(&s->fft, b->bins, 1);
         const int at = column * GF_STEMS_HOP;
         for (int i = 0; i < FFT_SIZE; ++i) {
             const float gain = s->hann[i] * scale;
-            s->wave[at + i] += s->bins[i * 2] * gain;
-            s->wave[total + at + i] += s->bins[i * 2 + 1] * gain;
+            b->wave[at + i] += b->bins[i * 2] * gain;
+            b->wave[total + at + i] += b->bins[i * 2 + 1] * gain;
         }
     }
 }
@@ -202,7 +221,7 @@ gf_stems* gf_stems_open(const char* song, const char* const* outputs,
     gf_stems* s = calloc(1, sizeof(gf_stems));
     if (s == NULL) return NULL;
     s->window = window;
-    s->stride = window - window / 4;
+    s->stride = window - window / GF_STEMS_OVERLAP;
     s->columns = gf_stems_columns(window);
     int ok = open_song(s, song) && gf_fft_init(&s->fft, FFT_SIZE);
     for (int i = 0; i < FFT_SIZE; ++i) {
@@ -210,9 +229,13 @@ gf_stems* gf_stems_open(const char* song, const char* const* outputs,
     }
     const size_t total = (size_t)(s->columns * GF_STEMS_HOP + 2 * LEAD);
     s->pcm = malloc((size_t)window * 2 * sizeof(int16_t));
-    s->wave = malloc(total * 2 * sizeof(float));
-    ok = ok && s->pcm != NULL && s->wave != NULL;
-    for (int stem = 0; stem < GF_STEMS_COUNT; ++stem) {
+    s->benches = calloc(GF_STEMS_COUNT, sizeof(bench));
+    ok = ok && s->pcm != NULL && s->benches != NULL;
+    for (int stem = 0; ok && stem < GF_STEMS_COUNT; ++stem) {
+        s->benches[stem].stems = s;
+        s->benches[stem].stem = stem;
+        s->benches[stem].wave = malloc(total * 2 * sizeof(float));
+        ok = s->benches[stem].wave != NULL;
         s->outputs[stem] = fopen(outputs[stem], "wb");
         ok = ok && s->outputs[stem] != NULL && write_header(s->outputs[stem], 0);
         for (int side = 0; side < 2; ++side) {
@@ -246,33 +269,52 @@ int gf_stems_next(gf_stems* s, float* mix, float* spectrogram) {
     return 1;
 }
 
-int gf_stems_add(gf_stems* s, const float* spectrograms, const float* waves) {
+/// Makes one instrument out of what the network gave, and adds it to what
+/// the window before left. [argument] is its bench.
+static void* make_stem(void* argument) {
+    bench* b = argument;
+    const gf_stems* s = b->stems;
     const int total = s->columns * GF_STEMS_HOP + 2 * LEAD;
     const int overlap = s->window - s->stride;
     const int is_first = s->start == 0;
     const int is_last = s->start + s->window >= s->length;
-    for (int stem = 0; stem < GF_STEMS_COUNT; ++stem) {
-        synthesise(s, spectrograms + (size_t)stem * 4 * GF_STEMS_BANDS *
-                                         (size_t)s->columns);
-        for (int side = 0; side < 2; ++side) {
-            const float* wave = waves + (size_t)(stem * 2 + side) *
-                                            (size_t)s->window;
-            const float* made = s->wave + side * total + LEAD;
-            float* sum = s->made[stem][side];
-            for (int i = 0; i < s->window; ++i) {
-                // Each window comes in as the one before goes out, except at
-                // the two ends of the song.
-                float gain = 1.0f;
-                const int left = s->window - 1 - i;
-                if (!is_first && i < overlap) {
-                    gain = ((float)i + 0.5f) / (float)overlap;
-                } else if (!is_last && left < overlap) {
-                    gain = ((float)left + 0.5f) / (float)overlap;
-                }
-                sum[i] += (wave[i] + made[i]) * gain;
+    synthesise(b);
+    for (int side = 0; side < 2; ++side) {
+        const float* wave = b->waves + side * s->window;
+        const float* made = b->wave + side * total + LEAD;
+        float* sum = s->made[b->stem][side];
+        for (int i = 0; i < s->window; ++i) {
+            // Each window comes in as the one before goes out, except at the
+            // two ends of the song.
+            float gain = 1.0f;
+            const int left = s->window - 1 - i;
+            if (!is_first && i < overlap) {
+                gain = ((float)i + 0.5f) / (float)overlap;
+            } else if (!is_last && left < overlap) {
+                gain = ((float)left + 0.5f) / (float)overlap;
             }
+            sum[i] += (wave[i] + made[i]) * gain;
         }
     }
+    return NULL;
+}
+
+int gf_stems_add(gf_stems* s, const float* spectrograms, const float* waves) {
+    const size_t bands = (size_t)GF_STEMS_BANDS * (size_t)s->columns;
+    pthread_t threads[GF_STEMS_COUNT];
+    int has_thread[GF_STEMS_COUNT];
+    for (int stem = 0; stem < GF_STEMS_COUNT; ++stem) {
+        bench* b = &s->benches[stem];
+        b->spectrogram = spectrograms + (size_t)stem * 4 * bands;
+        b->waves = waves + (size_t)stem * 2 * (size_t)s->window;
+        has_thread[stem] =
+            pthread_create(&threads[stem], NULL, make_stem, b) == 0;
+        if (!has_thread[stem]) make_stem(b);
+    }
+    for (int stem = 0; stem < GF_STEMS_COUNT; ++stem) {
+        if (has_thread[stem]) pthread_join(threads[stem], NULL);
+    }
+    const int is_last = s->start + s->window >= s->length;
     int count = s->stride;
     if (is_last) count = (int)(s->length - s->written);
     s->start += s->stride;
@@ -289,9 +331,10 @@ void gf_stems_close(gf_stems* s) {
         }
         free(s->made[stem][0]);
         free(s->made[stem][1]);
+        if (s->benches != NULL) free(s->benches[stem].wave);
     }
     gf_fft_free(&s->fft);
     free(s->pcm);
-    free(s->wave);
+    free(s->benches);
     free(s);
 }

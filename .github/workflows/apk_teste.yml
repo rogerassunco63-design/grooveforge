@@ -52,7 +52,7 @@ jobs:
         run: |
           g++ -std=c++17 -O2 -Inative_audio -Inative_audio/third_party/signalsmith native_audio/gf_player*.cpp -lpthread -o "$RUNNER_TEMP/player"
           "$RUNNER_TEMP/player"
-          gcc -O2 -Inative_audio native_audio/gf_stems_smoke_test.c native_audio/gf_stems.c native_audio/gf_fft.c -lm -o "$RUNNER_TEMP/stems"
+          gcc -O2 -Inative_audio native_audio/gf_stems_smoke_test.c native_audio/gf_stems.c native_audio/gf_fft.c -lm -lpthread -o "$RUNNER_TEMP/stems"
           "$RUNNER_TEMP/stems"
           gcc -O2 -ffast-math -Inative_audio native_audio/gf_song_features_smoke_test.c native_audio/gf_song_features.c native_audio/gf_fft.c -lm -o "$RUNNER_TEMP/features"
           "$RUNNER_TEMP/features"
@@ -98,6 +98,17 @@ jobs:
           channel: 'stable'
           cache: true
       - run: flutter pub get
+      # Too large for the repository; the same until its script changes.
+      - uses: actions/cache@v4
+        id: network
+        with:
+          path: android/app/src/main/assets/stems.mnn
+          key: stem-network-${{ hashFiles('tools/stem_model/make_model.py') }}
+      - name: Network that splits songs
+        if: steps.network.outputs.cache-hit != 'true'
+        run: |
+          pip install --break-system-packages -q onnx==1.18.0 MNN==3.6.2
+          python3 tools/stem_model/make_model.py android/app/src/main/assets/stems.mnn
       - run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }}
       # Another key would force the player to uninstall, and lose their sounds.
       - name: The APK is signed with the test key

@@ -80,3 +80,6 @@ native_audio/fluidsynth_win64/
 /design/assets/
 
 /docs/writing-help.md
+
+# Made by tools/stem_model, 75 MB
+android/app/src/main/assets/stems.mnn

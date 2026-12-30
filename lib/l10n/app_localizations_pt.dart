@@ -1177,7 +1177,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get stemsSplitTime =>
-      'Voz, bateria, baixo, piano, guitarra e o resto ganham um fader cada. Pode levar o tempo da própria música: deixe o app aberto e o celular carregado. Dá para continuar tocando.';
+      'Voz, bateria, baixo, piano, guitarra e o resto ganham um fader cada. Leva alguns minutos: deixe o app aberto e o celular carregado. Dá para continuar tocando.';
 
   @override
   String stemsSplitRoom(int megabytes) {
@@ -1185,18 +1185,15 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String stemsSplitDownload(int megabytes) {
-    return 'Na primeira vez são baixados $megabytes MB. Depois funciona sem internet.';
-  }
-
-  @override
-  String get stemsDownloading => 'Baixando';
-
-  @override
   String get stemsSeparating => 'Separando';
 
   @override
   String get stemsFinishing => 'Finalizando';
+
+  @override
+  String stemsTimeLeft(int minutes) {
+    return 'mais $minutes min';
+  }
 
   @override
   String stemsDone(String name) {

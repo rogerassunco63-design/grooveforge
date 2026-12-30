@@ -54,7 +54,7 @@ void main() {
       ..close()
       ..dispose();
     // The save a change asked for, before its folder goes.
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await library.save();
     temp.deleteSync(recursive: true);
   });
 

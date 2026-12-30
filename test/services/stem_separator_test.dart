@@ -28,11 +28,9 @@ void main() {
   late FakeStemEngine engine;
   late StemSeparator separator;
   late Song song;
-  IOException? downloadError;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    downloadError = null;
     temp = Directory.systemTemp.createTempSync('gf_stems');
     library = SongLibrary(root: Directory(p.join(temp.path, 'songs')));
     audio = FakeSongAudio();
@@ -47,11 +45,6 @@ void main() {
       player: player,
       audio: audio,
       engine: engine,
-      fetch: (model, onProgress, _) async {
-        if (downloadError case final error?) throw error;
-        onProgress(1);
-        return model.fileName;
-      },
     );
     final file = File(p.join(temp.path, 'a.mp3'))..writeAsStringSync('a');
     song = (await library.add([file.path])).single;
@@ -61,7 +54,7 @@ void main() {
     player
       ..close()
       ..dispose();
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await library.save();
     temp.deleteSync(recursive: true);
   });
 
@@ -96,10 +89,7 @@ void main() {
     expect(await stemsOnDisk(), isEmpty);
   });
 
-  test('a failure says which, and leaves nothing behind', () async {
-    downloadError = const SocketException('offline');
-    expect(await separator.separate(song.id), StemResult.noNetwork);
-    downloadError = null;
+  test('a failure is told, and leaves nothing behind', () async {
     engine.error = PlatformException(code: 'FAILED');
     expect(await separator.separate(song.id), StemResult.failed);
     expect(await stemsOnDisk(), isEmpty);
@@ -108,14 +98,14 @@ void main() {
     expect(await separator.separate(song.id), StemResult.done);
   });
 
-  test('a phone with little memory gets the light network', () async {
-    engine.memory = 4 * 1000 * 1000 * 1000;
+  test('the time left is told once the pace is known', () async {
+    final told = <Duration?>[];
+    separator.addListener(() => told.add(separator.timeLeft));
+    engine.onSeparate = () => expect(separator.timeLeft, isNotNull);
     await separator.separate(song.id);
-    expect(engine.model, contains('s39'));
-    await separator.discard(song.id);
-    engine.memory = 11 * 1000 * 1000 * 1000;
-    await separator.separate(song.id);
-    expect(engine.model, contains('s78'));
+    // Not before the network runs, nor after.
+    expect(told.first, isNull);
+    expect(told.last, isNull);
   });
 
   test('levels, mute, solo and pan reach the tracks', () async {

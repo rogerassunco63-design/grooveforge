@@ -105,13 +105,14 @@ void main() {
         player: player,
         audio: audio,
         engine: FakeStemEngine(),
-        fetch: (model, _, _) async => model.fileName,
       );
       SongAnalyser.instance = SongAnalyser(
         library: library,
         audio: audio,
         engine: FakeSongAnalysisEngine(),
         fetch: (model) async => model.fileName,
+        // As before the chords were first asked for.
+        isPresent: (_) async => false,
       );
       final songs = await library.add([
         for (final name in ['Abertura', 'Balada', 'Forró', 'Solo', 'Valsa'])
@@ -359,6 +360,7 @@ void main() {
           player.setStretch(semitones: 2, speed: 0.5);
           await tester.pump();
           expect(chord('Bm'), findsWidgets);
+          expect(chord('D  +2'), findsOneWidget);
           expect(find.textContaining('Tom D'), findsOneWidget);
           expect(find.textContaining('50 BPM'), findsOneWidget);
 

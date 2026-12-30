@@ -10,17 +10,13 @@ import 'song_audio.dart';
 import 'song_library.dart';
 import 'song_player.dart';
 import 'stem_engine.dart';
-import 'stem_model.dart';
 
 /// What the separator is doing.
 enum StemStage {
-  /// Downloading the network, the first time only.
-  downloading,
-
   /// Converting the song for it.
   preparing,
 
-  /// Splitting the song, which takes about as long as playing it.
+  /// Splitting the song, which takes some minutes.
   separating,
 
   /// Converting the instruments for the player.
@@ -28,26 +24,20 @@ enum StemStage {
 }
 
 /// How a separation ended.
-enum StemResult { done, cancelled, noNetwork, failed }
+enum StemResult { done, cancelled, failed }
 
 /// Splits songs into their instruments, one at a time, while the player plays
 /// and the instruments are played.
 class StemSeparator extends ChangeNotifier {
   /// Creates a separator for the songs of [player]; tests give their own
-  /// engine and network.
+  /// engine.
   StemSeparator({
     SongPlayer? player,
     SongAudio? audio,
     StemEngine engine = const StemEngine(),
-    Future<String?> Function(
-      StemModel model,
-      ValueChanged<double> onProgress,
-      ValueGetter<bool> isCancelled,
-    )? fetch,
   })  : _player = player,
         _audio = audio ?? SongAudio(),
-        _engine = engine,
-        _fetch = fetch ?? _download;
+        _engine = engine;
 
   /// The app's own instance.
   static StemSeparator instance = StemSeparator();
@@ -58,18 +48,6 @@ class StemSeparator extends ChangeNotifier {
   final SongPlayer? _player;
   final SongAudio _audio;
   final StemEngine _engine;
-  final Future<String?> Function(
-    StemModel,
-    ValueChanged<double>,
-    ValueGetter<bool>,
-  ) _fetch;
-
-  static Future<String?> _download(
-    StemModel model,
-    ValueChanged<double> onProgress,
-    ValueGetter<bool> isCancelled,
-  ) =>
-      model.fetch(onProgress: onProgress, isCancelled: isCancelled);
 
   SongPlayer get _songs => _player ?? SongPlayer.instance;
   SongLibrary get _library => _songs.library;
@@ -77,6 +55,9 @@ class StemSeparator extends ChangeNotifier {
   String? _songId;
   StemStage _stage = StemStage.preparing;
   double _progress = 0;
+
+  /// Runs since the first window of the song.
+  final Stopwatch _elapsed = Stopwatch();
   bool _isCancelled = false;
 
   /// Whether songs can be split on this device.
@@ -90,11 +71,12 @@ class StemSeparator extends ChangeNotifier {
   /// How far the stage is, from 0 to 1.
   double get progress => _progress;
 
-  /// Whether the network has yet to be downloaded.
-  Future<bool> needsDownload() async => !await (await _model()).isPresent();
-
-  Future<StemModel> _model() async =>
-      StemModel.forMemory(await _engine.totalMemory());
+  /// How long the separation still takes at the pace so far, or null while
+  /// that is not known.
+  Duration? get timeLeft {
+    if (_stage != StemStage.separating || _progress <= 0) return null;
+    return _elapsed.elapsed * ((1 - _progress) / _progress);
+  }
 
   /// Stops the separation under way.
   void cancel() {
@@ -112,10 +94,6 @@ class StemSeparator extends ChangeNotifier {
     final work = Directory('${(await _library.stemFolder(id)).path}.partial');
     try {
       return await _run(id, work);
-    } on SocketException {
-      return StemResult.noNetwork;
-    } on HttpException {
-      return StemResult.noNetwork;
     } on IOException catch (error) {
       debugPrint('StemSeparator: $error');
       return StemResult.failed;
@@ -132,10 +110,6 @@ class StemSeparator extends ChangeNotifier {
   /// Every stage in turn, in the folder [work], which becomes the song's own
   /// only once all is there.
   Future<StemResult> _run(String id, Directory work) async {
-    _enter(StemStage.downloading);
-    final model = await _fetch(await _model(), _advance, () => _isCancelled);
-    if (model == null || _isCancelled) return StemResult.cancelled;
-
     _enter(StemStage.preparing);
     if (work.existsSync()) await work.delete(recursive: true);
     await work.create(recursive: true);
@@ -149,10 +123,13 @@ class StemSeparator extends ChangeNotifier {
     _enter(StemStage.separating);
     String raw(SongStem stem) => p.join(work.path, '${stem.name}-raw.wav');
     final isDone = await _engine.separate(
-      model: model,
       song: song,
       outputs: SongStem.networkOrder.map(raw).toList(),
-      onProgress: _advance,
+      onProgress: (progress) {
+        // Reading the network, before that, says nothing of the pace.
+        if (progress == 0) _elapsed.reset();
+        _advance(progress);
+      },
     );
     if (!isDone || _isCancelled) return StemResult.cancelled;
 
@@ -187,6 +164,9 @@ class StemSeparator extends ChangeNotifier {
   void _enter(StemStage stage) {
     _stage = stage;
     _progress = 0;
+    _elapsed
+      ..reset()
+      ..start();
     notifyListeners();
   }
 

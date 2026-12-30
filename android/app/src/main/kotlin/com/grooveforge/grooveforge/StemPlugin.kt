@@ -1,6 +1,5 @@
 package com.grooveforge.grooveforge
 
-import android.app.ActivityManager
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -8,6 +7,7 @@ import android.os.Process
 import android.util.Log
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Offers [StemSeparator] to Dart, one song at a time. */
@@ -39,15 +39,8 @@ class StemPlugin(
                 isCancelled.set(true)
                 result.success(null)
             }
-            "totalMemory" -> result.success(totalMemory())
             else -> result.notImplemented()
         }
-    }
-
-    /** Memory of the device, in bytes. */
-    private fun totalMemory(): Long {
-        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return ActivityManager.MemoryInfo().also(manager::getMemoryInfo).totalMem
     }
 
     /** Answers true when done, false when cancelled. */
@@ -56,16 +49,16 @@ class StemPlugin(
             result.error("BUSY", "a song is already being split", null)
             return
         }
-        val model = call.argument<String>("model")!!
         val song = call.argument<String>("song")!!
         val outputs = call.argument<List<String>>("outputs")!!.toTypedArray()
+        deleteOldModels()
         isBusy = true
         isCancelled.set(false)
         Thread {
             Process.setThreadPriority(PRIORITY)
             // Errors too: running out of memory is one.
             val outcome = runCatching {
-                StemSeparator().separate(model, song, outputs, ::report, isCancelled::get)
+                StemSeparator(context.assets, ::report, isCancelled::get).separate(song, outputs)
             }
             mainHandler.post {
                 isBusy = false
@@ -78,6 +71,13 @@ class StemPlugin(
                 )
             }
         }.start()
+    }
+
+    /** Frees what the first test versions downloaded: the network now comes with the app. */
+    private fun deleteOldModels() {
+        File(context.filesDir, "models")
+            .listFiles { file -> file.name.startsWith("demucs_") }
+            ?.forEach { it.delete() }
     }
 
     private fun report(done: Int, total: Int) {

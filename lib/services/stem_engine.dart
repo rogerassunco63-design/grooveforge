@@ -14,16 +14,11 @@ class StemEngine {
   /// Whether songs can be split on this platform.
   bool get isSupported => !kIsWeb && Platform.isAndroid;
 
-  /// Memory of the device, in bytes.
-  Future<int> totalMemory() async =>
-      await _channel.invokeMethod<int>('totalMemory') ?? 0;
-
-  /// Splits [song], a stereo WAV at 44.1 kHz, into [outputs], with the network
-  /// at [model]. Reports how far it is through [onProgress], up to 1.
+  /// Splits [song], a stereo WAV at 44.1 kHz, into [outputs]. Reports how far
+  /// it is through [onProgress], from 0, once the network is ready, to 1.
   ///
   /// Returns false when cancelled; throws a [PlatformException] on failure.
   Future<bool> separate({
-    required String model,
     required String song,
     required List<String> outputs,
     required ValueChanged<double> onProgress,
@@ -35,7 +30,6 @@ class StemEngine {
     });
     try {
       final isDone = await _channel.invokeMethod<bool>('separate', {
-        'model': model,
         'song': song,
         'outputs': outputs,
       });

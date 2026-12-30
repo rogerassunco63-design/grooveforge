@@ -31,6 +31,7 @@ class SongLibrary extends ChangeNotifier {
   Directory? _root;
   Future<void>? _loading;
   Timer? _saveTimer;
+  Future<void> _saving = Future.value();
 
   final Map<String, Song> _songs = {};
   final List<String> _folders = [];
@@ -249,10 +250,17 @@ class SongLibrary extends ChangeNotifier {
     _saveTimer = Timer(const Duration(milliseconds: 500), save);
   }
 
-  /// Writes the library now. Through another file, so that a phone going flat
-  /// halfway leaves the old one whole.
-  Future<void> save() async {
+  /// Writes the library now, after any writing under way: two at once would
+  /// take each other's file.
+  Future<void> save() {
     _saveTimer?.cancel();
+    // One that failed, with the device full, does not stop the next.
+    return _saving = _saving.then((_) => _write(), onError: (_) => _write());
+  }
+
+  /// Through another file, so that a phone going flat halfway leaves the old
+  /// one whole.
+  Future<void> _write() async {
     final file = await _indexFile();
     final draft = File('${file.path}.new');
     await draft.writeAsString(

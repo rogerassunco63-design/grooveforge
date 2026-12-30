@@ -8,6 +8,7 @@ import '../services/file_picker_service.dart';
 import '../services/mixer_controls.dart';
 import '../services/platform_media_decoder.dart';
 import '../services/rack_state.dart';
+import '../services/song_analyser.dart';
 import '../services/song_library.dart';
 import '../services/song_player.dart';
 import '../widgets/mixer/mixer_learn_strip.dart';
@@ -39,14 +40,28 @@ class _PlayerScreenState extends State<PlayerScreen> {
   SongShelf _shelf = SongLibrary.all;
   bool _isAdding = false;
 
+  /// Id of the song last seen open.
+  String? _shown;
+
   @override
   void initState() {
     super.initState();
     _player.library.load();
+    _player.addListener(_findKey);
+  }
+
+  /// Has a song just opened listened to, for its key and chords. Once it is
+  /// ready to play, which comes first.
+  void _findKey() {
+    final id = _player.song?.id;
+    if (id == null || id == _shown || _player.isOpening) return;
+    _shown = id;
+    SongAnalyser.instance.prepare(id);
   }
 
   @override
   void dispose() {
+    _player.removeListener(_findKey);
     _controls.setLearning(false);
     super.dispose();
   }
@@ -88,7 +103,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: Listenable.merge([_player, _controls]),
+        listenable: Listenable.merge([_player, _controls, SongAnalyser.instance]),
         builder: (context, _) {
           final size = MediaQuery.sizeOf(context);
           final barHeight = size.height < _short ? 40.0 : null;

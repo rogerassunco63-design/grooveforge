@@ -36,10 +36,12 @@ class SongAnalyser extends ChangeNotifier {
     SongAudio? audio,
     SongAnalysisEngine engine = const SongAnalysisEngine(),
     Future<String> Function(DownloadedModel model)? fetch,
+    Future<bool> Function(DownloadedModel model)? isPresent,
   })  : _library = library ?? SongLibrary.instance,
         _audio = audio ?? SongAudio(),
         _engine = engine,
-        _fetch = fetch ?? _download;
+        _fetch = fetch ?? _download,
+        _isPresent = isPresent ?? ((model) => model.isPresent());
 
   /// The app's own instance.
   static SongAnalyser instance = SongAnalyser();
@@ -48,6 +50,7 @@ class SongAnalyser extends ChangeNotifier {
   final SongAudio _audio;
   final SongAnalysisEngine _engine;
   final Future<String> Function(DownloadedModel) _fetch;
+  final Future<bool> Function(DownloadedModel) _isPresent;
 
   static Future<String> _download(DownloadedModel model) async =>
       // Never null: that is for one that is cancelled.
@@ -95,6 +98,19 @@ class SongAnalyser extends ChangeNotifier {
       debugPrint('SongAnalyser: damaged file: $error');
     }
   }
+
+  /// Reads what was found in the song [id] or, if nothing was yet, listens to
+  /// it, once the networks are on the device: downloading them is asked for by
+  /// opening the chords.
+  Future<void> prepare(String id) async {
+    await load(id);
+    if (_known[id] == null && await _isReady()) await analyse(id);
+  }
+
+  Future<bool> _isReady() async =>
+      isSupported &&
+      await _isPresent(SongAnalysisEngine.beatModel) &&
+      await _isPresent(SongAnalysisEngine.chordModel);
 
   /// Listens to the song [id]. Only one at a time: with another under way, it
   /// does nothing.

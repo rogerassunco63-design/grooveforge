@@ -4,7 +4,6 @@ import '../../l10n/app_localizations.dart';
 import '../../models/song.dart';
 import '../../screens/stems_screen.dart';
 import '../../services/song_player.dart';
-import '../../services/stem_model.dart';
 import '../../services/stem_separator.dart';
 
 /// Splits the song into its instruments, shows how far that is, then opens
@@ -28,17 +27,14 @@ class SplitButton extends StatelessWidget {
   Future<void> _split(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final needsDownload = await _separator.needsDownload();
-    if (!context.mounted) return;
     final agrees = await showDialog<bool>(
       context: context,
-      builder: (_) => _SplitDialog(song: song, needsDownload: needsDownload),
+      builder: (_) => _SplitDialog(song: song),
     );
     if (agrees != true) return;
     final result = await _separator.separate(song.id);
     final message = switch (result) {
       StemResult.done => l10n.stemsDone(song.title),
-      StemResult.noNetwork => l10n.stemsNoNetwork,
       StemResult.failed => l10n.stemsFailed,
       StemResult.cancelled => null,
     };
@@ -91,22 +87,28 @@ class _SplitProgress extends StatelessWidget {
     final isKnown = separator.stage != StemStage.preparing;
     final percent = l10n.playerPercent((separator.progress * 100).floor());
     final name = switch (separator.stage) {
-      StemStage.downloading => l10n.stemsDownloading,
       StemStage.preparing => l10n.playerPreparing,
       StemStage.separating => l10n.stemsSeparating,
       StemStage.finishing => l10n.stemsFinishing,
     };
+    final timeLeft = separator.timeLeft;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 120,
+          width: 130,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(isKnown ? '$name $percent' : name),
+                child: Text(
+                  [
+                    isKnown ? '$name $percent' : name,
+                    if (timeLeft != null)
+                      l10n.stemsTimeLeft((timeLeft.inSeconds / 60).ceil()),
+                  ].join(' · '),
+                ),
               ),
               const SizedBox(height: 4),
               LinearProgressIndicator(
@@ -128,10 +130,9 @@ class _SplitProgress extends StatelessWidget {
 
 /// Asks before splitting: it takes time, battery and room.
 class _SplitDialog extends StatelessWidget {
-  const _SplitDialog({required this.song, required this.needsDownload});
+  const _SplitDialog({required this.song});
 
   final Song song;
-  final bool needsDownload;
 
   /// Room the six instruments take, in megabytes: stereo, 16 bits, 48 kHz.
   int get _megabytes =>
@@ -149,10 +150,6 @@ class _SplitDialog extends StatelessWidget {
           Text(l10n.stemsSplitTime),
           const SizedBox(height: 8),
           Text(l10n.stemsSplitRoom(_megabytes)),
-          if (needsDownload) ...[
-            const SizedBox(height: 8),
-            Text(l10n.stemsSplitDownload(StemModel.megabytes)),
-          ],
         ],
       ),
       actions: [

@@ -20,7 +20,6 @@ add_library(audio_input SHARED
     gf_timestretch.c
     gf_wav.c
     gf_aec.c
-    gf_stems.c
 )
 
 find_package(Threads REQUIRED)
@@ -40,9 +39,11 @@ else()
 endif()
 
 if (ANDROID)
-    # Called by StemSeparator.kt and SongAnalyser.kt.
+    # Splits songs into their instruments: a library of its own, only loaded
+    # to do so.
+    add_subdirectory(stem_network)
+    # Called by SongAnalyser.kt.
     target_sources(audio_input PRIVATE
-        gf_stems_jni.c
         gf_song_features.c
         gf_song_features_jni.c
     )

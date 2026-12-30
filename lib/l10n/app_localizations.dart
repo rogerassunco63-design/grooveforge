@@ -2161,7 +2161,7 @@ abstract class AppLocalizations {
   /// No description provided for @stemsSplitTime.
   ///
   /// In en, this message translates to:
-  /// **'Voice, drums, bass, piano, guitar and the rest each get a fader. It can take as long as the song itself: keep the app open and the phone charged. You can go on playing.'**
+  /// **'Voice, drums, bass, piano, guitar and the rest each get a fader. It takes some minutes: keep the app open and the phone charged. You can go on playing.'**
   String get stemsSplitTime;
 
   /// No description provided for @stemsSplitRoom.
@@ -2169,18 +2169,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The tracks take about {megabytes} MB, and can be deleted later.'**
   String stemsSplitRoom(int megabytes);
-
-  /// No description provided for @stemsSplitDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'The first time, {megabytes} MB are downloaded. After that it works without internet.'**
-  String stemsSplitDownload(int megabytes);
-
-  /// No description provided for @stemsDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading'**
-  String get stemsDownloading;
 
   /// No description provided for @stemsSeparating.
   ///
@@ -2193,6 +2181,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Finishing'**
   String get stemsFinishing;
+
+  /// No description provided for @stemsTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String stemsTimeLeft(int minutes);
 
   /// No description provided for @stemsDone.
   ///

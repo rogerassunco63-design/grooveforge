@@ -96,6 +96,11 @@ android {
         }
     }
 
+    androidResources {
+        // The network that splits songs is read in place, not unpacked.
+        noCompress += "mnn"
+    }
+
     externalNativeBuild {
         cmake {
             path = file("../../native_audio/CMakeLists.txt")
@@ -123,7 +128,7 @@ flutter {
 }
 
 dependencies {
-    // Runs the network that splits songs (StemSeparator.kt). MIT.
+    // Runs the networks that find beats and chords (SongAnalyser.kt). MIT.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 }
 
