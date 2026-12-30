@@ -424,9 +424,11 @@ void main() {
           await tester.pump();
           expect(chord('G/B'), findsWidgets);
           await tester.tap(find.text('Avançado'));
-          await tester.pumpAndSettle();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
           await tester.tap(find.text('Básico').last);
-          await tester.pumpAndSettle();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 500));
           expect(chord('G/B'), findsNothing);
           expect(chord('G'), findsWidgets);
         },

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../models/song.dart';
 import '../../models/song_analysis.dart';
@@ -29,10 +30,21 @@ class ChordRow extends StatefulWidget {
   State<ChordRow> createState() => _ChordRowState();
 }
 
-class _ChordRowState extends State<ChordRow> {
+class _ChordRowState extends State<ChordRow>
+    with SingleTickerProviderStateMixin {
   static const double _beatWidth = 54;
 
+  /// Longest the row slides on without news of the song.
+  static const Duration _longestGuess = Duration(milliseconds: 250);
+
   final ScrollController _scroll = ScrollController();
+
+  /// Slides the row at every frame while the song plays. Not an animation of
+  /// the scroll itself: a row being scrolled takes no touch.
+  late final Ticker _ticker = createTicker((_) => _slide());
+
+  /// Time since the player last told where the song is.
+  final Stopwatch _sinceTold = Stopwatch()..start();
 
   /// The beat now sounding, −1 before the first.
   int _now = -1;
@@ -49,29 +61,44 @@ class _ChordRowState extends State<ChordRow> {
   @override
   void dispose() {
     _player.position.removeListener(_follow);
+    _ticker.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  /// Slides the row to where the song is.
+  /// Goes to where the song is said to be.
   void _follow() {
+    _sinceTold.reset();
+    _slide();
+  }
+
+  /// Where the song is by now: it is told ten times a second only.
+  Duration get _position {
+    final told = _player.position.value;
+    if (!_player.isPlaying) return told;
+    final since = _sinceTold.elapsed;
+    final guess = since < _longestGuess ? since : _longestGuess;
+    return told + guess * (_player.song?.speed ?? 1);
+  }
+
+  /// Brings the row to where the song is.
+  void _slide() {
     final analysis = _analysis;
     if (!mounted || analysis == null || !_scroll.hasClients) return;
-    final position = _player.position.value;
+    final position = _position;
     final index = analysis.indexAt(position);
     if (index != _now) setState(() => _now = index);
     final target = _beatWidth * _beatsUntil(analysis, index, position);
-    // The player tells its position ten times a second. In between, the row
-    // glides at the same pace; anything further is a jump.
-    if (_player.isPlaying && (target - _scroll.offset).abs() < _beatWidth) {
-      _scroll.animateTo(
-        target,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.linear,
-      );
-    } else {
-      _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
+    _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
+  }
+
+  /// Slides on its own only while there is something to follow.
+  void _catchUp() {
+    if (!mounted) return;
+    if (_player.isPlaying != _ticker.isActive) {
+      _player.isPlaying ? _ticker.start() : _ticker.stop();
     }
+    _slide();
   }
 
   /// Beats up to [position], with the part of the one under way, [index].
@@ -96,7 +123,7 @@ class _ChordRowState extends State<ChordRow> {
           final analysis = _analysis;
           if (song == null || analysis == null) return const SizedBox.shrink();
           // Another song, or its chords just found: to where it already is.
-          WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
+          WidgetsBinding.instance.addPostFrameCallback((_) => _catchUp());
           return SizedBox(
             height: widget.height,
             child: Row(

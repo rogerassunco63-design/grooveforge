@@ -108,7 +108,7 @@ class _Upright extends StatelessWidget {
               children: [
                 const Flexible(child: ChordsButton()),
                 const SizedBox(width: 12),
-                Flexible(child: SplitButton(player: player, song: song)),
+                SplitButton(player: player, song: song),
               ],
             ),
           ),
