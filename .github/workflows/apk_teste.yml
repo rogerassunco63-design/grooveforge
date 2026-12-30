@@ -107,7 +107,11 @@ jobs:
       - name: Network that splits songs
         if: steps.network.outputs.cache-hit != 'true'
         run: |
-          pip install --break-system-packages -q onnx==1.18.0 MNN==3.6.2
+          pip install --break-system-packages -q onnx==1.18.0 MNN==3.6.2 patchelf
+          # Its build for x86 asks for an executable stack, which it does not
+          # need and this system refuses.
+          find "$(python3 -c 'import site; print(site.getusersitepackages())')" -maxdepth 1 -name '_mnncengine*.so' \
+            -exec patchelf --clear-execstack {} +
           python3 tools/stem_model/make_model.py android/app/src/main/assets/stems.mnn
       - run: flutter build apk --release --target-platform android-arm64 --build-number ${{ github.run_number }}
       # Another key would force the player to uninstall, and lose their sounds.
