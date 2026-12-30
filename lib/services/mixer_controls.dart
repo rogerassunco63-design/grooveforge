@@ -4,12 +4,33 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'keyboard_mixer.dart';
+import 'song_player.dart';
 
-/// What a fader, knob or button of a MIDI controller can move in the mixer.
-enum MixerControlKind { volume, pan, on, mute, master }
+/// What a fader, knob or button of a MIDI controller can move: something on a
+/// strip of the mixer, its master, or the song player.
+enum MixerControlKind {
+  volume(isOnStrip: true),
+  pan(isOnStrip: true),
+  on(isOnStrip: true),
+  mute(isOnStrip: true),
+  master,
+  songPlay,
+  songStop,
+  songPrevious,
+  songNext,
+  songBack,
+  songForward,
+  songLoop,
+  songVolume;
 
-/// One thing to move: a [kind], on the strip at [part] (from 0). The master
-/// belongs to no strip and is always on 0.
+  const MixerControlKind({this.isOnStrip = false});
+
+  /// Whether there is one for each strip.
+  final bool isOnStrip;
+}
+
+/// One thing to move: a [kind], on the strip at [part] (from 0). What belongs
+/// to no strip is always on 0.
 typedef MixerControl = ({MixerControlKind kind, int part});
 
 /// One physical control: the controller's name, and the MIDI channel and
@@ -103,7 +124,7 @@ class MixerControls extends ChangeNotifier {
 
   /// The same thing as [control] on the next strip, or null at the end.
   MixerControl? _after(MixerControl control) {
-    if (control.kind == MixerControlKind.master) return null;
+    if (!control.kind.isOnStrip) return null;
     final next = control.part + 1;
     return next < _mixer.parts.length ? (kind: control.kind, part: next) : null;
   }
@@ -130,8 +151,8 @@ class MixerControls extends ChangeNotifier {
 
   /// Moves [control] to [value], 0–127.
   void _move(MixerControl control, ControlSource source, int value) {
-    if (control.kind == MixerControlKind.master) {
-      _mixer.setMaster(value / 127);
+    if (!control.kind.isOnStrip) {
+      _moveOther(control.kind, source, value);
       return;
     }
     // A strip that this mixer does not have.
@@ -146,6 +167,40 @@ class MixerControls extends ChangeNotifier {
         _mixer.update(part.id, (mix) => mix.copyWith(layered: !mix.layered));
       case MixerControlKind.mute when _isPress(source, value):
         _mixer.update(part.id, (mix) => mix.copyWith(muted: !mix.muted));
+      case _:
+        break;
+    }
+  }
+
+  /// Moves the master or the song player.
+  void _moveOther(MixerControlKind kind, ControlSource source, int value) {
+    final player = SongPlayer.instance;
+    if (kind == MixerControlKind.master) {
+      _mixer.setMaster(value / 127);
+    } else if (kind == MixerControlKind.songVolume) {
+      player.setVolume(value);
+    } else if (_isPress(source, value)) {
+      _press(kind, player);
+    }
+  }
+
+  /// Does what the button [kind] of the song player does on screen.
+  void _press(MixerControlKind kind, SongPlayer player) {
+    switch (kind) {
+      case MixerControlKind.songPlay:
+        player.toggle();
+      case MixerControlKind.songStop:
+        player.stop();
+      case MixerControlKind.songPrevious:
+        player.previous();
+      case MixerControlKind.songNext:
+        player.next();
+      case MixerControlKind.songBack:
+        player.seekBy(-SongPlayer.skip);
+      case MixerControlKind.songForward:
+        player.seekBy(SongPlayer.skip);
+      case MixerControlKind.songLoop:
+        player.stepLoop();
       case _:
         break;
     }

@@ -57,8 +57,8 @@ static constexpr int kMaxFrames = 4096;
 /// four Riff guitars; 108–115: the eight Chips (see OBOE_BUS_SLOT_* in
 /// oboe_stream_android.h).
 ///
-/// Array size: (kMaxBusSlot + 1) * sizeof(SfInsertChain) ≈ 116 * 140 bytes ≈ 16 KB.
-static constexpr int kMaxBusSlot = 115;
+/// Array size: (kMaxBusSlot + 1) * sizeof(SfInsertChain) ≈ 117 * 140 bytes ≈ 16 KB.
+static constexpr int kMaxBusSlot = 116;
 
 // ── Per-keyboard insert chain storage ─────────────────────────────────────────
 

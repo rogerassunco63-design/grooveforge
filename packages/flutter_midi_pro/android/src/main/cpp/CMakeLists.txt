@@ -95,6 +95,8 @@ add_library(native-lib SHARED
         native-lib.cpp
         # SFZ instruments, through sfizz.
         ../../../../../../native_audio/gf_sfz.cpp
+        # Songs and backing tracks, played under the instruments.
+        ../../../../../../native_audio/gf_player.cpp
         gfpa_audio_android.cpp
         oboe_stream_android.cpp
         # Optional direct USB output: streams the bus to a USB DAC that
@@ -151,6 +153,7 @@ target_include_directories(native-lib PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../flutter_vst3/dart_vst_host/native/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../native_audio
+        ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../../native_audio/third_party/signalsmith
 )
 
 # Link everything alltogether. Notice that native-lib should be the first element in the list.

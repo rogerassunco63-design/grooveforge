@@ -66,6 +66,10 @@ extern "C" {
 /// them the same way as the Riff ones.
 #define OBOE_BUS_SLOT_CHIP_FIRST 108
 
+/// Fixed bus slot ID for the song player (gf_player.h). Mirrored in
+/// song_audio_native.dart.
+#define OBOE_BUS_SLOT_SONG       116
+
 // ── Generic audio source render callback ─────────────────────────────────────
 
 /// Render callback type for a generic audio source.

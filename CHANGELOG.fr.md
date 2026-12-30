@@ -8,6 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Morceaux, sur Android : le bouton MP3 de la table de mixage ouvre un lecteur de fichiers MP3, WAV, FLAC et M4A, entendus sous les instruments, avec leur propre niveau. Une bibliothèque avec dossiers, favoris, setlists et recherche ; la vitesse et la tonalité, chacune sans changer l'autre ; un passage à répéter ; chaque bouton peut être associé à un contrôleur MIDI. Le morceau continue dans la table de mixage, qui l'affiche sur une ligne.
 - Table de mixage : une partie change de place quand on maintient son nom et qu'on la glisse, ou avec les flèches de ses réglages.
 - Table de mixage : chaque partie affiche sa première et sa dernière touche. On les touche pour partager le clavier, en jouant les touches voulues.
 - Table de mixage : jusqu'à quinze sons, six par page. On tourne la page en glissant le doigt ou avec les flèches.
@@ -35,6 +36,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 
 ### Architecture
+- `gf_player.cpp`/`.h` : le lecteur de morceaux. Un thread lit, mixe et étire (Signalsmith Stretch, MIT, inclus) un dixième de seconde à l'avance, jusqu'à huit pistes depuis une seule position ; le thread audio ne fait que copier. `gf_player_smoke_test`.
 - `gf_fluid_fade.c`/`.h` : fait de la place dans un synthé FluidSynth par des fondus rapides, compilé dans la bibliothèque sur Android. `gf_fluid_fade_smoke_test`, dans `native_audio/fluid_test`.
 - `gf_sfz.cpp`/`.h` : les instruments SFZ via sfizz (BSD-2, un sous-module), alimentés par une file que le thread audio lit sans attendre, sur le bus audio à côté de FluidSynth. `gf_sfz_smoke_test`, dans `native_audio/sfz_test`.
 - Android : les instruments réutilisent les emplacements libérés du bus audio. Une session qui changeait de soundfont une centaine de fois arrivait sur celui du Theremin.

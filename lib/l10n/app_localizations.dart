@@ -1852,6 +1852,246 @@ abstract class AppLocalizations {
   /// **'The copy could not be read or written.'**
   String get mixerBackupFailed;
 
+  /// No description provided for @playerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'MP3'**
+  String get playerButton;
+
+  /// No description provided for @playerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Songs'**
+  String get playerTitle;
+
+  /// No description provided for @playerAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add songs'**
+  String get playerAdd;
+
+  /// No description provided for @playerSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get playerSearch;
+
+  /// No description provided for @playerAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get playerAll;
+
+  /// No description provided for @playerFavourites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get playerFavourites;
+
+  /// No description provided for @playerFavourite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get playerFavourite;
+
+  /// No description provided for @playerNewFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get playerNewFolder;
+
+  /// No description provided for @playerNewSetlist.
+  ///
+  /// In en, this message translates to:
+  /// **'New setlist'**
+  String get playerNewSetlist;
+
+  /// No description provided for @playerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No song here yet.'**
+  String get playerEmpty;
+
+  /// No description provided for @playerChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a song to play.'**
+  String get playerChoose;
+
+  /// No description provided for @playerPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the song…'**
+  String get playerPreparing;
+
+  /// No description provided for @playerUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not be read.'**
+  String playerUnreadable(String name);
+
+  /// No description provided for @playerPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playerPlay;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get playerPause;
+
+  /// No description provided for @playerStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get playerStop;
+
+  /// No description provided for @playerPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get playerPrevious;
+
+  /// No description provided for @playerNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get playerNext;
+
+  /// No description provided for @playerBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 s'**
+  String get playerBack;
+
+  /// No description provided for @playerForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 s'**
+  String get playerForward;
+
+  /// No description provided for @playerSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get playerSpeed;
+
+  /// No description provided for @playerSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower'**
+  String get playerSlower;
+
+  /// No description provided for @playerFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster'**
+  String get playerFaster;
+
+  /// No description provided for @playerKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key'**
+  String get playerKey;
+
+  /// No description provided for @playerPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} %'**
+  String playerPercent(int percent);
+
+  /// No description provided for @playerLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get playerLoop;
+
+  /// No description provided for @playerLoopFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From here'**
+  String get playerLoopFrom;
+
+  /// No description provided for @playerLoopTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To here'**
+  String get playerLoopTo;
+
+  /// No description provided for @playerLoopOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop off'**
+  String get playerLoopOff;
+
+  /// No description provided for @playerEndStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at the end'**
+  String get playerEndStop;
+
+  /// No description provided for @playerEndRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat this song'**
+  String get playerEndRepeat;
+
+  /// No description provided for @playerEndNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on to the next'**
+  String get playerEndNext;
+
+  /// No description provided for @playerMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to a folder'**
+  String get playerMoveTo;
+
+  /// No description provided for @playerNoFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'No folder'**
+  String get playerNoFolder;
+
+  /// No description provided for @playerAddToSetlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a setlist'**
+  String get playerAddToSetlist;
+
+  /// No description provided for @playerOffSetlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off the setlist'**
+  String get playerOffSetlist;
+
+  /// No description provided for @playerDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String playerDeleteTitle(String name);
+
+  /// No description provided for @playerDeleteSong.
+  ///
+  /// In en, this message translates to:
+  /// **'The app\'s copy is deleted from the device.'**
+  String get playerDeleteSong;
+
+  /// No description provided for @playerDeleteShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'The songs stay in the library.'**
+  String get playerDeleteShelf;
+
+  /// No description provided for @playerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get playerName;
+
   /// No description provided for @rackTitle.
   ///
   /// In en, this message translates to:

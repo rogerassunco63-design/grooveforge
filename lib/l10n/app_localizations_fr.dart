@@ -1015,6 +1015,133 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixerBackupFailed => 'La copie n\'a pas pu être lue ou écrite.';
 
   @override
+  String get playerButton => 'MP3';
+
+  @override
+  String get playerTitle => 'Morceaux';
+
+  @override
+  String get playerAdd => 'Ajouter des morceaux';
+
+  @override
+  String get playerSearch => 'Rechercher';
+
+  @override
+  String get playerAll => 'Tous';
+
+  @override
+  String get playerFavourites => 'Favoris';
+
+  @override
+  String get playerFavourite => 'Favori';
+
+  @override
+  String get playerNewFolder => 'Nouveau dossier';
+
+  @override
+  String get playerNewSetlist => 'Nouvelle setlist';
+
+  @override
+  String get playerEmpty => 'Aucun morceau ici pour l\'instant.';
+
+  @override
+  String get playerChoose => 'Choisissez un morceau à jouer.';
+
+  @override
+  String get playerPreparing => 'Préparation du morceau…';
+
+  @override
+  String playerUnreadable(String name) {
+    return '$name n\'a pas pu être lu.';
+  }
+
+  @override
+  String get playerPlay => 'Lecture';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerStop => 'Arrêter';
+
+  @override
+  String get playerPrevious => 'Précédent';
+
+  @override
+  String get playerNext => 'Suivant';
+
+  @override
+  String get playerBack => 'Reculer de 10 s';
+
+  @override
+  String get playerForward => 'Avancer de 10 s';
+
+  @override
+  String get playerSpeed => 'Vitesse';
+
+  @override
+  String get playerSlower => 'Moins vite';
+
+  @override
+  String get playerFaster => 'Plus vite';
+
+  @override
+  String get playerKey => 'Tonalité';
+
+  @override
+  String playerPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get playerLoop => 'Boucle';
+
+  @override
+  String get playerLoopFrom => 'D\'ici';
+
+  @override
+  String get playerLoopTo => 'À ici';
+
+  @override
+  String get playerLoopOff => 'Sans boucle';
+
+  @override
+  String get playerEndStop => 'Arrêter à la fin';
+
+  @override
+  String get playerEndRepeat => 'Répéter ce morceau';
+
+  @override
+  String get playerEndNext => 'Passer au suivant';
+
+  @override
+  String get playerMoveTo => 'Mettre dans un dossier';
+
+  @override
+  String get playerNoFolder => 'Aucun dossier';
+
+  @override
+  String get playerAddToSetlist => 'Ajouter à une setlist';
+
+  @override
+  String get playerOffSetlist => 'Retirer de la setlist';
+
+  @override
+  String playerDeleteTitle(String name) {
+    return 'Supprimer $name ?';
+  }
+
+  @override
+  String get playerDeleteSong =>
+      'La copie de l\'application est supprimée de l\'appareil.';
+
+  @override
+  String get playerDeleteShelf => 'Les morceaux restent dans la bibliothèque.';
+
+  @override
+  String get playerName => 'Nom';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override

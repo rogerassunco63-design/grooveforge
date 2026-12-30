@@ -85,6 +85,19 @@ class FilePickerService {
     );
   }
 
+  /// Opens a file-open dialog where several files can be chosen at once, and
+  /// returns their paths, none if the user cancelled.
+  static Future<List<String>> pickFiles({
+    required List<String> allowedExtensions,
+  }) async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: allowedExtensions,
+      allowMultiple: true,
+    );
+    return result?.paths.nonNulls.toList() ?? const [];
+  }
+
   // ------------------------------------------------------------------
   // Copies left by the picker
   // ------------------------------------------------------------------

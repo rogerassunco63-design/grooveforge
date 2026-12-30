@@ -46,6 +46,12 @@ jobs:
           "$RUNNER_TEMP/sfz/gf_sfz_smoke_test"
           gcc -O2 native_audio/gf_limiter_smoke_test.c native_audio/gf_limiter.c -lm -o "$RUNNER_TEMP/limiter"
           "$RUNNER_TEMP/limiter"
+      # Plays made-up songs, whole and in tracks, and listens to them.
+      - name: Song player
+        if: always()
+        run: |
+          g++ -std=c++17 -O2 -Inative_audio -Inative_audio/third_party/signalsmith native_audio/gf_player*.cpp -lpthread -o "$RUNNER_TEMP/player"
+          "$RUNNER_TEMP/player"
       # Counts the notes a soundfont cuts short under a pedal.
       - name: Soundfont voices
         if: always()

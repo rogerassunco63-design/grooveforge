@@ -10,12 +10,15 @@ import '../services/keyboard_mixer.dart';
 import '../services/mixer_controls.dart';
 import '../services/mixer_preferences.dart';
 import '../services/rack_state.dart';
+import '../services/song_player.dart';
 import '../widgets/mixer/mixer_learn_strip.dart';
 import '../widgets/mixer/mixer_master_strip.dart';
 import '../widgets/mixer/mixer_page_switch.dart';
 import '../widgets/mixer/mixer_sound_picker.dart';
 import '../widgets/mixer/mixer_strip.dart';
+import '../widgets/player/mini_player.dart';
 import 'mixer_scenes_screen.dart';
+import 'player_screen.dart';
 import 'preferences_screen.dart';
 
 /// The mixer: every keyboard of the rack as a strip with a fader, to balance
@@ -48,12 +51,15 @@ class _MixerScreenState extends State<MixerScreen> {
 
   late final KeyboardMixer _mixer = context.read<RackState>().mixer;
 
+  SongPlayer get _player => SongPlayer.instance;
+
   MixerPreferences get _preferences => MixerPreferences.instance;
 
   @override
   void initState() {
     super.initState();
     _mixer.controls.addListener(_followSelection);
+    if (_player.isSupported) _player.load();
   }
 
   /// Turns to the page of the strip now waiting for a control: linking moves
@@ -62,7 +68,7 @@ class _MixerScreenState extends State<MixerScreen> {
     final selected = _mixer.controls.selected;
     if (selected == _followed) return;
     _followed = selected;
-    if (selected == null || selected.kind == MixerControlKind.master) return;
+    if (selected == null || !selected.kind.isOnStrip) return;
     final page = selected.part ~/ KeyboardMixer.pageSize;
     if (page != _page) _turnTo(page);
   }
@@ -113,6 +119,12 @@ class _MixerScreenState extends State<MixerScreen> {
         MaterialPageRoute<void>(builder: (_) => const MixerScenesScreen()),
       );
 
+  /// Opens the song player over the mixer.
+  void _openPlayer() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const PlayerScreen()),
+      );
+
   /// Opens the app's preferences over the mixer.
   void _openPreferences() => Navigator.push(
         context,
@@ -133,6 +145,7 @@ class _MixerScreenState extends State<MixerScreen> {
           context.read<RackState>(),
           _mixer,
           _mixer.controls,
+          _player,
         ]),
         builder: (context, _) => _buildScreen(context),
       );
@@ -152,7 +165,12 @@ class _MixerScreenState extends State<MixerScreen> {
     final isWide = size.width >= _wideBar;
     return Scaffold(
       appBar: _mixer.controls.isLearning
-          ? _learningBar(context, size, isWide ? switcher : null)
+          ? buildLearningBar(
+              context,
+              _mixer.controls,
+              height: _barHeight(size),
+              switcher: isWide ? switcher : null,
+            )
           : _bar(context, size, isWide ? switcher : null),
       body: SafeArea(
         top: false,
@@ -163,6 +181,8 @@ class _MixerScreenState extends State<MixerScreen> {
                 children: [
                   Expanded(child: _buildPages(strips, pageCount)),
                   if (!isWide && switcher != null) switcher,
+                  if (!isWide && _player.song != null)
+                    MiniPlayer(player: _player, onOpen: _openPlayer),
                 ],
               ),
             ),
@@ -225,6 +245,24 @@ class _MixerScreenState extends State<MixerScreen> {
     );
   }
 
+  /// Width from which the buttons of the title bar have their name beside.
+  static const double _namedButtons = 400;
+
+  /// A button of the title bar, with its [name] where there is room.
+  Widget _barButton(
+    Size size,
+    IconData icon,
+    String name,
+    VoidCallback onPressed,
+  ) =>
+      size.width >= _namedButtons
+          ? TextButton.icon(
+              onPressed: onPressed,
+              icon: Icon(icon),
+              label: Text(name),
+            )
+          : IconButton(onPressed: onPressed, icon: Icon(icon), tooltip: name);
+
   /// Height of the title bar, or null for the usual one.
   double? _barHeight(Size size) => size.height < _shortHeight ? 40 : null;
 
@@ -233,14 +271,20 @@ class _MixerScreenState extends State<MixerScreen> {
     final l10n = AppLocalizations.of(context)!;
     return AppBar(
       toolbarHeight: _barHeight(size),
-      title: Text(l10n.mixerTitle),
+      titleSpacing: 0,
+      // The song playing takes the place of the title, where there is room:
+      // a bar of its own would take height from the faders.
+      title: size.width >= _wideBar && _player.song != null
+          ? MiniPlayer(player: _player, onOpen: _openPlayer)
+          : Padding(
+              padding: const EdgeInsets.only(left: 16),
+              child: Text(l10n.mixerTitle),
+            ),
       actions: [
         if (switcher != null) switcher,
-        TextButton.icon(
-          onPressed: _openScenes,
-          icon: const Icon(Icons.grid_view),
-          label: Text(l10n.mixerScenes),
-        ),
+        if (_player.isSupported)
+          _barButton(size, Icons.music_note, l10n.playerButton, _openPlayer),
+        _barButton(size, Icons.grid_view, l10n.mixerScenes, _openScenes),
         IconButton(
           icon: const Icon(Icons.settings_input_component),
           tooltip: l10n.mixerLearn,
@@ -256,36 +300,6 @@ class _MixerScreenState extends State<MixerScreen> {
           icon: const Icon(Icons.settings),
           tooltip: l10n.synthTooltipSettings,
           onPressed: _openPreferences,
-        ),
-      ],
-    );
-  }
-
-  /// The title bar while linking: what to do now, and the way out.
-  AppBar _learningBar(BuildContext context, Size size, Widget? switcher) {
-    final l10n = AppLocalizations.of(context)!;
-    final controls = _mixer.controls;
-    final selected = controls.selected;
-    final canUnlink = selected != null && controls.ccsOf(selected).isNotEmpty;
-    return AppBar(
-      automaticallyImplyLeading: false,
-      toolbarHeight: _barHeight(size),
-      title: Text(
-        selected == null ? l10n.mixerLearnChoose : l10n.mixerLearnMove,
-        maxLines: 2,
-        style: const TextStyle(fontSize: 14),
-      ),
-      actions: [
-        if (switcher != null) switcher,
-        if (canUnlink)
-          IconButton(
-            icon: const Icon(Icons.link_off),
-            tooltip: l10n.mixerLearnClear,
-            onPressed: () => controls.unlink(selected),
-          ),
-        TextButton(
-          onPressed: () => controls.setLearning(false),
-          child: Text(l10n.actionDone),
         ),
       ],
     );

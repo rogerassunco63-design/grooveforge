@@ -42,18 +42,18 @@ int gf_media_can_decode(const char* path) {
     return 1;
 }
 
-/// Writes a mono 16-bit WAV header with placeholder sizes.
-static FILE* wav_begin(const char* path, int sample_rate) {
+/// Writes a 16-bit WAV header with placeholder sizes.
+static FILE* wav_begin(const char* path, int sample_rate, int channels) {
     FILE* f = fopen(path, "wb");
     if (!f) return NULL;
-    const uint32_t byte_rate = (uint32_t)sample_rate * 2u;
+    const uint32_t byte_rate = (uint32_t)(sample_rate * channels) * 2u;
     unsigned char h[44];
     memcpy(h, "RIFF", 4);
     memset(h + 4, 0, 4);
     memcpy(h + 8, "WAVEfmt ", 8);
     h[16] = 16; h[17] = 0; h[18] = 0; h[19] = 0;
     h[20] = 1;  h[21] = 0;
-    h[22] = 1;  h[23] = 0;
+    h[22] = (unsigned char)channels;  h[23] = 0;
     h[24] = (unsigned char)(sample_rate & 0xFF);
     h[25] = (unsigned char)((sample_rate >> 8) & 0xFF);
     h[26] = (unsigned char)((sample_rate >> 16) & 0xFF);
@@ -62,7 +62,7 @@ static FILE* wav_begin(const char* path, int sample_rate) {
     h[29] = (unsigned char)((byte_rate >> 8) & 0xFF);
     h[30] = (unsigned char)((byte_rate >> 16) & 0xFF);
     h[31] = (unsigned char)((byte_rate >> 24) & 0xFF);
-    h[32] = 2;  h[33] = 0;
+    h[32] = (unsigned char)(channels * 2);  h[33] = 0;
     h[34] = 16; h[35] = 0;
     memcpy(h + 36, "data", 4);
     memset(h + 40, 0, 4);
@@ -71,8 +71,8 @@ static FILE* wav_begin(const char* path, int sample_rate) {
 }
 
 /// Patches the two size fields and closes.
-static void wav_end(FILE* f, int64_t frames) {
-    const uint32_t data_bytes = (uint32_t)(frames * 2);
+static void wav_end(FILE* f, int64_t frames, int channels) {
+    const uint32_t data_bytes = (uint32_t)(frames * channels * 2);
     const uint32_t riff_bytes = data_bytes + 36u;
     unsigned char b[4];
     b[0] = (unsigned char)(riff_bytes & 0xFF);
@@ -91,20 +91,28 @@ static void wav_end(FILE* f, int64_t frames) {
 }
 
 int64_t gf_media_to_mono_wav(const char* src, const char* dst, int sample_rate) {
+    return gf_media_to_wav(src, dst, sample_rate, 1);
+}
+
+int64_t gf_media_to_wav(const char* src, const char* dst, int sample_rate,
+                        int channels) {
     if (!src || !dst || sample_rate <= 0) return -1;
+    if (channels < 1 || channels > 2) return -1;
 
     // The decoder is asked for the exact shape the engine streams, so
     // resampling, channel folding and format conversion all happen inside
     // miniaudio rather than in a hand-written loop here.
-    ma_decoder_config cfg = ma_decoder_config_init(ma_format_s16, 1,
+    ma_decoder_config cfg = ma_decoder_config_init(ma_format_s16,
+                                                   (ma_uint32)channels,
                                                    (ma_uint32)sample_rate);
     ma_decoder dec;
     if (ma_decoder_init_file(src, &cfg, &dec) != MA_SUCCESS) return -2;
 
-    FILE* out = wav_begin(dst, sample_rate);
+    FILE* out = wav_begin(dst, sample_rate, channels);
     if (!out) { ma_decoder_uninit(&dec); return -3; }
 
-    int16_t* buf = (int16_t*)malloc(sizeof(int16_t) * GF_IMPORT_CHUNK);
+    int16_t* buf = (int16_t*)malloc(sizeof(int16_t) * GF_IMPORT_CHUNK *
+                                    (size_t)channels);
     if (!buf) { fclose(out); ma_decoder_uninit(&dec); return -3; }
 
     int64_t total = 0;
@@ -113,7 +121,7 @@ int64_t gf_media_to_mono_wav(const char* src, const char* dst, int sample_rate) 
         const ma_result rc =
             ma_decoder_read_pcm_frames(&dec, buf, GF_IMPORT_CHUNK, &got);
         if (got > 0) {
-            if (fwrite(buf, 2, (size_t)got, out) != (size_t)got) {
+            if (fwrite(buf, (size_t)channels * 2, (size_t)got, out) != (size_t)got) {
                 free(buf);
                 fclose(out);
                 ma_decoder_uninit(&dec);
@@ -127,7 +135,7 @@ int64_t gf_media_to_mono_wav(const char* src, const char* dst, int sample_rate) 
     }
 
     free(buf);
-    wav_end(out, total);
+    wav_end(out, total, channels);
     ma_decoder_uninit(&dec);
     return total;
 }

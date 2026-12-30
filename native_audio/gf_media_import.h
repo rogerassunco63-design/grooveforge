@@ -54,6 +54,12 @@ int gf_media_can_decode(const char* path);
 /// destination).
 int64_t gf_media_to_mono_wav(const char* src, const char* dst, int sample_rate);
 
+/// Decodes [src] into [dst] as 16-bit WAV at [sample_rate], in one or two
+/// [channels]. Same returns as [gf_media_to_mono_wav], which is this in one:
+/// a song played for itself, rather than to rehearse over, stays in stereo.
+int64_t gf_media_to_wav(const char* src, const char* dst, int sample_rate,
+                        int channels);
+
 /// Fills [out] with [bins] peak values covering the whole of a mono 16-bit
 /// WAV, for drawing a waveform.
 ///

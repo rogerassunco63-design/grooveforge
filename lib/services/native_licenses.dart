@@ -12,6 +12,7 @@ import 'package:flutter/services.dart' show rootBundle;
 void registerNativeLicenses() {
   LicenseRegistry.addLicense(_ymfm);
   LicenseRegistry.addLicense(_sfizz);
+  LicenseRegistry.addLicense(_signalsmith);
 }
 
 /// ymfm by Aaron Giles (BSD-3-Clause): the YM2612 and YM3812 cores of the
@@ -27,4 +28,11 @@ Stream<LicenseEntry> _sfizz() async* {
   final text =
       await rootBundle.loadString('native_audio/third_party/sfizz/LICENSE');
   yield LicenseEntryWithLineBreaks(const ['sfizz'], text);
+}
+
+/// Signalsmith Stretch and Linear (MIT): the player's tempo and key.
+Stream<LicenseEntry> _signalsmith() async* {
+  final text = await rootBundle
+      .loadString('native_audio/third_party/signalsmith/LICENSE.txt');
+  yield LicenseEntryWithLineBreaks(const ['Signalsmith Stretch'], text);
 }

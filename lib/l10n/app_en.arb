@@ -545,6 +545,67 @@
   },
   "mixerBackupInvalid": "This file is not a copy of My sounds.",
   "mixerBackupFailed": "The copy could not be read or written.",
+  "playerButton": "MP3",
+  "playerTitle": "Songs",
+  "playerAdd": "Add songs",
+  "playerSearch": "Search",
+  "playerAll": "All",
+  "playerFavourites": "Favourites",
+  "playerFavourite": "Favourite",
+  "playerNewFolder": "New folder",
+  "playerNewSetlist": "New setlist",
+  "playerEmpty": "No song here yet.",
+  "playerChoose": "Choose a song to play.",
+  "playerPreparing": "Preparing the song…",
+  "playerUnreadable": "{name} could not be read.",
+  "@playerUnreadable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerPlay": "Play",
+  "playerPause": "Pause",
+  "playerStop": "Stop",
+  "playerPrevious": "Previous",
+  "playerNext": "Next",
+  "playerBack": "Back 10 s",
+  "playerForward": "Forward 10 s",
+  "playerSpeed": "Speed",
+  "playerSlower": "Slower",
+  "playerFaster": "Faster",
+  "playerKey": "Key",
+  "playerPercent": "{percent} %",
+  "@playerPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "playerLoop": "Loop",
+  "playerLoopFrom": "From here",
+  "playerLoopTo": "To here",
+  "playerLoopOff": "Loop off",
+  "playerEndStop": "Stop at the end",
+  "playerEndRepeat": "Repeat this song",
+  "playerEndNext": "Go on to the next",
+  "playerMoveTo": "Move to a folder",
+  "playerNoFolder": "No folder",
+  "playerAddToSetlist": "Add to a setlist",
+  "playerOffSetlist": "Take off the setlist",
+  "playerDeleteTitle": "Delete {name}?",
+  "@playerDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerDeleteSong": "The app's copy is deleted from the device.",
+  "playerDeleteShelf": "The songs stay in the library.",
+  "playerName": "Name",
   "rackTitle": "Rack",
   "rackAddPlugin": "Add Plugin",
   "rackAddGrooveForgeKeyboard": "GrooveForge Keyboard",

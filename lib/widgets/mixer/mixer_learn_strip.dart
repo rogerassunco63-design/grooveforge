@@ -15,10 +15,26 @@ class MixerLearnStrip extends StatelessWidget {
     required this.targets,
   });
 
+  /// What the song player offers, in two strips.
+  static const List<List<MixerControl>> songTargets = [
+    [
+      (kind: MixerControlKind.songPlay, part: 0),
+      (kind: MixerControlKind.songStop, part: 0),
+      (kind: MixerControlKind.songPrevious, part: 0),
+      (kind: MixerControlKind.songNext, part: 0),
+    ],
+    [
+      (kind: MixerControlKind.songVolume, part: 0),
+      (kind: MixerControlKind.songLoop, part: 0),
+      (kind: MixerControlKind.songBack, part: 0),
+      (kind: MixerControlKind.songForward, part: 0),
+    ],
+  ];
+
   /// What a part offers, at [part] (from 0).
   static List<MixerControl> targetsOf(int part) => [
         for (final kind in MixerControlKind.values)
-          if (kind != MixerControlKind.master) (kind: kind, part: part),
+          if (kind.isOnStrip) (kind: kind, part: part),
       ];
 
   final MixerControls controls;
@@ -60,6 +76,41 @@ class MixerLearnStrip extends StatelessWidget {
       );
 }
 
+/// The title bar while linking: what to do now, and the way out. [height] is
+/// that of the bar it stands for, and [switcher] what changes pages.
+AppBar buildLearningBar(
+  BuildContext context,
+  MixerControls controls, {
+  double? height,
+  Widget? switcher,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  final selected = controls.selected;
+  final canUnlink = selected != null && controls.ccsOf(selected).isNotEmpty;
+  return AppBar(
+    automaticallyImplyLeading: false,
+    toolbarHeight: height,
+    title: Text(
+      selected == null ? l10n.mixerLearnChoose : l10n.mixerLearnMove,
+      maxLines: 2,
+      style: const TextStyle(fontSize: 14),
+    ),
+    actions: [
+      if (switcher != null) switcher,
+      if (canUnlink)
+        IconButton(
+          icon: const Icon(Icons.link_off),
+          tooltip: l10n.mixerLearnClear,
+          onPressed: () => controls.unlink(selected),
+        ),
+      TextButton(
+        onPressed: () => controls.setLearning(false),
+        child: Text(l10n.actionDone),
+      ),
+    ],
+  );
+}
+
 /// One thing to link, with the control change it answers now.
 class _TargetButton extends StatelessWidget {
   const _TargetButton({required this.controls, required this.target});
@@ -74,6 +125,15 @@ class _TargetButton extends StatelessWidget {
         MixerControlKind.on => (l10n.mixerLayerShort, Icons.power_settings_new),
         MixerControlKind.mute => (l10n.mixerMuteShort, Icons.volume_off),
         MixerControlKind.master => (l10n.mixerVolume, Icons.volume_up),
+        MixerControlKind.songPlay => (l10n.playerPlay, Icons.play_arrow),
+        MixerControlKind.songStop => (l10n.playerStop, Icons.stop),
+        MixerControlKind.songPrevious =>
+          (l10n.playerPrevious, Icons.skip_previous),
+        MixerControlKind.songNext => (l10n.playerNext, Icons.skip_next),
+        MixerControlKind.songBack => (l10n.playerBack, Icons.replay_10),
+        MixerControlKind.songForward => (l10n.playerForward, Icons.forward_10),
+        MixerControlKind.songLoop => (l10n.playerLoop, Icons.repeat),
+        MixerControlKind.songVolume => (l10n.mixerVolume, Icons.volume_up),
       };
 
   @override

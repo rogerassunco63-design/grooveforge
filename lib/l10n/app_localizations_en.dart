@@ -1009,6 +1009,132 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mixerBackupFailed => 'The copy could not be read or written.';
 
   @override
+  String get playerButton => 'MP3';
+
+  @override
+  String get playerTitle => 'Songs';
+
+  @override
+  String get playerAdd => 'Add songs';
+
+  @override
+  String get playerSearch => 'Search';
+
+  @override
+  String get playerAll => 'All';
+
+  @override
+  String get playerFavourites => 'Favourites';
+
+  @override
+  String get playerFavourite => 'Favourite';
+
+  @override
+  String get playerNewFolder => 'New folder';
+
+  @override
+  String get playerNewSetlist => 'New setlist';
+
+  @override
+  String get playerEmpty => 'No song here yet.';
+
+  @override
+  String get playerChoose => 'Choose a song to play.';
+
+  @override
+  String get playerPreparing => 'Preparing the song…';
+
+  @override
+  String playerUnreadable(String name) {
+    return '$name could not be read.';
+  }
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerStop => 'Stop';
+
+  @override
+  String get playerPrevious => 'Previous';
+
+  @override
+  String get playerNext => 'Next';
+
+  @override
+  String get playerBack => 'Back 10 s';
+
+  @override
+  String get playerForward => 'Forward 10 s';
+
+  @override
+  String get playerSpeed => 'Speed';
+
+  @override
+  String get playerSlower => 'Slower';
+
+  @override
+  String get playerFaster => 'Faster';
+
+  @override
+  String get playerKey => 'Key';
+
+  @override
+  String playerPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get playerLoop => 'Loop';
+
+  @override
+  String get playerLoopFrom => 'From here';
+
+  @override
+  String get playerLoopTo => 'To here';
+
+  @override
+  String get playerLoopOff => 'Loop off';
+
+  @override
+  String get playerEndStop => 'Stop at the end';
+
+  @override
+  String get playerEndRepeat => 'Repeat this song';
+
+  @override
+  String get playerEndNext => 'Go on to the next';
+
+  @override
+  String get playerMoveTo => 'Move to a folder';
+
+  @override
+  String get playerNoFolder => 'No folder';
+
+  @override
+  String get playerAddToSetlist => 'Add to a setlist';
+
+  @override
+  String get playerOffSetlist => 'Take off the setlist';
+
+  @override
+  String playerDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get playerDeleteSong => 'The app\'s copy is deleted from the device.';
+
+  @override
+  String get playerDeleteShelf => 'The songs stay in the library.';
+
+  @override
+  String get playerName => 'Name';
+
+  @override
   String get rackTitle => 'Rack';
 
   @override
