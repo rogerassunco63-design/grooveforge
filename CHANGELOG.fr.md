@@ -8,6 +8,9 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
+- Arrangeur, sur Android, ouvert depuis le mixeur : un rythme avec sa basse et son accompagnement qui suivent l'accord de la main gauche, sur un contrôleur ou à l'écran. Trois intros, quatre variations avec leurs relances, un break, trois fins, un départ qui attend le premier accord, le tempo avec tap, et un niveau pour chaque partie du groupe.
+- Dix rythmes brésiliens, aussi dans le générateur de batterie : forró, baião, xote, piseiro, arrocha, seresta, sertanejo, vaneira, louange et corinho.
+- Transposition de toutes les parties du mixeur à la fois, dans l'arrangeur.
 - Morceaux, sur Android : les accords défilent pendant la lecture, nommés là où ils commencent, avec l’accord en cours et le suivant en grand, la tonalité et le tempo ; toucher un accord y mène. Trois niveaux : majeur et mineur seulement, avec les septièmes et autres, ou avec la basse aussi (A/C#) ; tout suit la tonalité et la vitesse de lecture, et la tonalité est affichée par son nom. Ils sont trouvés sur l’appareil, par deux réseaux téléchargés une fois (12 Mo), et affichés aussi dans le lecteur, la table des pistes et la table de mixage.
 - Morceaux : un morceau peut être séparé sur l'appareil en voix, batterie, basse, piano, guitare et le reste, chacun avec son fader, son muet, son solo, son panoramique et son vumètre, tous associables à un contrôleur MIDI. Le réseau est fourni avec l'application : rien ne quitte l'appareil. Le temps restant est affiché. Les morceaux tout juste ajoutés peuvent être séparés l'un après l'autre ; le travail se repose quand le téléphone chauffe, et peut n'utiliser que la moitié du processeur. Les instruments prennent environ 6 Mo par minute.
 - Morceaux, sur Android : le bouton MP3 de la table de mixage ouvre un lecteur de fichiers MP3, WAV, FLAC et M4A, entendus sous les instruments, avec leur propre niveau. Sur un téléphone, le morceau a sa propre page. Une bibliothèque avec dossiers, favoris, setlists et recherche ; la vitesse et la tonalité, chacune sans changer l'autre ; un passage à répéter ; chaque bouton peut être associé à un contrôleur MIDI. Le morceau continue dans la table de mixage, qui l'affiche sur une ligne.
@@ -38,6 +41,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 - Un clavier dont la soundfont n'avait pas le preset choisi restait muet, alors que les menus en affichaient un autre. Il joue maintenant celui qui est affiché.
 
 ### Architecture
+- L'arrangeur (`native_audio/gf_arranger.c`) tourne dans le callback audio, avant le rendu des instruments : son tempo ne dépend pas de l'interface. Les styles sont construits en Dart à partir des rythmes `.gfdrum` et transmis en entier.
 - `gf_stems.c`/`.h` : le côté son de HTDemucs (MIT, six sources) : fenêtres, spectrogrammes et un WAV par instrument. `StemSeparator.kt` fait tourner le réseau avec ONNX Runtime (MIT, nouvelle dépendance sur Android). `gf_stems_smoke_test`.
 - `gf_player.cpp`/`.h` : le lecteur de morceaux. Un thread lit, mixe et étire (Signalsmith Stretch, MIT, inclus) un dixième de seconde à l'avance, jusqu'à huit pistes depuis une seule position ; le thread audio ne fait que copier. `gf_player_smoke_test`.
 - `gf_fluid_fade.c`/`.h` : fait de la place dans un synthé FluidSynth par des fondus rapides, compilé dans la bibliothèque sur Android. `gf_fluid_fade_smoke_test`, dans `native_audio/fluid_test`.
