@@ -806,6 +806,83 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get arrangerTitle => 'Arranjador';
+
+  @override
+  String get arrangerIntro => 'Intro';
+
+  @override
+  String get arrangerVariation => 'Variação';
+
+  @override
+  String get arrangerPassage => 'Passagem';
+
+  @override
+  String get arrangerFill => 'Virada';
+
+  @override
+  String get arrangerBreak => 'Break';
+
+  @override
+  String get arrangerEnding => 'Final';
+
+  @override
+  String get arrangerSync => 'No acorde';
+
+  @override
+  String get arrangerStart => 'TOCAR';
+
+  @override
+  String get arrangerStop => 'PARAR';
+
+  @override
+  String get arrangerStyles => 'Ritmos';
+
+  @override
+  String get arrangerLevels => 'Volumes';
+
+  @override
+  String get arrangerTap => 'Tap';
+
+  @override
+  String get arrangerFollow => 'Acordes';
+
+  @override
+  String get arrangerLeft => 'Mão esquerda';
+
+  @override
+  String get arrangerTempo => 'Tempo';
+
+  @override
+  String get arrangerTranspose => 'Transpor';
+
+  @override
+  String get arrangerSplit => 'Divisão';
+
+  @override
+  String get arrangerLoading => 'Carregando a banda…';
+
+  @override
+  String arrangerNoChord(String key) {
+    return 'Toque um acorde à esquerda do $key';
+  }
+
+  @override
+  String get arrangerDrums => 'Bateria';
+
+  @override
+  String get arrangerBass => 'Baixo';
+
+  @override
+  String get arrangerChords => 'Harmonia';
+
+  @override
+  String get arrangerPicking => 'Dedilhado';
+
+  @override
+  String get arrangerPad => 'Cordas';
+
+  @override
   String get mixerMute => 'Mudo';
 
   @override

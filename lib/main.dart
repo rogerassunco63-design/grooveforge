@@ -54,6 +54,17 @@ const _kBundledGfdrumAssets = [
   'assets/drums/latin_salsa.gfdrum',
   'assets/drums/latin_cha_cha.gfdrum',
   'assets/drums/samba_groove.gfdrum',
+  // Brazil
+  'assets/drums/forro.gfdrum',
+  'assets/drums/baiao.gfdrum',
+  'assets/drums/xote.gfdrum',
+  'assets/drums/piseiro.gfdrum',
+  'assets/drums/arrocha.gfdrum',
+  'assets/drums/seresta.gfdrum',
+  'assets/drums/sertanejo.gfdrum',
+  'assets/drums/vaneira.gfdrum',
+  'assets/drums/worship.gfdrum',
+  'assets/drums/corinho.gfdrum',
   // World
   'assets/drums/batucada.gfdrum',
   'assets/drums/batucada_directed.gfdrum',

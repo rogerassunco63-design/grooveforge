@@ -1486,6 +1486,156 @@ abstract class AppLocalizations {
   /// **'Part {number}'**
   String mixerPart(int number);
 
+  /// No description provided for @arrangerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arranger'**
+  String get arrangerTitle;
+
+  /// No description provided for @arrangerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Intro'**
+  String get arrangerIntro;
+
+  /// No description provided for @arrangerVariation.
+  ///
+  /// In en, this message translates to:
+  /// **'Variation'**
+  String get arrangerVariation;
+
+  /// No description provided for @arrangerPassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Passage'**
+  String get arrangerPassage;
+
+  /// No description provided for @arrangerFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get arrangerFill;
+
+  /// No description provided for @arrangerBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Break'**
+  String get arrangerBreak;
+
+  /// No description provided for @arrangerEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending'**
+  String get arrangerEnding;
+
+  /// No description provided for @arrangerSync.
+  ///
+  /// In en, this message translates to:
+  /// **'With chord'**
+  String get arrangerSync;
+
+  /// No description provided for @arrangerStart.
+  ///
+  /// In en, this message translates to:
+  /// **'START'**
+  String get arrangerStart;
+
+  /// No description provided for @arrangerStop.
+  ///
+  /// In en, this message translates to:
+  /// **'STOP'**
+  String get arrangerStop;
+
+  /// No description provided for @arrangerStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythms'**
+  String get arrangerStyles;
+
+  /// No description provided for @arrangerLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Levels'**
+  String get arrangerLevels;
+
+  /// No description provided for @arrangerTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap'**
+  String get arrangerTap;
+
+  /// No description provided for @arrangerFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get arrangerFollow;
+
+  /// No description provided for @arrangerLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left hand'**
+  String get arrangerLeft;
+
+  /// No description provided for @arrangerTempo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tempo'**
+  String get arrangerTempo;
+
+  /// No description provided for @arrangerTranspose.
+  ///
+  /// In en, this message translates to:
+  /// **'Transpose'**
+  String get arrangerTranspose;
+
+  /// No description provided for @arrangerSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get arrangerSplit;
+
+  /// No description provided for @arrangerLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the band…'**
+  String get arrangerLoading;
+
+  /// No description provided for @arrangerNoChord.
+  ///
+  /// In en, this message translates to:
+  /// **'Play a chord to the left of {key}'**
+  String arrangerNoChord(String key);
+
+  /// No description provided for @arrangerDrums.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums'**
+  String get arrangerDrums;
+
+  /// No description provided for @arrangerBass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass'**
+  String get arrangerBass;
+
+  /// No description provided for @arrangerChords.
+  ///
+  /// In en, this message translates to:
+  /// **'Chords'**
+  String get arrangerChords;
+
+  /// No description provided for @arrangerPicking.
+  ///
+  /// In en, this message translates to:
+  /// **'Picking'**
+  String get arrangerPicking;
+
+  /// No description provided for @arrangerPad.
+  ///
+  /// In en, this message translates to:
+  /// **'Strings'**
+  String get arrangerPad;
+
   /// No description provided for @mixerMute.
   ///
   /// In en, this message translates to:

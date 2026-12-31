@@ -159,6 +159,13 @@ void oboe_stream_set_output_tap(AudioTapFn fn);
 /// started from Preferences cannot switch the engine off on its way out.
 void oboe_stream_set_monitor_source(AudioSourceRenderFn fn);
 
+/// Called on the audio thread before each block of [frames] is rendered, to
+/// press and release keys in time with the sound.
+typedef void (*AudioSequencerFn)(int frames, int sampleRate);
+
+/// Installs the one sequencer of the bus, or removes it with null.
+void oboe_stream_set_sequencer(AudioSequencerFn fn);
+
 /// Unregister the source identified by [busSlotId] from the bus.
 ///
 /// Blocks the calling thread until any in-progress callback that captured a

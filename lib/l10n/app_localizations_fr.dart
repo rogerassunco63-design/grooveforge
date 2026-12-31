@@ -798,6 +798,83 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les câbles longent les modules dans des couloirs parallèles, comme un schéma de câblage, au lieu de pendre entre les prises';
 
   @override
+  String get arrangerTitle => 'Arrangeur';
+
+  @override
+  String get arrangerIntro => 'Intro';
+
+  @override
+  String get arrangerVariation => 'Variation';
+
+  @override
+  String get arrangerPassage => 'Passage';
+
+  @override
+  String get arrangerFill => 'Relance';
+
+  @override
+  String get arrangerBreak => 'Break';
+
+  @override
+  String get arrangerEnding => 'Fin';
+
+  @override
+  String get arrangerSync => 'Avec l\'accord';
+
+  @override
+  String get arrangerStart => 'JOUER';
+
+  @override
+  String get arrangerStop => 'STOP';
+
+  @override
+  String get arrangerStyles => 'Rythmes';
+
+  @override
+  String get arrangerLevels => 'Niveaux';
+
+  @override
+  String get arrangerTap => 'Tap';
+
+  @override
+  String get arrangerFollow => 'Accords';
+
+  @override
+  String get arrangerLeft => 'Main gauche';
+
+  @override
+  String get arrangerTempo => 'Tempo';
+
+  @override
+  String get arrangerTranspose => 'Transposer';
+
+  @override
+  String get arrangerSplit => 'Séparation';
+
+  @override
+  String get arrangerLoading => 'Chargement du groupe…';
+
+  @override
+  String arrangerNoChord(String key) {
+    return 'Jouez un accord à gauche de $key';
+  }
+
+  @override
+  String get arrangerDrums => 'Batterie';
+
+  @override
+  String get arrangerBass => 'Basse';
+
+  @override
+  String get arrangerChords => 'Accords';
+
+  @override
+  String get arrangerPicking => 'Arpèges';
+
+  @override
+  String get arrangerPad => 'Nappe';
+
+  @override
   String get mixerTitle => 'Table de mixage';
 
   @override
@@ -807,6 +884,83 @@ class AppLocalizationsFr extends AppLocalizations {
   String mixerPart(int number) {
     return 'Partie $number';
   }
+
+  @override
+  String get arrangerTitle => 'Arrangeur';
+
+  @override
+  String get arrangerIntro => 'Intro';
+
+  @override
+  String get arrangerVariation => 'Variation';
+
+  @override
+  String get arrangerPassage => 'Passage';
+
+  @override
+  String get arrangerFill => 'Relance';
+
+  @override
+  String get arrangerBreak => 'Break';
+
+  @override
+  String get arrangerEnding => 'Fin';
+
+  @override
+  String get arrangerSync => 'Avec l\'accord';
+
+  @override
+  String get arrangerStart => 'JOUER';
+
+  @override
+  String get arrangerStop => 'STOP';
+
+  @override
+  String get arrangerStyles => 'Rythmes';
+
+  @override
+  String get arrangerLevels => 'Niveaux';
+
+  @override
+  String get arrangerTap => 'Tap';
+
+  @override
+  String get arrangerFollow => 'Accords';
+
+  @override
+  String get arrangerLeft => 'Main gauche';
+
+  @override
+  String get arrangerTempo => 'Tempo';
+
+  @override
+  String get arrangerTranspose => 'Transposer';
+
+  @override
+  String get arrangerSplit => 'Séparation';
+
+  @override
+  String get arrangerLoading => 'Chargement du groupe…';
+
+  @override
+  String arrangerNoChord(String key) {
+    return 'Jouez un accord à gauche de $key';
+  }
+
+  @override
+  String get arrangerDrums => 'Batterie';
+
+  @override
+  String get arrangerBass => 'Basse';
+
+  @override
+  String get arrangerChords => 'Accords';
+
+  @override
+  String get arrangerPicking => 'Arpèges';
+
+  @override
+  String get arrangerPad => 'Nappe';
 
   @override
   String get mixerMute => 'Muet';

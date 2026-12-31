@@ -1,0 +1,193 @@
+// The arranger's screen at the sizes of a phone and a tablet: everything must
+// fit, and its buttons must reach the arranger.
+//
+// With GF_PREVIEW_DIR set, each layout is also written there as a PNG.
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:grooveforge/l10n/app_localizations.dart';
+import 'package:grooveforge/models/grooveforge_keyboard_plugin.dart';
+import 'package:grooveforge/screens/arranger_screen.dart';
+import 'package:grooveforge/services/arranger.dart';
+import 'package:grooveforge/services/audio_engine.dart';
+import 'package:grooveforge/services/audio_graph.dart';
+import 'package:grooveforge/services/rack_state.dart';
+import 'package:grooveforge/services/transport_engine.dart';
+
+import '../support/fake_arranger.dart';
+import '../support/recording_midi_sink.dart';
+
+/// A soundfont path the engine believes is loaded.
+const _sf = '/data/soundfonts/default_soundfont.sf2';
+
+/// Where to write pictures of the layouts, or null not to.
+final String? _previewDir = Platform.environment['GF_PREVIEW_DIR'];
+
+/// Loads the real fonts for the pictures: tests draw text as blocks.
+Future<void> _loadFonts() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (_previewDir == null || root == null) return;
+  final dir = '$root/bin/cache/artifacts/material_fonts';
+  for (final (family, file) in [
+    ('Roboto', 'Roboto-Regular.ttf'),
+    ('MaterialIcons', 'MaterialIcons-Regular.otf'),
+  ]) {
+    final bytes = await File('$dir/$file').readAsBytes();
+    await (FontLoader(family)..addFont(Future.value(bytes.buffer.asByteData())))
+        .load();
+  }
+}
+
+void main() {
+  setUpAll(_loadFonts);
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  late AudioEngine engine;
+  late RackState rack;
+  late FakeArrangerPlayer player;
+  late Arranger arranger;
+  final frame = GlobalKey();
+
+  /// Writes what is on screen as [name], when pictures were asked for.
+  Future<void> picture(WidgetTester tester, String name) async {
+    if (_previewDir == null) return;
+    await tester.runAsync(() async {
+      final boundary =
+          frame.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$_previewDir/$name.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(png!.buffer.asUint8List());
+    });
+  }
+
+  /// Shows the arranger over [count] parts on a screen of [size], runs [body].
+  Future<void> withArranger(
+    WidgetTester tester, {
+    required Size size,
+    required int count,
+    Locale locale = const Locale('en'),
+    required Future<void> Function() body,
+  }) async {
+    registerRhythms(['forro', 'xote', 'piseiro', 'worship', 'jazz_waltz']);
+    player = FakeArrangerPlayer();
+    arranger = Arranger(player);
+    engine = AudioEngine()..loadedSoundfonts.add(_sf);
+    rack = RackState(engine, TransportEngine(), AudioGraph());
+    engine.riffSink = RecordingMidiSink();
+    const programs = [0, 4, 89, 48, 61, 33];
+    for (var i = 0; i < count; i++) {
+      rack.addPlugin(GrooveForgeKeyboardPlugin(
+        id: 'part-$i',
+        midiChannel: i + 1,
+        soundfontPath: _sf,
+        program: programs[i % programs.length],
+      ));
+    }
+    for (final channel in engine.channels) {
+      channel.soundfontPath = riffMode;
+    }
+
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<RackState>.value(value: rack),
+        ChangeNotifierProvider<AudioEngine>.value(value: engine),
+      ],
+      child: RepaintBoundary(
+        key: frame,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData.dark(useMaterial3: true),
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ArrangerScreen(arranger: arranger, band: FakeBand()),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    try {
+      await body();
+    } finally {
+      arranger.stop();
+      await tester.pumpWidget(const SizedBox.shrink());
+      arranger.dispose();
+      rack.dispose();
+      await tester.pump(const Duration(seconds: 2));
+    }
+  }
+
+  for (final (name, size) in [
+    ('arranger_portrait', const Size(411, 890)),
+    ('arranger_landscape', const Size(890, 411)),
+    ('arranger_small', const Size(360, 640)),
+    ('arranger_tablet', const Size(1280, 800)),
+  ]) {
+    testWidgets('everything fits: $name', (tester) async {
+      await withArranger(tester,
+          size: size,
+          count: 5,
+          locale: const Locale('pt'), body: () async {
+        arranger
+          ..takeKey(0x90, 45, 90)
+          ..takeKey(0x90, 48, 90)
+          ..takeKey(0x90, 52, 90);
+        await tester.tap(find.text('TOCAR'));
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(player.played, hasLength(1));
+        arranger.variation(1);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Am'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await picture(tester, name);
+      });
+    });
+  }
+
+  testWidgets('a rhythm is chosen from the list', (tester) async {
+    await withArranger(tester, size: const Size(890, 411), count: 2,
+        body: () async {
+      await tester.tap(find.text('Rhythms'));
+      await tester.pumpAndSettle();
+      await picture(tester, 'arranger_styles');
+      await tester.tap(find.text('Xote'));
+      await tester.pumpAndSettle();
+      expect(arranger.style!.id, 'xote');
+      expect(player.style!.id, 'xote');
+    });
+  });
+
+  testWidgets('the levels of the band take the place of the display',
+      (tester) async {
+    await withArranger(tester, size: const Size(890, 411), count: 2,
+        body: () async {
+      await tester.tap(find.text('Levels'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Slider), findsNWidgets(5));
+      await picture(tester, 'arranger_levels');
+    });
+  });
+
+  testWidgets('a sound of the right hand is switched on and off',
+      (tester) async {
+    await withArranger(tester, size: const Size(890, 411), count: 2,
+        body: () async {
+      final before = rack.mixer.parts.first.mix.layered;
+      await tester.tap(find.textContaining('1 · '));
+      await tester.pumpAndSettle();
+      expect(rack.mixer.parts.first.mix.layered, !before);
+    });
+  });
+}

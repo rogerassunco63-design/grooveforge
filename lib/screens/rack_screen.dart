@@ -21,6 +21,7 @@ import '../models/vst3_plugin_instance.dart';
 import '../models/bass_generator_plugin_instance.dart';
 import '../models/drum_generator_plugin_instance.dart';
 import '../services/song_structure.dart';
+import '../services/arranger.dart';
 import '../services/audio_engine.dart';
 import '../services/audio_graph.dart';
 import '../services/audio_looper_engine.dart';
@@ -980,6 +981,11 @@ class _RackScreenState extends State<RackScreen> {
     // A fader or knob linked to the mixer does that and nothing else.
     final controller = _midiService.controllerOf(packet);
     if (_rackState.mixer.controls.handle(controller, data)) return;
+    // The left hand leads the arranger instead of sounding.
+    if (data.length >= 3 &&
+        Arranger.instance.takeKey(data[0] & 0xF0, data[1], data[2])) {
+      return;
+    }
     // Check whether an incoming CC matches any MIDI FX bypass assignment and
     // toggle it, and feed CC events to all looper sessions (for CC learn
     // mode and bound looper actions).  This is a side-effect check — the CC

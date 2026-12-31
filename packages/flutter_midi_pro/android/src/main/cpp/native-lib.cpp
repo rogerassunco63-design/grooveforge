@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <android/log.h>
+#include "gf_arranger.h"
 #include "gf_fluid_fade.h"
 #include "gf_sfz.h"
 #include "oboe_stream_android.h"
@@ -483,3 +484,35 @@ void gf_native_clear_tuning(int sfId, int channel) {
     if (synth == nullptr) return;
     fluid_synth_deactivate_tuning(synth, channel, 1);
 }
+
+// ── Arranger ─────────────────────────────────────────────────────────────────
+//
+// native_audio/gf_arranger.c, played by the audio bus on the instruments
+// above. Called from the Dart isolate, except for the two callbacks.
+
+/// The arranger, made on first use and kept: the audio thread reads it.
+static gf_arranger* g_arranger = nullptr;
+
+/// Presses or releases a key for the arranger. Audio thread.
+static void arrangerNote(int id, int channel, int key, int velocity) {
+    if (velocity > 0) noteOn(id, channel, key, velocity);
+    else noteOff(id, channel, key);
+}
+
+/// Plays the arranger's next block. Audio thread.
+static void arrangerBlock(int frames, int sampleRate) {
+    gf_arranger_process(g_arranger, frames, sampleRate);
+}
+
+#define GF_EXPORT extern "C" __attribute__((visibility("default")))
+
+/// Puts the arranger on the bus. Returns 0 when there is no memory for it.
+GF_EXPORT int gf_native_arranger_open() {
+    if (g_arranger == nullptr) g_arranger = gf_arranger_new(arrangerNote);
+    if (g_arranger == nullptr) return 0;
+    oboe_stream_set_sequencer(arrangerBlock);
+    return 1;
+}
+
+/// The arranger that the gf_arranger_* functions take.
+GF_EXPORT gf_arranger* gf_native_arranger() { return g_arranger; }

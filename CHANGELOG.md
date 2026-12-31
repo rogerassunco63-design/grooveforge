@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
+- Arranger, on Android, opened from the mixer: a rhythm with its bass and accompaniment that follow the chord of the left hand, on a controller or on the screen. Three intros, four variations with their fills, a break, three endings, a start that waits for the first chord, tempo with tap, and a level for each part of the band.
+- Ten Brazilian rhythms, also in the Drum Generator: forró, baião, xote, piseiro, arrocha, seresta, sertanejo, vaneira, worship and corinho.
+- Transposition of all the mixer's parts at once, in the arranger.
 - Songs, on Android: the chords pass by as the song plays, named where they begin, with the chord that sounds and the next in large, the key and the tempo; a touch on a chord goes there. Three levels: major and minor only, with sevenths and the like, or with the bass too (A/C#); all follow the key and speed it is played in, and the key is shown by its name. They are found on the device, by two networks downloaded once (12 MB), and also shown in the player, the track mixer and the mixer.
 - Songs: a song can be split on the device into voice, drums, bass, piano, guitar and the rest, each with its fader, mute, solo, pan and meter, all linkable to a MIDI controller. The network comes with the app: nothing leaves the device. The time left is shown. Songs just added can be split one after the other; the work rests when the phone warms up, and can use half the processor. The instruments take some 6 MB a minute.
 - Songs, on Android: the MP3 button of the mixer opens a player for MP3, WAV, FLAC and M4A files, heard under the instruments, at a level of its own. On a phone, the song has a page of its own. A library with folders, favourites, setlists and search; speed and key, each without the other; a part to repeat; every button can be linked to a MIDI controller. The song goes on in the mixer, which shows it in one line.
@@ -38,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A keyboard given a soundfont without the selected preset stayed silent while the pickers showed another one as playing. It now plays the one shown.
 
 ### Architecture
+- The arranger (`native_audio/gf_arranger.c`) runs on the audio callback, before the instruments render, so its timing does not depend on the interface. Styles are built in Dart from the `.gfdrum` rhythms and handed over whole.
 - `gf_stems.c`/`.h`: the sound side of HTDemucs (MIT, six sources): windows, spectrograms, and one WAV per instrument. `StemSeparator.kt` runs the network with ONNX Runtime (MIT, new dependency on Android). `gf_stems_smoke_test`.
 - `gf_player.cpp`/`.h`: the song player. A worker reads, mixes and stretches (Signalsmith Stretch, MIT, vendored) a tenth of a second ahead, up to eight tracks from a single position; the audio thread only copies. `gf_player_smoke_test`.
 - `gf_fluid_fade.c`/`.h`: makes room in a FluidSynth synth with quick fades, compiled into the library on Android. `gf_fluid_fade_smoke_test`, in `native_audio/fluid_test`.

@@ -795,6 +795,83 @@ class AppLocalizationsEn extends AppLocalizations {
       'Cables run beside the modules in parallel lanes, like a wiring diagram, instead of hanging between the jacks';
 
   @override
+  String get arrangerTitle => 'Arranger';
+
+  @override
+  String get arrangerIntro => 'Intro';
+
+  @override
+  String get arrangerVariation => 'Variation';
+
+  @override
+  String get arrangerPassage => 'Passage';
+
+  @override
+  String get arrangerFill => 'Fill';
+
+  @override
+  String get arrangerBreak => 'Break';
+
+  @override
+  String get arrangerEnding => 'Ending';
+
+  @override
+  String get arrangerSync => 'With chord';
+
+  @override
+  String get arrangerStart => 'START';
+
+  @override
+  String get arrangerStop => 'STOP';
+
+  @override
+  String get arrangerStyles => 'Rhythms';
+
+  @override
+  String get arrangerLevels => 'Levels';
+
+  @override
+  String get arrangerTap => 'Tap';
+
+  @override
+  String get arrangerFollow => 'Chords';
+
+  @override
+  String get arrangerLeft => 'Left hand';
+
+  @override
+  String get arrangerTempo => 'Tempo';
+
+  @override
+  String get arrangerTranspose => 'Transpose';
+
+  @override
+  String get arrangerSplit => 'Split';
+
+  @override
+  String get arrangerLoading => 'Loading the band…';
+
+  @override
+  String arrangerNoChord(String key) {
+    return 'Play a chord to the left of $key';
+  }
+
+  @override
+  String get arrangerDrums => 'Drums';
+
+  @override
+  String get arrangerBass => 'Bass';
+
+  @override
+  String get arrangerChords => 'Chords';
+
+  @override
+  String get arrangerPicking => 'Picking';
+
+  @override
+  String get arrangerPad => 'Strings';
+
+  @override
   String get mixerTitle => 'Mixer';
 
   @override
@@ -804,6 +881,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String mixerPart(int number) {
     return 'Part $number';
   }
+
+  @override
+  String get arrangerTitle => 'Arranger';
+
+  @override
+  String get arrangerIntro => 'Intro';
+
+  @override
+  String get arrangerVariation => 'Variation';
+
+  @override
+  String get arrangerPassage => 'Passage';
+
+  @override
+  String get arrangerFill => 'Fill';
+
+  @override
+  String get arrangerBreak => 'Break';
+
+  @override
+  String get arrangerEnding => 'Ending';
+
+  @override
+  String get arrangerSync => 'With chord';
+
+  @override
+  String get arrangerStart => 'START';
+
+  @override
+  String get arrangerStop => 'STOP';
+
+  @override
+  String get arrangerStyles => 'Rhythms';
+
+  @override
+  String get arrangerLevels => 'Levels';
+
+  @override
+  String get arrangerTap => 'Tap';
+
+  @override
+  String get arrangerFollow => 'Chords';
+
+  @override
+  String get arrangerLeft => 'Left hand';
+
+  @override
+  String get arrangerTempo => 'Tempo';
+
+  @override
+  String get arrangerTranspose => 'Transpose';
+
+  @override
+  String get arrangerSplit => 'Split';
+
+  @override
+  String get arrangerLoading => 'Loading the band…';
+
+  @override
+  String arrangerNoChord(String key) {
+    return 'Play a chord to the left of $key';
+  }
+
+  @override
+  String get arrangerDrums => 'Drums';
+
+  @override
+  String get arrangerBass => 'Bass';
+
+  @override
+  String get arrangerChords => 'Chords';
+
+  @override
+  String get arrangerPicking => 'Picking';
+
+  @override
+  String get arrangerPad => 'Strings';
 
   @override
   String get mixerMute => 'Mute';

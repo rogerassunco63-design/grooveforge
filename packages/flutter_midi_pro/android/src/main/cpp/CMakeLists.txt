@@ -115,6 +115,8 @@ add_library(native-lib SHARED
         # Songs and backing tracks, played under the instruments.
         ../../../../../../native_audio/gf_player.cpp
         ../../../../../../native_audio/gf_opus_track.c
+        # The rhythm that follows the player's left hand.
+        ../../../../../../native_audio/gf_arranger.c
         gfpa_audio_android.cpp
         oboe_stream_android.cpp
         # Optional direct USB output: streams the bus to a USB DAC that

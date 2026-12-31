@@ -19,6 +19,8 @@ import 'package:grooveforge/models/engine_toast.dart';
 import 'package:grooveforge/models/gm_instruments.dart';
 import 'package:grooveforge/models/keyboard_mix.dart';
 import 'package:grooveforge/models/usb_direct_output_status.dart';
+import 'package:grooveforge/models/arranger_style.dart';
+import 'package:grooveforge/services/arranger.dart';
 import 'package:grooveforge/services/audio_input_ffi.dart';
 import 'package:grooveforge/services/live_input_feedback_guard.dart';
 import 'package:grooveforge/plugins/gf_stylophone_plugin.dart';
@@ -313,7 +315,7 @@ class ChannelZone {
 /// synthesizer backend (FluidSynth on Linux, flutter_midi_pro on mobile), managing soundfonts,
 /// processing incoming MIDI events, and handling advanced features like Smart Jam Mode
 /// and scale synchronization across multiple channels.
-class AudioEngine extends ChangeNotifier {
+class AudioEngine extends ChangeNotifier implements BandSynth {
   /// Where MIDI for [riffMode] channels goes; set by the rack. Null until a
   /// rack exists (tests, early startup), when Riff channels stay silent.
   RiffMidiSink? riffSink;
@@ -3328,6 +3330,38 @@ class AudioEngine extends ChangeNotifier {
       _synthControlChange(sfId, channel, controller, value);
     }
   }
+
+  // ─── Arranger ─────────────────────────────────────────────────────────────
+
+  /// Loads the default soundfont once more, for the arranger alone: its band
+  /// needs channels of its own beside the mixer's fifteen parts.
+  @override
+  Future<int> loadBandSynth() async {
+    if (kIsWeb || !Platform.isAndroid) return -1;
+    final path = loadedSoundfonts.where(_isDefaultSoundfont).firstOrNull;
+    if (path == null) return -1;
+    try {
+      final synth = await _midiPro.loadSoundfontFile(filePath: path);
+      if (synth != -1) applyFluidSynthGain();
+      return synth;
+    } on PlatformException catch (e) {
+      debugPrint('AudioEngine: no synth for the arranger ($e)');
+      return -1;
+    }
+  }
+
+  @override
+  Future<void> setBandSound(int id, int channel, BandSound sound) =>
+      _midiPro.selectInstrument(
+        sfId: id,
+        channel: channel,
+        bank: sound.bank,
+        program: sound.program,
+      );
+
+  @override
+  void setBandVolume(int id, int channel, int volume) =>
+      AudioInputFFI().gfNativeCc(id, channel, volumeCc, volume);
 
   // ─── Mixer ────────────────────────────────────────────────────────────────
 

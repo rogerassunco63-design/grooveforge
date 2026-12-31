@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/arranger.dart';
 import '../services/audio_engine.dart';
 import '../services/keyboard_mixer.dart';
 import '../services/mixer_controls.dart';
@@ -17,6 +18,7 @@ import '../widgets/mixer/mixer_page_switch.dart';
 import '../widgets/mixer/mixer_sound_picker.dart';
 import '../widgets/mixer/mixer_strip.dart';
 import '../widgets/player/mini_player.dart';
+import 'arranger_screen.dart';
 import 'mixer_scenes_screen.dart';
 import 'player_screen.dart';
 import 'preferences_screen.dart';
@@ -123,6 +125,12 @@ class _MixerScreenState extends State<MixerScreen> {
   void _openPlayer() => Navigator.push(
         context,
         MaterialPageRoute<void>(builder: (_) => const PlayerScreen()),
+      );
+
+  /// Opens the arranger over the mixer.
+  void _openArranger() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const ArrangerScreen()),
       );
 
   /// Opens the song that plays over the mixer.
@@ -249,7 +257,7 @@ class _MixerScreenState extends State<MixerScreen> {
   }
 
   /// Width from which the buttons of the title bar have their name beside.
-  static const double _namedButtons = 400;
+  static const double _namedButtons = 600;
 
   /// A button of the title bar, with its [name] where there is room.
   Widget _barButton(
@@ -285,6 +293,8 @@ class _MixerScreenState extends State<MixerScreen> {
             ),
       actions: [
         if (switcher != null) switcher,
+        if (Arranger.instance.isSupported)
+          _barButton(size, Icons.piano, l10n.arrangerTitle, _openArranger),
         if (_player.isSupported)
           _barButton(size, Icons.music_note, l10n.playerButton, _openPlayer),
         _barButton(size, Icons.grid_view, l10n.mixerScenes, _openScenes),

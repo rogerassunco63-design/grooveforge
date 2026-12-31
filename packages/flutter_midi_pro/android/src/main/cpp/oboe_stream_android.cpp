@@ -232,6 +232,9 @@ static float g_outputTapMono[kMaxFrames];
 /// but never recorded. See oboe_stream_set_monitor_source.
 static std::atomic<AudioSourceRenderFn> g_monitorSource{nullptr};
 
+/// Plays keys in time with the sound. See oboe_stream_set_sequencer.
+static std::atomic<AudioSequencerFn> g_sequencer{nullptr};
+
 /// Scratch for the monitor source's own stereo output.
 static float g_monitorL[kMaxFrames];
 static float g_monitorR[kMaxFrames];
@@ -506,6 +509,13 @@ static void renderMixInterleaved(float* output, int32_t numFrames)
     // Guard against unexpectedly large blocks — process up to kMaxFrames and
     // silence the remainder.  In practice Oboe bursts are well below 4096.
     const int frames = (numFrames <= kMaxFrames) ? numFrames : kMaxFrames;
+
+    // ── 0. Keys due in this block ─────────────────────────────────────────
+    //
+    // Before anything renders, so they sound within it.
+    if (AudioSequencerFn play = g_sequencer.load(std::memory_order_acquire)) {
+        play(frames, g_sampleRate);
+    }
 
     // ── 1. Snapshot the source list ───────────────────────────────────────
     //
@@ -1345,6 +1355,11 @@ extern "C" void oboe_stream_set_output_tap(AudioTapFn fn)
 {
     g_outputTap.store(fn, std::memory_order_relaxed);
     LOGI("oboe_stream_set_output_tap: %s", fn ? "installed" : "cleared");
+}
+
+extern "C" void oboe_stream_set_sequencer(AudioSequencerFn fn)
+{
+    g_sequencer.store(fn, std::memory_order_release);
 }
 
 extern "C" void oboe_stream_set_monitor_source(AudioSourceRenderFn fn)

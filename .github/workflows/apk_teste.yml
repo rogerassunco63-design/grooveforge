@@ -58,6 +58,8 @@ jobs:
           "$RUNNER_TEMP/stems"
           gcc -O2 -ffast-math -Inative_audio native_audio/gf_song_features_smoke_test.c native_audio/gf_song_features.c native_audio/gf_fft.c -lm -o "$RUNNER_TEMP/features"
           "$RUNNER_TEMP/features"
+          gcc -O2 -Wall -Wextra -Werror -Inative_audio native_audio/gf_arranger_smoke_test.c native_audio/gf_arranger.c -o "$RUNNER_TEMP/arranger"
+          "$RUNNER_TEMP/arranger"
       # Counts the notes a soundfont cuts short under a pedal.
       - name: Soundfont voices
         if: always()

@@ -57,6 +57,17 @@ class KeyboardMixer extends ChangeNotifier {
 
   List<String> _controllers = const [];
 
+  int _transpose = 0;
+
+  /// Semitones every part is moved by, on top of its own transposition.
+  int get transpose => _transpose;
+
+  set transpose(int semitones) {
+    _transpose = semitones.clamp(-12, 12);
+    _syncEngine();
+    notifyListeners();
+  }
+
   /// Names of the MIDI controllers a part can be given to.
   List<String> get controllers => _controllers;
 
@@ -271,7 +282,9 @@ class KeyboardMixer extends ChangeNotifier {
             : ChannelZone(
                 lowKey: mix.lowKey,
                 highKey: mix.highKey,
-                transpose: mix.transpose,
+                // Only a part's keys: a drum kit's would change drums.
+                transpose:
+                    part == null ? 0 : mix.transpose + _transpose,
               ),
       );
     }
@@ -412,6 +425,25 @@ class KeyboardMixer extends ChangeNotifier {
       _engine.playNote(channel: channel, key: key, velocity: velocity);
     }
   }
+
+  /// Plays [key] from a keyboard on the screen: on every part that is on, or
+  /// on the main one when none is.
+  void playKey(int key, int velocity) {
+    final main = _mainPart;
+    final targets = {
+      for (final p in parts)
+        if (p.mix.layered) p.midiChannel - 1,
+      if (main != null && !parts.any((p) => p.mix.layered))
+        main.midiChannel - 1,
+    };
+    _start(_heldIdOn(_screenChannel, key), targets, key, velocity);
+  }
+
+  /// Releases a key [playKey] pressed.
+  void releaseKey(int key) => _stop(_heldIdOn(_screenChannel, key), key);
+
+  /// Stands for the screen in [_held], beside the sixteen channels.
+  static const int _screenChannel = 17;
 
   /// Releases [key] wherever [_start] played it.
   void _stop(int id, int key) {

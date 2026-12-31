@@ -1,0 +1,116 @@
+# Arrocha
+# The romantic dance of Bahia: bongos over a bass drum that pushes into
+# each half of the bar.
+# Written for the arranger: the four grooves are its variations A to D, from
+# the barest to the fullest, and each fill leads into the groove of its rank.
+# How to read a grid: see country.gfdrum.
+
+name: Arrocha
+family: brazil
+bpm_range: [60, 95]
+time_signature: [4, 4]
+resolution: 16
+feel: straight
+swing_unit: 16
+
+instruments:
+  kick: { note: 36, base_velocity: 104, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.14 }
+  snare: { note: 38, base_velocity: 98, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.1 }
+  crash: { note: 49, base_velocity: 96, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.25 }
+  tom_hi: { note: 48, base_velocity: 94, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.12 }
+  tom_mid: { note: 45, base_velocity: 94, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.12 }
+  tom_lo: { note: 41, base_velocity: 98, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.15 }
+  rim: { note: 37, base_velocity: 94, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.08 }
+  shaker: { note: 70, base_velocity: 66, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.07 }
+  bongo_hi: { note: 60, base_velocity: 84, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.08 }
+  bongo_lo: { note: 61, base_velocity: 84, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.1 }
+  hihat: { note: 42, base_velocity: 78, velocity_range: 10, timing_jitter: 0.010, duration_beats: 0.07 }
+
+humanization:
+  timing_jitter: 0.010
+  velocity_jitter: 10
+  velocity_drift: 0.04
+
+sections:
+  intro:
+    type: count_in
+    hits: 4
+    note: 37
+
+  groove:
+    bars: 1
+    variations:
+      - name: a
+        role: intro
+        weight: 1
+        kick: "X.......X.....x."
+        rim: "....X.......X..."
+        shaker: "x.x.x.x.x.x.x.x."
+      - name: b
+        role: verse
+        weight: 1
+        kick: "X.....x.X.....x."
+        rim: "....X.......X..."
+        bongo_hi: "x.xx..x.x.xx..x."
+        shaker: "x.x.x.x.x.x.x.x."
+      - name: c
+        role: chorus
+        weight: 1
+        kick: "X.....X.X.....X."
+        rim: "....X.......X..."
+        bongo_hi: "x.xx..x.x.xx..x."
+        bongo_lo: "....x..x....x..x"
+        shaker: "xgxgxgxgxgxgxgxg"
+      - name: d
+        role: bridge
+        weight: 1
+        kick: "X..x..X.X..x..X."
+        snare: "....X.......X..."
+        bongo_hi: "x.xx..x.x.xx..x."
+        bongo_lo: "....x..x....x..x"
+        hihat: "x.x.x.x.x.x.x.x."
+
+  fill:
+    bars: 1
+    variations:
+      - name: snare_pickup
+        kick: "X.......X......."
+        snare: "....x...x.x.xxXX"
+      - name: toms_down
+        kick: "X..............."
+        tom_hi: "....XX.........."
+        tom_mid: "........XX......"
+        tom_lo: "............XXX."
+      - name: snare_and_toms
+        kick: "X.......x......."
+        snare: "x.xxX.xx........"
+        tom_hi: "........xX......"
+        tom_lo: "..........xXX.X."
+      - name: full_roll
+        kick: "X...X...X...X..."
+        snare: "xxxxXxxx........"
+        tom_hi: "........XxXx...."
+        tom_lo: "............XXXX"
+
+  crash:
+    bars: 1
+    variations:
+      - name: standard
+        crash: "X..............."
+        kick: "X..............."
+
+  ending:
+    type: sequence
+    bars: 2
+    bar_grids:
+      - kick: "X.....X.X......."
+        snare: "....X...x.x.XXXX"
+      - crash: "X..............."
+        kick: "X..............."
+
+structure:
+  fill_every: 8
+  break_every: 0
+  break_length: 1
+  crash_after_fill: true
+  dynamic_build: false

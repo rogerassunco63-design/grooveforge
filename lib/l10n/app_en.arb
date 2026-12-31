@@ -432,6 +432,38 @@
   "prefsCollapseRackOnDragSubtitle": "Every module folds while you hold one, so the whole rack fits on screen; in the patch view they keep their sockets",
   "prefsPatchCablesInLanesTitle": "Route patch cables in lanes",
   "prefsPatchCablesInLanesSubtitle": "Cables run beside the modules in parallel lanes, like a wiring diagram, instead of hanging between the jacks",
+  "arrangerTitle": "Arranger",
+  "arrangerIntro": "Intro",
+  "arrangerVariation": "Variation",
+  "arrangerPassage": "Passage",
+  "arrangerFill": "Fill",
+  "arrangerBreak": "Break",
+  "arrangerEnding": "Ending",
+  "arrangerSync": "With chord",
+  "arrangerStart": "START",
+  "arrangerStop": "STOP",
+  "arrangerStyles": "Rhythms",
+  "arrangerLevels": "Levels",
+  "arrangerTap": "Tap",
+  "arrangerFollow": "Chords",
+  "arrangerLeft": "Left hand",
+  "arrangerTempo": "Tempo",
+  "arrangerTranspose": "Transpose",
+  "arrangerSplit": "Split",
+  "arrangerLoading": "Loading the band…",
+  "arrangerNoChord": "Play a chord to the left of {key}",
+  "@arrangerNoChord": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "arrangerDrums": "Drums",
+  "arrangerBass": "Bass",
+  "arrangerChords": "Chords",
+  "arrangerPicking": "Picking",
+  "arrangerPad": "Strings",
   "mixerTitle": "Mixer",
   "mixerAddPart": "Add a sound",
   "mixerPart": "Part {number}",
@@ -442,6 +474,38 @@
       }
     }
   },
+  "arrangerTitle": "Arranger",
+  "arrangerIntro": "Intro",
+  "arrangerVariation": "Variation",
+  "arrangerPassage": "Passage",
+  "arrangerFill": "Fill",
+  "arrangerBreak": "Break",
+  "arrangerEnding": "Ending",
+  "arrangerSync": "With chord",
+  "arrangerStart": "START",
+  "arrangerStop": "STOP",
+  "arrangerStyles": "Rhythms",
+  "arrangerLevels": "Levels",
+  "arrangerTap": "Tap",
+  "arrangerFollow": "Chords",
+  "arrangerLeft": "Left hand",
+  "arrangerTempo": "Tempo",
+  "arrangerTranspose": "Transpose",
+  "arrangerSplit": "Split",
+  "arrangerLoading": "Loading the band…",
+  "arrangerNoChord": "Play a chord to the left of {key}",
+  "@arrangerNoChord": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "arrangerDrums": "Drums",
+  "arrangerBass": "Bass",
+  "arrangerChords": "Chords",
+  "arrangerPicking": "Picking",
+  "arrangerPad": "Strings",
   "mixerMute": "Mute",
   "mixerSolo": "Solo",
   "mixerLayer": "Play this sound",
