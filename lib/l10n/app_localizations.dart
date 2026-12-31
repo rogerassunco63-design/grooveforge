@@ -1468,24 +1468,6 @@ abstract class AppLocalizations {
   /// **'Cables run beside the modules in parallel lanes, like a wiring diagram, instead of hanging between the jacks'**
   String get prefsPatchCablesInLanesSubtitle;
 
-  /// No description provided for @mixerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixer'**
-  String get mixerTitle;
-
-  /// No description provided for @mixerAddPart.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a sound'**
-  String get mixerAddPart;
-
-  /// No description provided for @mixerPart.
-  ///
-  /// In en, this message translates to:
-  /// **'Part {number}'**
-  String mixerPart(int number);
-
   /// No description provided for @arrangerTitle.
   ///
   /// In en, this message translates to:
@@ -1635,6 +1617,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Strings'**
   String get arrangerPad;
+
+  /// No description provided for @mixerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixer'**
+  String get mixerTitle;
+
+  /// No description provided for @mixerAddPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a sound'**
+  String get mixerAddPart;
+
+  /// No description provided for @mixerPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Part {number}'**
+  String mixerPart(int number);
 
   /// No description provided for @mixerMute.
   ///

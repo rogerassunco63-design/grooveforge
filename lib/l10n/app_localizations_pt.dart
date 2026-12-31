@@ -795,17 +795,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os cabos passam ao lado dos módulos em faixas paralelas, como num esquema elétrico, em vez de ficarem pendurados entre os conectores';
 
   @override
-  String get mixerTitle => 'Mixer';
-
-  @override
-  String get mixerAddPart => 'Adicionar som';
-
-  @override
-  String mixerPart(int number) {
-    return 'Canal $number';
-  }
-
-  @override
   String get arrangerTitle => 'Arranjador';
 
   @override
@@ -881,6 +870,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get arrangerPad => 'Cordas';
+
+  @override
+  String get mixerTitle => 'Mixer';
+
+  @override
+  String get mixerAddPart => 'Adicionar som';
+
+  @override
+  String mixerPart(int number) {
+    return 'Canal $number';
+  }
 
   @override
   String get mixerMute => 'Mudo';
