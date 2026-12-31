@@ -22,6 +22,7 @@ class ArrangerButton extends StatelessWidget {
     this.isWaiting = false,
     this.color = ArrangerLook.amber,
     this.fontSize = 15,
+    this.wraps = false,
   });
 
   final String label;
@@ -37,6 +38,9 @@ class ArrangerButton extends StatelessWidget {
   final bool isWaiting;
   final Color color;
   final double fontSize;
+
+  /// Whether a long name takes two lines, rather than being drawn smaller.
+  final bool wraps;
 
   @override
   Widget build(BuildContext context) {
@@ -64,13 +68,29 @@ class ArrangerButton extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: FittedBox(fit: BoxFit.scaleDown, child: _face(ink)),
+              child: wraps
+                  ? _lines(ink)
+                  : FittedBox(fit: BoxFit.scaleDown, child: _face(ink)),
             ),
           ),
         ),
       ),
     );
   }
+
+  /// The name alone, on two lines at most.
+  Widget _lines(Color ink) => Text(
+        label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: fontSize,
+          height: 1.1,
+          fontWeight: FontWeight.bold,
+          color: ink,
+        ),
+      );
 
   /// The icon, when there is one, and the name.
   Widget _face(Color ink) => Row(

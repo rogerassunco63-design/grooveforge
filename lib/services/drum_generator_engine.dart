@@ -901,7 +901,6 @@ class DrumGeneratorEngine extends ChangeNotifier {
   ///
   /// A grid of one bar plays in every bar; a longer grid plays its slice
   /// for this bar, looping when it is shorter than the variation.
-  @visibleForTesting
   static DrumBarGrid barOf(DrumVariation variation, int barInSection) {
     final grids = variation.stepGrids;
     if (variation.bars <= 1) {

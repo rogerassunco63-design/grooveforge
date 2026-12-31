@@ -433,7 +433,7 @@ void main() {
         count: 3,
         locale: const Locale('pt'),
         body: () async {
-          await tester.tap(find.text('Meus sons'));
+          await tester.tap(find.byIcon(Icons.grid_view));
           await tester.pumpAndSettle();
 
           // A free place takes the mixer as it is, under the name typed.

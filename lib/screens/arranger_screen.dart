@@ -185,14 +185,16 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
           isOn: part.mix.layered,
           color: ArrangerLook.cyan,
           onPressed: () => _toggle(part),
-          fontSize: 13,
+          fontSize: 12,
+          wraps: true,
         ),
       ArrangerButton(
         label: l10n.arrangerLeft,
         isOn: _arranger.leftSounds,
         color: ArrangerLook.cyan,
         onPressed: _arranger.followsLeft ? _arranger.toggleLeftSounds : null,
-        fontSize: 13,
+        fontSize: 12,
+        wraps: true,
       ),
     ];
   }
