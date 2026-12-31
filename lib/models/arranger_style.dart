@@ -1,27 +1,31 @@
 /// Ticks in a quarter note, as `native_audio/gf_arranger.h` counts them.
 const int kArrangerPpq = 480;
 
-/// What a style plays, in the order of the native engine's parts.
+/// What a style plays, each with its own level in the arranger.
 enum ArrangerPart {
-  /// The kit, whose keys never follow the chord.
-  drums(9),
+  drums,
 
   /// The bass, which takes the lower note of a slash chord.
-  bass(0),
+  bass,
 
   /// The instrument that strums or stabs the chord.
-  chords(1),
+  chords,
 
   /// A second one, which picks the notes of the chord one by one.
-  picking(2),
+  picking,
 
   /// A sound held under the others.
-  pad(3);
+  pad,
 
-  const ArrangerPart(this.channel);
+  /// A second kit, in imported styles.
+  percussion,
 
-  /// Its MIDI channel (0-based) on the band's own synth.
-  final int channel;
+  /// More accompaniment, in imported styles.
+  extra,
+  extra2;
+
+  /// Whether its keys are drums, which never follow the chord.
+  bool get isKit => this == drums || this == percussion;
 }
 
 /// The stretches of a style, numbered as in `native_audio/gf_arranger.h`.
@@ -45,25 +49,57 @@ abstract final class ArrangerSection {
   static bool isFill(int section) => section >= fill && section <= breakBar;
 }
 
+/// A sound of the band: a bank and program of its soundfont.
+typedef BandSound = ({int bank, int program});
+
+/// One sound a part plays with. A part has several when its instrument
+/// changes from one section to another. Each takes a MIDI channel.
+class ArrangerVoice {
+  /// Creates a voice of [part].
+  const ArrangerVoice({
+    required this.part,
+    required this.sound,
+    this.volume = 127,
+    this.pan = 64,
+  });
+
+  /// Reads a voice written by [toJson].
+  factory ArrangerVoice.fromJson(List<dynamic> json) => ArrangerVoice(
+        part: ArrangerPart.values.byName(json[0] as String),
+        sound: (bank: json[1] as int, program: json[2] as int),
+        volume: json[3] as int,
+        pan: json[4] as int,
+      );
+
+  final ArrangerPart part;
+  final BandSound sound;
+
+  /// Its level and stereo place in the style, each from 0 to 127.
+  final int volume;
+  final int pan;
+
+  List<Object> toJson() =>
+      [part.name, sound.bank, sound.program, volume, pan];
+}
+
 /// One note of a section, written as if the chord were C major seventh.
 class ArrangerNote {
   /// Creates a note starting at [tick] and held for [length] ticks.
   const ArrangerNote({
     required this.tick,
     required this.length,
-    required this.part,
+    required this.voice,
     required this.key,
     required this.velocity,
   });
 
   final int tick;
   final int length;
-  final ArrangerPart part;
+
+  /// Index of its [ArrangerVoice] in the style.
+  final int voice;
   final int key;
   final int velocity;
-
-  /// Whether the engine moves it to the chord held.
-  bool get followsChord => part != ArrangerPart.drums;
 }
 
 /// One section of a style: [bars] bars of [notes], in order of time.
@@ -72,12 +108,34 @@ class ArrangerSectionNotes {
   ArrangerSectionNotes(this.bars, List<ArrangerNote> notes)
       : notes = [...notes]..sort((a, b) => a.tick.compareTo(b.tick));
 
+  /// Reads a section written by [toJson].
+  factory ArrangerSectionNotes.fromJson(List<dynamic> json) {
+    final all = (json[1] as List).cast<int>();
+    return ArrangerSectionNotes(json[0] as int, [
+      for (var i = 0; i + 4 < all.length; i += 5)
+        ArrangerNote(
+          tick: all[i],
+          length: all[i + 1],
+          voice: all[i + 2],
+          key: all[i + 3],
+          velocity: all[i + 4],
+        ),
+    ]);
+  }
+
   final int bars;
   final List<ArrangerNote> notes;
-}
 
-/// A sound of the band: a bank and program of the General MIDI soundfont.
-typedef BandSound = ({int bank, int program});
+  /// The notes as one row of numbers: a style has thousands.
+  List<Object> toJson() => [
+        bars,
+        [
+          for (final n in notes) ...[
+            n.tick, n.length, n.voice, n.key, n.velocity, //
+          ],
+        ],
+      ];
+}
 
 /// A rhythm with its accompaniment, ready for the native engine.
 class ArrangerStyle {
@@ -88,9 +146,44 @@ class ArrangerStyle {
     required this.beats,
     required this.beatUnit,
     required this.tempo,
-    required this.sounds,
+    required this.voices,
     required this.sections,
+    this.soundfont,
+    this.partNames = const {},
+    this.isImported = false,
   });
+
+  /// Reads an imported style written by [toJson], which plays on [soundfont].
+  factory ArrangerStyle.fromJson(
+    Map<String, dynamic> json, {
+    required String id,
+    String? soundfont,
+  }) =>
+      ArrangerStyle(
+        id: id,
+        name: json['name'] as String,
+        beats: json['beats'] as int,
+        beatUnit: json['beatUnit'] as int,
+        tempo: (json['tempo'] as num).toDouble(),
+        voices: [
+          for (final voice in json['voices'] as List)
+            ArrangerVoice.fromJson(voice as List),
+        ],
+        sections: {
+          for (final MapEntry(:key, :value) in (json['sections'] as Map).entries)
+            int.parse(key as String):
+                ArrangerSectionNotes.fromJson(value as List),
+        },
+        partNames: {
+          for (final MapEntry(:key, :value) in (json['parts'] as Map).entries)
+            ArrangerPart.values.byName(key as String): value as String,
+        },
+        soundfont: soundfont,
+        isImported: true,
+      );
+
+  /// Most voices a style can have: one per MIDI channel.
+  static const int maxVoices = 16;
 
   final String id;
   final String name;
@@ -102,15 +195,46 @@ class ArrangerStyle {
   /// Quarter notes per minute it is made for.
   final double tempo;
 
-  /// The sound of each part.
-  final Map<ArrangerPart, BandSound> sounds;
+  /// The sounds, by the number its notes give them.
+  final List<ArrangerVoice> voices;
 
-  /// What each [ArrangerSection] plays.
+  /// What each [ArrangerSection] plays. An imported style may lack some.
   final Map<int, ArrangerSectionNotes> sections;
+
+  /// The soundfont its sounds are in, or null for the app's own.
+  final String? soundfont;
+
+  /// What the style's author called the sound of each part.
+  final Map<ArrangerPart, String> partNames;
+
+  /// Whether the player brought it in from a file.
+  final bool isImported;
+
+  /// The parts it has, in order.
+  List<ArrangerPart> get parts => [
+        for (final part in ArrangerPart.values)
+          if (voices.any((voice) => voice.part == part)) part,
+      ];
 
   /// Length of a bar.
   int get barTicks => beats * 4 * kArrangerPpq ~/ beatUnit;
 
   /// Length of a beat, as the player counts it.
   int get beatTicks => 4 * kArrangerPpq ~/ beatUnit;
+
+  Map<String, Object> toJson() => {
+        'name': name,
+        'beats': beats,
+        'beatUnit': beatUnit,
+        'tempo': tempo,
+        'voices': [for (final voice in voices) voice.toJson()],
+        'sections': {
+          for (final MapEntry(:key, :value) in sections.entries)
+            '$key': value.toJson(),
+        },
+        'parts': {
+          for (final MapEntry(:key, :value) in partNames.entries)
+            key.name: value,
+        },
+      };
 }

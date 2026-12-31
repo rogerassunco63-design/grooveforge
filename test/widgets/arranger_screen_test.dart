@@ -80,7 +80,7 @@ void main() {
   }) async {
     registerRhythms(['forro', 'xote', 'piseiro', 'worship', 'jazz_waltz']);
     player = FakeArrangerPlayer();
-    arranger = Arranger(player);
+    arranger = Arranger(player, library: testLibrary());
     engine = AudioEngine()..loadedSoundfonts.add(_sf);
     rack = RackState(engine, TransportEngine(), AudioGraph());
     engine.riffSink = RecordingMidiSink();
@@ -185,9 +185,44 @@ void main() {
     await withArranger(tester, size: const Size(890, 411), count: 2,
         body: () async {
       final before = rack.mixer.parts.first.mix.layered;
-      await tester.tap(find.textContaining('1 · '));
+      await tester.tap(find.byKey(const ValueKey('sound-switch-1')));
       await tester.pumpAndSettle();
       expect(rack.mixer.parts.first.mix.layered, !before);
+    });
+  });
+
+  testWidgets('a touch on an instrument opens the bank', (tester) async {
+    await withArranger(tester,
+        size: const Size(890, 411),
+        count: 2,
+        locale: const Locale('pt'), body: () async {
+      engine.sf2Presets[_sf] = {
+        0: {0: 'Splendid Grand Piano', 48: 'Strings Swell', 89: 'Warm Pad'},
+      };
+      await tester.tap(find.byIcon(Icons.piano).first);
+      await tester.pumpAndSettle();
+      expect(find.text('Banco de instrumentos'), findsOneWidget);
+      await picture(tester, 'arranger_bank');
+      await tester.tap(find.text('Strings Swell').last);
+      await tester.pumpAndSettle();
+      expect(rack.mixer.parts.first.program, 48);
+      expect(find.text('Banco de instrumentos'), findsNothing);
+    });
+  });
+
+  testWidgets('a free place takes a new instrument', (tester) async {
+    await withArranger(tester, size: const Size(411, 890), count: 1,
+        body: () async {
+      engine.sf2Presets[_sf] = {
+        0: {0: 'Grand Piano', 48: 'Strings'},
+      };
+      await tester.tap(find.byIcon(Icons.add).first);
+      await tester.pumpAndSettle();
+      await picture(tester, 'arranger_bank_portrait');
+      await tester.tap(find.text('Strings'));
+      await tester.pumpAndSettle();
+      expect(rack.mixer.parts, hasLength(2));
+      expect(rack.mixer.parts.last.program, 48);
     });
   });
 }

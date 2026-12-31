@@ -3333,12 +3333,12 @@ class AudioEngine extends ChangeNotifier implements BandSynth {
 
   // ─── Arranger ─────────────────────────────────────────────────────────────
 
-  /// Loads the default soundfont once more, for the arranger alone: its band
-  /// needs channels of its own beside the mixer's fifteen parts.
+  /// Loads a soundfont for the arranger alone, the default one unless [path]
+  /// is given: its band needs channels of its own beside the mixer's parts.
   @override
-  Future<int> loadBandSynth() async {
+  Future<int> loadBandSynth([String? path]) async {
     if (kIsWeb || !Platform.isAndroid) return -1;
-    final path = loadedSoundfonts.where(_isDefaultSoundfont).firstOrNull;
+    path ??= loadedSoundfonts.where(_isDefaultSoundfont).firstOrNull;
     if (path == null) return -1;
     try {
       final synth = await _midiPro.loadSoundfontFile(filePath: path);
@@ -3360,8 +3360,13 @@ class AudioEngine extends ChangeNotifier implements BandSynth {
       );
 
   @override
-  void setBandVolume(int id, int channel, int volume) =>
-      AudioInputFFI().gfNativeCc(id, channel, volumeCc, volume);
+  Future<void> unloadBandSynth(int id) => _midiPro.unloadSoundfont(id);
+
+  @override
+  void setBandLevel(int id, int channel, {required int volume, int pan = 64}) =>
+      AudioInputFFI()
+        ..gfNativeCc(id, channel, volumeCc, volume)
+        ..gfNativeCc(id, channel, panCc, pan);
 
   // ─── Mixer ────────────────────────────────────────────────────────────────
 

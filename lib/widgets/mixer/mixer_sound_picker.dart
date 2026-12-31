@@ -12,7 +12,7 @@ import '../../services/sfz_library.dart';
 import 'mixer_part_sheet.dart';
 
 /// The name a soundfont file is shown under.
-String _soundfontName(AppLocalizations l10n, String path) {
+String soundfontName(AppLocalizations l10n, String path) {
   if (path.endsWith(kDefaultSoundfontFileName)) return l10n.patchDefaultSoundfont;
   // A package is a folder: what follows a dot in its name is no extension.
   if (SfzPackage.isPackage(path)) return p.basename(path);
@@ -180,7 +180,7 @@ class _SoundList extends StatelessWidget {
         for (final path in soundfonts)
           ListTile(
             leading: const Icon(Icons.piano),
-            title: Text(_soundfontName(l10n, path)),
+            title: Text(soundfontName(l10n, path)),
             onTap: () => Navigator.pop(context, path),
           ),
       ],

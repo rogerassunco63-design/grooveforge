@@ -1636,6 +1636,78 @@ abstract class AppLocalizations {
   /// **'Part {number}'**
   String mixerPart(int number);
 
+  /// No description provided for @arrangerBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Instrument bank'**
+  String get arrangerBank;
+
+  /// No description provided for @arrangerImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import rhythms (.Set, .sty)'**
+  String get arrangerImport;
+
+  /// No description provided for @arrangerImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing the rhythms and their sounds…'**
+  String get arrangerImporting;
+
+  /// No description provided for @arrangerImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythms imported: {count}'**
+  String arrangerImported(int count);
+
+  /// No description provided for @arrangerOwnStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'Rhythms of the app'**
+  String get arrangerOwnStyles;
+
+  /// No description provided for @arrangerDeletePack.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the rhythms of {name} from the app? Your own file is kept.'**
+  String arrangerDeletePack(String name);
+
+  /// No description provided for @arrangerUnknownFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read. The app imports .Set and .Music files of ORG 2024 and Yamaha styles (.sty, .prs).'**
+  String get arrangerUnknownFile;
+
+  /// No description provided for @arrangerNoStyles.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no rhythm in this file.'**
+  String get arrangerNoStyles;
+
+  /// No description provided for @arrangerPackFile.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a Yamaha expansion pack, which the app cannot read yet. Import its styles one by one (.sty).'**
+  String get arrangerPackFile;
+
+  /// No description provided for @arrangerPercussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Percussion'**
+  String get arrangerPercussion;
+
+  /// No description provided for @arrangerExtra.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra 1'**
+  String get arrangerExtra;
+
+  /// No description provided for @arrangerExtra2.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra 2'**
+  String get arrangerExtra2;
+
   /// No description provided for @mixerMute.
   ///
   /// In en, this message translates to:

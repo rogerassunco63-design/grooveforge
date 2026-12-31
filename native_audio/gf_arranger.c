@@ -24,6 +24,7 @@ typedef struct {
 struct gf_arr_style {
     int32_t barTicks;
     Section sections[GF_ARR_SECTIONS];
+    struct { int id, channel; } parts[GF_ARR_PARTS];
 };
 
 /** A key the arranger holds down. */
@@ -43,7 +44,6 @@ struct gf_arranger {
     _Atomic uint64_t chord;
     _Atomic uint32_t request;
     _Atomic double bpm;
-    _Atomic uint32_t parts[GF_ARR_PARTS]; /**< Instrument << 8 | channel. */
 
     /* Written by the audio thread, read by the other. */
     _Atomic int shownSection, shownWaiting, shownPosition;
@@ -90,6 +90,12 @@ int gf_arr_style_set(gf_arr_style* style, int section, int bars,
     return 1;
 }
 
+void gf_arr_style_set_part(gf_arr_style* style, int part, int id, int channel) {
+    if (!style || part < 0 || part >= GF_ARR_PARTS) return;
+    style->parts[part].id = id;
+    style->parts[part].channel = channel & 15;
+}
+
 /* ── Orders from the other thread ───────────────────────────────────────── */
 
 gf_arranger* gf_arranger_new(gf_arr_note_fn note) {
@@ -116,11 +122,6 @@ void gf_arranger_load(gf_arranger* a, gf_arr_style* style) {
     gf_arr_style_free(atomic_exchange(&a->retired, NULL));
     /* One that was never taken up is simply replaced. */
     gf_arr_style_free(atomic_exchange(&a->incoming, style));
-}
-
-void gf_arranger_set_part(gf_arranger* a, int part, int id, int channel) {
-    if (part < 0 || part >= GF_ARR_PARTS || id < 0) return;
-    atomic_store(&a->parts[part], (uint32_t)id << 8 | (uint32_t)(channel & 15));
 }
 
 void gf_arranger_set_tempo(gf_arranger* a, double bpm) {
@@ -177,14 +178,14 @@ int gf_arranger_position(const gf_arranger* a) {
  * up to F, and down from F sharp, so no chord sends the bass out of range.
  */
 static int keyUnder(const gf_arr_event* event, uint64_t chord) {
-    if (!event->followsChord) return event->note;
+    if (event->follows == GF_ARR_FIXED) return event->note;
     if (!(chord & CHORD_SET)) return -1;
     const int step = event->note % 12;
     int root = (int)(chord & 15);
     const int bass = (int)(chord >> 4 & 15);
     int key = event->note + (int)(chord >> (8 + 3 * step) & 7) - 3;
     /* Under a slash chord the bass plays its lower note instead of the root. */
-    if (event->part == GF_ARR_BASS && step == 0) root = bass;
+    if (event->follows == GF_ARR_BASS && step == 0) root = bass;
     key += root > 5 ? root - 12 : root;
     return key >= 0 && key < 128 ? key : -1;
 }
@@ -203,8 +204,8 @@ static void releaseAll(gf_arranger* a) {
 /** Starts [event] on its part's instrument. */
 static void start(gf_arranger* a, const gf_arr_event* event) {
     if (event->part >= GF_ARR_PARTS || a->voiceCount == MAX_VOICES) return;
-    const uint32_t place = atomic_load(&a->parts[event->part]);
-    const int id = (int)(place >> 8), channel = (int)(place & 255);
+    const int id = a->style->parts[event->part].id;
+    const int channel = a->style->parts[event->part].channel;
     if (id == 0) return;
     const int key = keyUnder(event, a->heardChord);
     /* The same key pressed again: let go first, or its release would cut

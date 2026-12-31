@@ -7,20 +7,26 @@ import '../models/arranger_style.dart';
 import '../models/drum_pattern_data.dart';
 import '../models/held_chord.dart';
 import 'arranger_backing.dart';
+import 'arranger_library.dart';
 import 'arranger_player.dart';
 import 'arranger_style_builder.dart';
 import 'drum_pattern_registry.dart';
 
 /// The synth the band of the arranger plays on, given by the audio engine.
 abstract interface class BandSynth {
-  /// Loads the band's own synth and returns its id, or -1.
-  Future<int> loadBandSynth();
+  /// Loads a synth for the band, on the soundfont at [path] or the app's own,
+  /// and returns its id, or -1.
+  Future<int> loadBandSynth([String? path]);
+
+  /// Lets go of the synth [id].
+  Future<void> unloadBandSynth(int id);
 
   /// Puts [sound] on [channel] of the synth [id].
   Future<void> setBandSound(int id, int channel, BandSound sound);
 
-  /// Sets the level of [channel] of the synth [id], from 0 to 127.
-  void setBandVolume(int id, int channel, int volume);
+  /// Sets the level and stereo place of [channel] of the synth [id], each from
+  /// 0 to 127.
+  void setBandLevel(int id, int channel, {required int volume, int pan = 64});
 }
 
 /// The arranger: a rhythm with its band, started and led by the player's
@@ -30,12 +36,14 @@ abstract interface class BandSynth {
 class Arranger extends ChangeNotifier {
   /// Creates an arranger playing through [player], for tests.
   @visibleForTesting
-  Arranger(this._player);
+  Arranger(this._player, {ArrangerLibrary? library})
+      : _library = library ?? ArrangerLibrary();
 
   /// The app's own.
   static final Arranger instance = Arranger(ArrangerPlayer());
 
   final ArrangerPlayer _player;
+  final ArrangerLibrary _library;
 
   static const String _styleKey = 'arranger_style';
   static const String _splitKey = 'arranger_split';
@@ -54,16 +62,25 @@ class Arranger extends ChangeNotifier {
 
   BandSynth? _band;
   int _synth = -1;
+
+  /// The synths loaded, by the soundfont they play: the app's own is null.
+  final Map<String?, int> _synths = {};
   Future<void>? _opening;
   Timer? _watch;
 
-  final Map<ArrangerPart, int> _volumes = {
+  /// Levels of the parts in the app's own styles, unless changed.
+  static const Map<ArrangerPart, int> _ownVolumes = {
     ArrangerPart.drums: 100,
     ArrangerPart.bass: 100,
     ArrangerPart.chords: 78,
     ArrangerPart.picking: 70,
     ArrangerPart.pad: 60,
   };
+
+  /// And in an imported one, which was balanced by its author.
+  static const int _importedVolume = 100;
+
+  final Map<ArrangerPart, int> _volumes = {};
   final Set<ArrangerPart> _muted = {};
 
   /// Keys the left hand holds, and those that were kept from sounding.
@@ -84,7 +101,8 @@ class Arranger extends ChangeNotifier {
   int _waiting = -1;
   int _beat = 0;
   int _bar = 0;
-  List<ArrangerStyle>? _styles;
+  List<ArrangerStyle>? _ownStyles;
+  List<StylePack> _packs = [];
   final List<DateTime> _taps = [];
 
   // ─── What is shown ────────────────────────────────────────────────────────
@@ -124,11 +142,18 @@ class Arranger extends ChangeNotifier {
   int get beat => _beat;
   int get bar => _bar;
 
-  int volumeOf(ArrangerPart part) => _volumes[part]!;
+  int volumeOf(ArrangerPart part) => _volumes[part] ?? _importedVolume;
   bool isMuted(ArrangerPart part) => _muted.contains(part);
 
-  /// Every style, those with a band written for them first.
-  List<ArrangerStyle> get styles => _styles ??= [
+  /// What the player imported, file by file.
+  List<StylePack> get packs => _packs;
+
+  /// Every style, the player's own first.
+  List<ArrangerStyle> get styles =>
+      [for (final pack in _packs) ...pack.styles, ...ownStyles];
+
+  /// The app's styles, those with a band written for them first.
+  List<ArrangerStyle> get ownStyles => _ownStyles ??= [
         for (final pattern in _patterns()) ArrangerStyleBuilder.build(pattern),
       ];
 
@@ -163,23 +188,16 @@ class Arranger extends ChangeNotifier {
   /// Restores what was saved and loads the band.
   Future<void> _open() async {
     await _restore();
-    if (styles.isEmpty) return;
-    _style ??= styles.first;
+    if (_style == null) return;
     _tempo = _style!.tempo;
     notifyListeners();
     if (!_player.open()) return;
-    final synth = await _band!.loadBandSynth();
-    if (synth == -1) {
+    await _useStyle(_style!);
+    if (!isReady) {
       // Try again the next time the screen opens.
       _opening = null;
       return;
     }
-    _synth = synth;
-    _player.setSynth(synth);
-    for (final part in ArrangerPart.values) {
-      _sendVolume(part);
-    }
-    await _useStyle(_style!);
     _sendChord();
     notifyListeners();
   }
@@ -189,10 +207,67 @@ class Arranger extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _split = prefs.getInt(_splitKey) ?? _defaultSplit;
     _leftSounds = prefs.getBool(_leftKey) ?? false;
+    _packs = await _library.load();
     final id = prefs.getString(_styleKey);
-    _style = styles.where((style) => style.id == id).firstOrNull;
+    _style = styles.where((style) => style.id == id).firstOrNull ??
+        styles.firstOrNull;
+    _restoreVolumes(prefs);
+  }
+
+  /// Reads the levels of the style chosen: an imported one has its own.
+  void _restoreVolumes(SharedPreferences prefs) {
+    _muted.clear();
     for (final part in ArrangerPart.values) {
-      _volumes[part] = prefs.getInt('$_volumeKey${part.name}') ?? _volumes[part]!;
+      _volumes[part] = prefs.getInt(_volumeKeyOf(part)) ??
+          (_isImported ? _importedVolume : _ownVolumes[part]) ??
+          _importedVolume;
+    }
+  }
+
+  bool get _isImported => _style?.isImported ?? false;
+
+  /// Where the level of [part] is saved.
+  String _volumeKeyOf(ArrangerPart part) => _isImported
+      ? '$_volumeKey${_style!.id}_${part.name}'
+      : '$_volumeKey${part.name}';
+
+  // ─── Imported styles ──────────────────────────────────────────────────────
+
+  /// Brings in the styles of the file at [path] and chooses the first. Throws
+  /// a StyleImportException when the file cannot be used.
+  Future<StylePack> import(String path) async {
+    final pack = await _library.import(path);
+    // Replaced: what was loaded of the old one is no longer right.
+    await _forgetSounds(pack);
+    _packs = [
+      for (final other in _packs)
+        if (other.folder != pack.folder) other,
+      pack,
+    ]..sort((a, b) => a.name.compareTo(b.name));
+    await choose(pack.styles.first);
+    return pack;
+  }
+
+  /// Deletes [pack] from the app.
+  Future<void> removePack(StylePack pack) async {
+    _packs = [
+      for (final other in _packs)
+        if (other != pack) other,
+    ];
+    if (pack.styles.contains(_style)) {
+      stop();
+      if (styles.isNotEmpty) await choose(styles.first);
+    }
+    await _forgetSounds(pack);
+    await _library.delete(pack);
+    notifyListeners();
+  }
+
+  /// Unloads the sounds of [pack].
+  Future<void> _forgetSounds(StylePack pack) async {
+    for (final path in {for (final style in pack.styles) style.soundfont}) {
+      final synth = path == null ? null : _synths.remove(path);
+      if (synth != null) await _band?.unloadBandSynth(synth);
     }
   }
 
@@ -206,19 +281,41 @@ class Arranger extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_styleKey, style.id);
-    if (isReady) await _useStyle(style);
+    if (style != _style) return;
+    _restoreVolumes(prefs);
+    if (_band != null) await _useStyle(style);
+    notifyListeners();
   }
 
   /// Gives the band the sounds and notes of [style].
   Future<void> _useStyle(ArrangerStyle style) async {
-    for (final MapEntry(key: part, value: sound) in style.sounds.entries) {
-      await _band!.setBandSound(_synth, part.channel, sound);
+    final synth = await _synthFor(style.soundfont);
+    if (synth == -1 || style != _style) return;
+    for (final (channel, voice) in style.voices.indexed) {
+      await _band!.setBandSound(synth, channel, voice.sound);
     }
     // Another may have been chosen meanwhile.
     if (style != _style) return;
+    _synth = synth;
+    style.parts.forEach(_sendVolume);
     _player
-      ..load(style)
+      ..load(style, synth)
       ..setTempo(_tempo);
+  }
+
+  /// The synth that plays [soundfont], loaded if needed. Of the imported ones
+  /// only the last two stay: the one playing and the one to come.
+  Future<int> _synthFor(String? soundfont) async {
+    final known = _synths.remove(soundfont);
+    if (known != null) return _synths[soundfont] = known;
+    final synth = await _band!.loadBandSynth(soundfont);
+    if (synth == -1) return -1;
+    _synths[soundfont] = synth;
+    final imported = _synths.keys.nonNulls.toList();
+    if (imported.length > 2) {
+      await _band!.unloadBandSynth(_synths.remove(imported.first)!);
+    }
+    return synth;
   }
 
   /// Sets the tempo, in quarter notes per minute.
@@ -245,7 +342,7 @@ class Arranger extends ChangeNotifier {
     _volumes[part] = volume.clamp(0, maxVolume);
     _sendVolume(part);
     notifyListeners();
-    unawaited(_saveInt('$_volumeKey${part.name}', _volumes[part]!));
+    unawaited(_saveInt(_volumeKeyOf(part), _volumes[part]!));
   }
 
   /// Silences [part], or brings it back.
@@ -256,9 +353,20 @@ class Arranger extends ChangeNotifier {
   }
 
   void _sendVolume(ArrangerPart part) {
-    if (!isReady) return;
-    _band?.setBandVolume(
-        _synth, part.channel, _muted.contains(part) ? 0 : _volumes[part]!);
+    final style = _style;
+    if (!isReady || style == null) return;
+    final level = _muted.contains(part) ? 0 : volumeOf(part);
+    for (final (channel, voice) in style.voices.indexed) {
+      if (voice.part != part) continue;
+      _band?.setBandLevel(
+        _synth,
+        channel,
+        volume: _isImported
+            ? (voice.volume * level / _importedVolume).round().clamp(0, 127)
+            : level,
+        pan: voice.pan,
+      );
+    }
   }
 
   static Future<void> _saveInt(String key, int value) async {
@@ -314,6 +422,9 @@ class Arranger extends ChangeNotifier {
     _startsWithChord = !_startsWithChord;
     notifyListeners();
   }
+
+  /// Whether the style has the [ArrangerSection] [section].
+  bool has(int section) => _style?.sections.containsKey(section) ?? false;
 
   void _play(int section) {
     if (!isReady) return;

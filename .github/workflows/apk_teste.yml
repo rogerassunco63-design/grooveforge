@@ -68,6 +68,8 @@ jobs:
           cmake -S native_audio/fluid_test -B "$RUNNER_TEMP/fluid" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/fluid" --target gf_fluid_fade_smoke_test -j4
           "$RUNNER_TEMP/fluid/gf_fluid_fade_smoke_test" assets/soundfonts/default.sf2
+          cmake --build "$RUNNER_TEMP/fluid" --target gf_imported_sf2_smoke_test -j4
+          "$RUNNER_TEMP/fluid/gf_imported_sf2_smoke_test" "$RUNNER_TEMP/previews/imported.sf2"
       - name: Pictures
         if: always()
         run: |

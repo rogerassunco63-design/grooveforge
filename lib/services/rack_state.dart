@@ -1038,6 +1038,22 @@ class RackState extends ChangeNotifier {
     _notifyChanged();
   }
 
+  /// Gives a keyboard slot a soundfont and one of its presets at once, so the
+  /// soundfont does not start on the preset of the one before.
+  void setPluginSound(
+    String id,
+    String soundfontPath, {
+    required int bank,
+    required int program,
+  }) {
+    _findGKById(id)
+      ?..bank = bank
+      ..program = program
+      // The name was that of the sound it had.
+      ..customName = null;
+    setPluginSoundfont(id, soundfontPath);
+  }
+
   void setPluginPatch(String id, int program, {int? bank}) {
     final plugin = _findGKById(id);
     if (plugin == null) return;

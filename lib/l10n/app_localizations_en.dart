@@ -883,6 +883,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get arrangerBank => 'Instrument bank';
+
+  @override
+  String get arrangerImport => 'Import rhythms (.Set, .sty)';
+
+  @override
+  String get arrangerImporting => 'Importing the rhythms and their sounds…';
+
+  @override
+  String arrangerImported(int count) {
+    return 'Rhythms imported: $count';
+  }
+
+  @override
+  String get arrangerOwnStyles => 'Rhythms of the app';
+
+  @override
+  String arrangerDeletePack(String name) {
+    return 'Delete the rhythms of $name from the app? Your own file is kept.';
+  }
+
+  @override
+  String get arrangerUnknownFile =>
+      'This file could not be read. The app imports .Set and .Music files of ORG 2024 and Yamaha styles (.sty, .prs).';
+
+  @override
+  String get arrangerNoStyles => 'There is no rhythm in this file.';
+
+  @override
+  String get arrangerPackFile =>
+      'This is a Yamaha expansion pack, which the app cannot read yet. Import its styles one by one (.sty).';
+
+  @override
+  String get arrangerPercussion => 'Percussion';
+
+  @override
+  String get arrangerExtra => 'Extra 1';
+
+  @override
+  String get arrangerExtra2 => 'Extra 2';
+
+  @override
   String get mixerMute => 'Mute';
 
   @override

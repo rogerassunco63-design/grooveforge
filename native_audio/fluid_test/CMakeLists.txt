@@ -27,3 +27,8 @@ add_executable(gf_fluid_fade_smoke_test ../gf_fluid_fade_smoke_test.c)
 target_include_directories(gf_fluid_fade_smoke_test PRIVATE
     .. ${FluidSynth_SOURCE_DIR}/include ${FluidSynth_BINARY_DIR}/include)
 target_link_libraries(gf_fluid_fade_smoke_test PRIVATE libfluidsynth m)
+
+add_executable(gf_imported_sf2_smoke_test ../gf_imported_sf2_smoke_test.c)
+target_include_directories(gf_imported_sf2_smoke_test PRIVATE
+    ${FluidSynth_SOURCE_DIR}/include ${FluidSynth_BINARY_DIR}/include)
+target_link_libraries(gf_imported_sf2_smoke_test PRIVATE libfluidsynth m)

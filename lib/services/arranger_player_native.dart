@@ -26,18 +26,22 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
   }
 
   @override
-  void load(ArrangerStyle style) {
+  void load(ArrangerStyle style, int synth) {
     final native = _native.newStyle(style.barTicks);
     if (native == nullptr) return;
     for (final MapEntry(key: section, :value) in style.sections.entries) {
-      _setSection(native, section, value);
+      _setSection(native, style, section, value);
+    }
+    for (var i = 0; i < style.voices.length; i++) {
+      _native.setPart(native, i, synth, i);
     }
     _native.load(_arranger, native);
   }
 
-  /// Copies the notes of [section] into the native [style].
+  /// Copies the notes of [section] of [style] into the [native] one.
   void _setSection(
-    Pointer<Void> style,
+    Pointer<Void> native,
+    ArrangerStyle style,
     int section,
     ArrangerSectionNotes content,
   ) {
@@ -46,22 +50,22 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
       events[index]
         ..tick = note.tick
         ..length = note.length
-        ..part = note.part.index
+        ..part = note.voice
         ..note = note.key
         ..velocity = note.velocity
-        ..followsChord = note.followsChord ? 1 : 0;
+        ..follows = _followsOf(style.voices[note.voice].part);
     }
     _native.setSection(
-        style, section, content.bars, events, content.notes.length);
+        native, section, content.bars, events, content.notes.length);
     calloc.free(events);
   }
 
-  @override
-  void setSynth(int synth) {
-    for (final part in ArrangerPart.values) {
-      _native.setPart(_arranger, part.index, synth, part.channel);
-    }
-  }
+  /// `GF_ARR_FIXED`, `GF_ARR_CHORD` or `GF_ARR_BASS`.
+  static int _followsOf(ArrangerPart part) => part.isKit
+      ? 0
+      : part == ArrangerPart.bass
+          ? 2
+          : 1;
 
   @override
   void setTempo(double bpm) => _native.setTempo(_arranger, bpm);
@@ -109,7 +113,7 @@ final class _Event extends Struct {
   @Uint8()
   external int velocity;
   @Uint8()
-  external int followsChord;
+  external int follows;
 }
 
 typedef _Handle = Pointer<Void>;
@@ -132,7 +136,7 @@ class _Bindings {
       void Function(_Handle, _Handle)>('gf_arranger_load');
   late final setPart = _lib.lookupFunction<
       Void Function(_Handle, Int32, Int32, Int32),
-      void Function(_Handle, int, int, int)>('gf_arranger_set_part');
+      void Function(_Handle, int, int, int)>('gf_arr_style_set_part');
   late final setTempo = _lib.lookupFunction<Void Function(_Handle, Double),
       void Function(_Handle, double)>('gf_arranger_set_tempo');
   late final setChord = _lib.lookupFunction<

@@ -89,7 +89,9 @@ class ArrangerSections extends StatelessWidget {
         label: label,
         isOn: arranger.section == section,
         isWaiting: isChosen || arranger.waiting == section,
-        onPressed: arranger.isReady ? onPressed : null,
+        // An imported style may lack a section.
+        onPressed:
+            arranger.isReady && arranger.has(section) ? onPressed : null,
         fontSize: 18,
       );
 
@@ -115,7 +117,7 @@ class ArrangerSections extends StatelessWidget {
     return [
       _button(
         l10n.arrangerFill,
-        isFill ? arranger.section : ArrangerSection.fill,
+        isFill ? arranger.section : ArrangerSection.fill + arranger.main,
         arranger.isPlaying ? arranger.fill : null,
       ),
       _button(

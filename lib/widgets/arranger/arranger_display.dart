@@ -5,9 +5,11 @@ import '../../models/arranger_style.dart';
 import '../../services/arranger.dart';
 import '../../services/keyboard_mixer.dart';
 import 'arranger_look.dart';
+import 'arranger_sounds.dart';
 
-/// The screen in the middle of the arranger: the rhythm, the chord heard, the
-/// beat, and the tempo, transposition and split with their buttons.
+/// The screen in the middle of the arranger: the four instruments of the right
+/// hand, the rhythm, the chord heard, the beat, and the tempo, transposition
+/// and split with their buttons.
 class ArrangerDisplay extends StatelessWidget {
   /// Creates the display of [arranger], which plays along with [mixer].
   const ArrangerDisplay({
@@ -26,7 +28,7 @@ class ArrangerDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         margin: const EdgeInsets.all(4),
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 4),
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
         decoration: BoxDecoration(
           color: ArrangerLook.screen,
           border: Border.all(color: ArrangerLook.cyan.withValues(alpha: 0.5)),
@@ -34,39 +36,61 @@ class ArrangerDisplay extends StatelessWidget {
         ),
         child: Column(
           children: [
-            _style(),
-            Expanded(child: _chord(context)),
-            _beats(),
+            Expanded(flex: 11, child: ArrangerSounds(mixer: mixer)),
             const SizedBox(height: 4),
+            Expanded(
+              flex: 9,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 3, child: _style()),
+                  const SizedBox(width: 6),
+                  Expanded(flex: 2, child: _chord(context)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            _beats(),
+            const SizedBox(height: 3),
             _settings(context),
           ],
         ),
       );
 
-  /// The name of the rhythm, which opens the list.
+  /// The rhythm, on a band of its own colour, which opens the list.
   Widget _style() {
     final style = arranger.style;
-    return InkWell(
-      onTap: onChooseStyle,
-      child: Row(
-        children: [
-          const Icon(Icons.queue_music, size: 20, color: ArrangerLook.amber),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              style?.name ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
+    return Material(
+      color: const Color(0xFFB8651B),
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onChooseStyle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              const Icon(Icons.queue_music, size: 22),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  style?.name ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    height: 1.1,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (style != null)
+                Text('${style.beats}/${style.beatUnit}',
+                    style: const TextStyle(fontSize: 13)),
+              const Icon(Icons.expand_more),
+            ],
           ),
-          if (style != null)
-            Text(
-              '${style.beats}/${style.beatUnit}',
-              style: const TextStyle(fontSize: 14, color: Colors.white70),
-            ),
-          const Icon(Icons.expand_more, color: Colors.white70),
-        ],
+        ),
       ),
     );
   }
@@ -75,13 +99,20 @@ class ArrangerDisplay extends StatelessWidget {
   Widget _chord(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final chord = arranger.chord;
-    if (!arranger.isReady) return Center(child: Text(l10n.arrangerLoading));
+    if (!arranger.isReady) {
+      return Center(
+        child: Text(l10n.arrangerLoading, textAlign: TextAlign.center),
+      );
+    }
     if (chord == null) {
       return Center(
         child: Text(
           l10n.arrangerNoChord(_keyName(arranger.split)),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white70),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+              fontSize: 13, height: 1.1, color: Colors.white70),
         ),
       );
     }
@@ -247,13 +278,27 @@ class ArrangerLevels extends StatelessWidget {
           border: Border.all(color: ArrangerLook.cyan.withValues(alpha: 0.5)),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Column(
-          children: [
-            for (final part in ArrangerPart.values)
-              Expanded(child: _level(AppLocalizations.of(context)!, part)),
-          ],
-        ),
+        child: Row(children: _columns(AppLocalizations.of(context)!)),
       );
+
+  /// More levels than fit in one column with room for a finger go in two.
+  static const int _columnSize = 5;
+
+  List<Widget> _columns(AppLocalizations l10n) {
+    final parts = arranger.style?.parts ?? const [];
+    final size = parts.length > _columnSize ? (parts.length + 1) ~/ 2 : 5;
+    return [
+      for (var from = 0; from < parts.length; from += size)
+        Expanded(
+          child: Column(
+            children: [
+              for (final part in parts.skip(from).take(size))
+                Expanded(child: _level(l10n, part)),
+            ],
+          ),
+        ),
+    ];
+  }
 
   /// The name of [part], which silences it, and its slider.
   Widget _level(AppLocalizations l10n, ArrangerPart part) {
@@ -270,8 +315,9 @@ class ArrangerLevels extends StatelessWidget {
         SizedBox(
           width: 82,
           child: Text(
-            _name(l10n, part),
-            maxLines: 1,
+            arranger.style?.partNames[part] ?? _name(l10n, part),
+            maxLines: 2,
+            style: const TextStyle(fontSize: 12.5, height: 1.1),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -294,5 +340,8 @@ class ArrangerLevels extends StatelessWidget {
         ArrangerPart.chords => l10n.arrangerChords,
         ArrangerPart.picking => l10n.arrangerPicking,
         ArrangerPart.pad => l10n.arrangerPad,
+        ArrangerPart.percussion => l10n.arrangerPercussion,
+        ArrangerPart.extra => l10n.arrangerExtra,
+        ArrangerPart.extra2 => l10n.arrangerExtra2,
       };
 }

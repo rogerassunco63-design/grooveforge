@@ -9,9 +9,7 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
   @override
   bool open() => false;
   @override
-  void load(ArrangerStyle style) {}
-  @override
-  void setSynth(int synth) {}
+  void load(ArrangerStyle style, int synth) {}
   @override
   void setTempo(double bpm) {}
   @override

@@ -47,13 +47,16 @@ static void play(gf_arranger* a, double bars) {
  * pad on C E G B held all bar. */
 static gf_arr_style* makeStyle(int drumBase) {
     gf_arr_style* s = gf_arr_style_new(BAR);
+    gf_arr_style_set_part(s, 0, 1, 9);
+    gf_arr_style_set_part(s, 1, 1, 1);
+    gf_arr_style_set_part(s, 2, 1, 2);
     const int sections[] = { GF_ARR_INTRO, GF_ARR_MAIN, GF_ARR_MAIN + 1,
                              GF_ARR_FILL, GF_ARR_FILL + 1, GF_ARR_ENDING };
     for (int i = 0; i < 6; ++i) {
         gf_arr_event e[16];
         int n = 0;
         const int pad[4] = { 60, 64, 67, 71 };
-        e[n++] = (gf_arr_event){ 0, BAR, 1, 36, 100, 1 };
+        e[n++] = (gf_arr_event){ 0, BAR, 1, 36, 100, GF_ARR_BASS };
         for (int k = 0; k < 4; ++k)
             e[n++] = (gf_arr_event){ 0, BAR, 2, (uint8_t)pad[k], 80, 1 };
         for (int b = 0; b < 4; ++b)
@@ -67,9 +70,6 @@ static gf_arr_style* makeStyle(int drumBase) {
 int main(void) {
     gf_arranger* a = gf_arranger_new(onNote);
     gf_arranger_load(a, makeStyle(0));
-    gf_arranger_set_part(a, 0, 1, 9);
-    gf_arranger_set_part(a, 1, 1, 1);
-    gf_arranger_set_part(a, 2, 1, 2);
 
     /* Without a chord only the drums play, on the beat. */
     gf_arranger_play(a, GF_ARR_MAIN, 0);

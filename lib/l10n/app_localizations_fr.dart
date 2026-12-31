@@ -886,6 +886,48 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get arrangerBank => 'Banque d\'instruments';
+
+  @override
+  String get arrangerImport => 'Importer des rythmes (.Set, .sty)';
+
+  @override
+  String get arrangerImporting => 'Importation des rythmes et de leurs sons…';
+
+  @override
+  String arrangerImported(int count) {
+    return 'Rythmes importés : $count';
+  }
+
+  @override
+  String get arrangerOwnStyles => 'Rythmes de l\'application';
+
+  @override
+  String arrangerDeletePack(String name) {
+    return 'Supprimer les rythmes de $name de l\'application ? Votre fichier est conservé.';
+  }
+
+  @override
+  String get arrangerUnknownFile =>
+      'Ce fichier n\'a pas pu être lu. L\'application importe les fichiers .Set et .Music d\'ORG 2024 et les styles Yamaha (.sty, .prs).';
+
+  @override
+  String get arrangerNoStyles => 'Il n\'y a aucun rythme dans ce fichier.';
+
+  @override
+  String get arrangerPackFile =>
+      'C\'est un pack d\'extension Yamaha, que l\'application ne sait pas encore lire. Importez ses styles un par un (.sty).';
+
+  @override
+  String get arrangerPercussion => 'Percussions';
+
+  @override
+  String get arrangerExtra => 'Extra 1';
+
+  @override
+  String get arrangerExtra2 => 'Extra 2';
+
+  @override
   String get mixerMute => 'Muet';
 
   @override

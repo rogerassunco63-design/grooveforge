@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Arranger, on Android, opened from the mixer: a rhythm with its bass and accompaniment that follow the chord of the left hand, on a controller or on the screen. Three intros, four variations with their fills, a break, three endings, a start that waits for the first chord, tempo with tap, and a level for each part of the band.
+- Arranger: rhythms can be imported, with their own sounds from the .Set and .Music files of ORG 2024, and on the app's sounds from Yamaha styles (.sty, .prs and the like). They stay on the device.
+- Arranger: the first four instruments of the mixer are cards on its display. A touch opens the bank of all the instruments in the app.
 - Ten Brazilian rhythms, also in the Drum Generator: forró, baião, xote, piseiro, arrocha, seresta, sertanejo, vaneira, worship and corinho.
 - Transposition of all the mixer's parts at once, in the arranger.
 - Songs, on Android: the chords pass by as the song plays, named where they begin, with the chord that sounds and the next in large, the key and the tempo; a touch on a chord goes there. Three levels: major and minor only, with sevenths and the like, or with the bass too (A/C#); all follow the key and speed it is played in, and the key is shown by its name. They are found on the device, by two networks downloaded once (12 MB), and also shown in the player, the track mixer and the mixer.

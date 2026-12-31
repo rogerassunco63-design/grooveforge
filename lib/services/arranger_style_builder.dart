@@ -26,13 +26,20 @@ class ArrangerStyleBuilder {
         beats: _pattern.timeSigNumerator,
         beatUnit: _pattern.timeSigDenominator,
         tempo: _backing.tempo,
-        sounds: {
-          ArrangerPart.drums: (bank: 128, program: _pattern.kit.program),
-          ArrangerPart.bass: (bank: 0, program: _backing.bassProgram),
-          ArrangerPart.chords: (bank: 0, program: _backing.chordProgram),
-          ArrangerPart.picking: (bank: 0, program: _backing.pickingProgram),
-          ArrangerPart.pad: (bank: 0, program: _backing.padProgram),
-        },
+        // In the order of [ArrangerPart]: a note's voice is its part's index.
+        voices: [
+          ArrangerVoice(
+            part: ArrangerPart.drums,
+            sound: (bank: 128, program: _pattern.kit.program),
+          ),
+          for (final (part, program) in [
+            (ArrangerPart.bass, _backing.bassProgram),
+            (ArrangerPart.chords, _backing.chordProgram),
+            (ArrangerPart.picking, _backing.pickingProgram),
+            (ArrangerPart.pad, _backing.padProgram),
+          ])
+            ArrangerVoice(part: part, sound: (bank: 0, program: program)),
+        ],
         sections: {
           for (var i = 0; i < ArrangerSection.introCount; i++)
             ArrangerSection.intro + i: _intro(i),
@@ -296,7 +303,7 @@ class ArrangerStyleBuilder {
       ArrangerNote(
         tick: tick,
         length: length < 1 ? 1 : length,
-        part: part,
+        voice: part.index,
         key: key,
         velocity: velocity.clamp(1, 127),
       );

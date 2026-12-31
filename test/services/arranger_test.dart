@@ -68,7 +68,7 @@ void main() {
       }
       final parts = {
         for (final note in style.sections[ArrangerSection.main]!.notes)
-          note.part,
+          style.voices[note.voice].part,
       };
       expect(parts, containsAll([ArrangerPart.drums, ArrangerPart.bass]),
           reason: id);
@@ -100,7 +100,7 @@ void main() {
       registerRhythms(['forro', 'xote', 'jazz_waltz']);
       player = FakeArrangerPlayer();
       band = FakeBand();
-      arranger = Arranger(player);
+      arranger = Arranger(player, library: testLibrary());
       await arranger.show(band);
     });
     tearDown(() {
@@ -113,7 +113,7 @@ void main() {
       expect(arranger.isReady, isTrue);
       expect(arranger.style!.id, 'forro');
       expect(player.style!.id, 'forro');
-      expect(band.sounds[ArrangerPart.drums.channel]!.bank, 128);
+      expect(band.sounds[ArrangerPart.drums.index]!.bank, 128);
       expect(arranger.tempo, 100);
     });
 

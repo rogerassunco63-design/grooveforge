@@ -22,11 +22,15 @@ extern "C" {
 /** Ticks in a quarter note. */
 #define GF_ARR_PPQ 480
 
-/** Parts of a style: 0 is the drums, 1 the bass, the others accompany. */
-#define GF_ARR_PARTS 8
+/** Parts of a style: each plays one sound on a channel of its own. */
+#define GF_ARR_PARTS 16
 
-/** The bass part, which plays the lower note of a slash chord. */
-#define GF_ARR_BASS 1
+/** How a note answers the chord held. */
+enum {
+    GF_ARR_FIXED = 0,  /**< Not at all: drums. */
+    GF_ARR_CHORD = 1,  /**< Moves to fit it. */
+    GF_ARR_BASS = 2    /**< The same, but takes the lower note of a slash chord. */
+};
 
 /** Sections of a style, by what they are for. */
 enum {
@@ -45,7 +49,7 @@ typedef struct {
     uint8_t part;         /**< Which part plays it. */
     uint8_t note;         /**< MIDI key. */
     uint8_t velocity;     /**< 1 to 127. */
-    uint8_t followsChord; /**< 0 for drums, whose keys never move. */
+    uint8_t follows;      /**< GF_ARR_FIXED, GF_ARR_CHORD or GF_ARR_BASS. */
 } gf_arr_event;
 
 typedef struct gf_arranger gf_arranger;
@@ -69,13 +73,17 @@ int gf_arr_style_set(gf_arr_style* style, int section, int bars,
                      const gf_arr_event* events, int count);
 
 /**
+ * Has [part] of [style] play on [channel] of instrument [id]; a part never
+ * set is silent. It goes with the style, so that the one still playing keeps
+ * its own sounds.
+ */
+void gf_arr_style_set_part(gf_arr_style* style, int part, int id, int channel);
+
+/**
  * Hands over [style], which the arranger now owns. A style already playing
  * goes on to the end of its bar.
  */
 void gf_arranger_load(gf_arranger* a, gf_arr_style* style);
-
-/** Has [part] play on [channel] of instrument [id]; id 0 silences it. */
-void gf_arranger_set_part(gf_arranger* a, int part, int id, int channel);
 
 /** Quarter notes per minute, from 20 to 300. */
 void gf_arranger_set_tempo(gf_arranger* a, double bpm);

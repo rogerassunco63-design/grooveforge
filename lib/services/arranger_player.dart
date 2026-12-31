@@ -16,11 +16,9 @@ abstract interface class ArrangerPlayer {
   /// Gets the arranger ready. Returns whether it is.
   bool open();
 
-  /// Hands [style] over. While one plays, it goes on to the end of its bar.
-  void load(ArrangerStyle style);
-
-  /// Has every part play on the instrument [synth], each on its own channel.
-  void setSynth(int synth);
+  /// Hands [style] over, to play on the instrument [synth], each voice on the
+  /// channel of its number. While one plays, it goes on to the end of its bar.
+  void load(ArrangerStyle style, int synth);
 
   /// Quarter notes per minute.
   void setTempo(double bpm);

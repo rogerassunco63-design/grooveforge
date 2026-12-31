@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/grooveforge_keyboard_plugin.dart';
 import '../services/arranger.dart';
 import '../services/audio_engine.dart';
 import '../services/keyboard_mixer.dart';
@@ -12,11 +11,10 @@ import '../widgets/arranger/arranger_keyboard.dart';
 import '../widgets/arranger/arranger_look.dart';
 import '../widgets/arranger/arranger_sections.dart';
 import '../widgets/arranger/arranger_style_sheet.dart';
-import '../widgets/mixer/mixer_strip.dart' show mixerPartName;
 
 /// The arranger: a rhythm and its band under the player's hands, laid out as
-/// on an arranger keyboard. Display in the middle, sounds of the right hand
-/// beside it, the buttons of the rhythm along the bottom.
+/// on an arranger keyboard. Display with the instruments and the rhythm in the
+/// middle, the buttons of the rhythm along the bottom.
 class ArrangerScreen extends StatefulWidget {
   /// Creates the screen of [arranger], the app's own unless told otherwise.
   const ArrangerScreen({super.key, this.arranger, this.band});
@@ -36,9 +34,6 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
 
   /// Whether the levels of the band take the place of the display.
   bool _showsLevels = false;
-
-  /// Sounds of the right hand offered here; the others are in the mixer.
-  static const int _shownParts = 4;
 
   /// Width from which the screen is laid out side by side.
   static const double _wide = 600;
@@ -89,17 +84,16 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
     );
   }
 
-  /// On its side: buttons, display and sounds in a row.
+  /// On its side: the display beside its buttons.
   Widget _lying(AppLocalizations l10n) => Column(
         children: [
           Expanded(
-            flex: 10,
+            flex: 11,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(width: 130, child: _column(_functions(l10n))),
+                SizedBox(width: 124, child: _column(_functions(l10n))),
                 Expanded(child: _display()),
-                SizedBox(width: 170, child: _column(_sounds(l10n))),
               ],
             ),
           ),
@@ -115,8 +109,7 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
   Widget _upright(AppLocalizations l10n) => Column(
         children: [
           SizedBox(height: 48, child: _row(_functions(l10n))),
-          Expanded(flex: 5, child: _display()),
-          SizedBox(height: 48, child: _row(_sounds(l10n))),
+          Expanded(flex: 7, child: _display()),
           Expanded(flex: 3, child: _keyboard()),
           Expanded(
             flex: 6,
@@ -173,33 +166,11 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
           isOn: _arranger.followsLeft,
           onPressed: _arranger.toggleFollowsLeft,
         ),
-      ];
-
-  /// The first sounds of the mixer, on or off, and the left hand's.
-  List<Widget> _sounds(AppLocalizations l10n) {
-    final engine = context.read<AudioEngine>();
-    return [
-      for (final (i, part) in _mixer.parts.take(_shownParts).indexed)
         ArrangerButton(
-          label: '${i + 1} · ${mixerPartName(engine, part)}',
-          isOn: part.mix.layered,
+          label: l10n.arrangerLeft,
+          isOn: _arranger.leftSounds,
           color: ArrangerLook.cyan,
-          onPressed: () => _toggle(part),
-          fontSize: 12,
-          wraps: true,
+          onPressed: _arranger.followsLeft ? _arranger.toggleLeftSounds : null,
         ),
-      ArrangerButton(
-        label: l10n.arrangerLeft,
-        isOn: _arranger.leftSounds,
-        color: ArrangerLook.cyan,
-        onPressed: _arranger.followsLeft ? _arranger.toggleLeftSounds : null,
-        fontSize: 12,
-        wraps: true,
-      ),
-    ];
-  }
-
-  /// Turns [part] on or off, as its switch in the mixer does.
-  void _toggle(GrooveForgeKeyboardPlugin part) => _mixer.update(
-      part.id, (mix) => mix.copyWith(layered: !mix.layered));
+      ];
 }

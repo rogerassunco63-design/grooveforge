@@ -474,6 +474,32 @@
       }
     }
   },
+  "arrangerBank": "Instrument bank",
+  "arrangerImport": "Import rhythms (.Set, .sty)",
+  "arrangerImporting": "Importing the rhythms and their sounds…",
+  "arrangerImported": "Rhythms imported: {count}",
+  "@arrangerImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "arrangerOwnStyles": "Rhythms of the app",
+  "arrangerDeletePack": "Delete the rhythms of {name} from the app? Your own file is kept.",
+  "@arrangerDeletePack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "arrangerUnknownFile": "This file could not be read. The app imports .Set and .Music files of ORG 2024 and Yamaha styles (.sty, .prs).",
+  "arrangerNoStyles": "There is no rhythm in this file.",
+  "arrangerPackFile": "This is a Yamaha expansion pack, which the app cannot read yet. Import its styles one by one (.sty).",
+  "arrangerPercussion": "Percussion",
+  "arrangerExtra": "Extra 1",
+  "arrangerExtra2": "Extra 2",
   "mixerMute": "Mute",
   "mixerSolo": "Solo",
   "mixerLayer": "Play this sound",
