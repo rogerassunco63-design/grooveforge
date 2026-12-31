@@ -21,6 +21,7 @@ import '../audio/routing_plan.dart';
 import '../audio/routing_plan_builder.dart';
 import 'audio_graph.dart';
 import 'audio_input_ffi_native.dart';
+import 'desktop_band_native.dart';
 import 'gfpa_android_bindings_native.dart';
 import 'gfpa_graph_builder.dart';
 import 'native_instrument_controller.dart';
@@ -516,6 +517,7 @@ class VstHostService {
       _host!.addMasterRender(AudioInputFFI().keyboardRenderFnForSlot(0));
       _host!.addMasterRender(AudioInputFFI().keyboardRenderFnForSlot(1));
       _host!.addMasterRender(AudioInputFFI().keyboardRenderFnForSlot(2));
+      _addBand(_host!);
     }
 
     // macOS and Windows share the miniaudio desktop backend (CoreAudio
@@ -535,6 +537,14 @@ class VstHostService {
       debugPrint('VstHostService: Audio thread started (Backend: ${Platform.operatingSystem})');
     } else {
       debugPrint('VstHostService: failed to start audio thread');
+    }
+  }
+
+  /// Has the audio device play the arranger's band, where it has one here.
+  void _addBand(VstHost host) {
+    final band = DesktopBand.instance;
+    if (band.isSupported) {
+      host.addMasterRender(_renderFnFromHandle(band.renderAddress));
     }
   }
 
@@ -853,6 +863,7 @@ class VstHostService {
     final ffi = AudioInputFFI();
     ffi.keyboardInitSlot(2, 48000.0);
     host.addMasterRender(ffi.keyboardRenderFnForSlot(2));
+    _addBand(host);
 
     // Determine which sources are referenced by a chain or looper sink.
     // `onlyWhenConnected` strategies only get a master render when they
