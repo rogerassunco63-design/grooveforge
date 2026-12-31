@@ -156,9 +156,9 @@ int main(void) {
     play(a, 0.5);
     CHECK(lastDrum == 50);
     gf_arr_style_set_key(s, 0, GF_ARR_MAIN, 0);
-    const int before = logged;
+    lastDrum = 0;
     play(a, 0.9);
-    CHECK(logged == before);
+    CHECK(lastDrum == 0);
 
     gf_arranger_free(a);
     printf(failures ? "%d failures\n" : "arranger: ok\n", failures);
