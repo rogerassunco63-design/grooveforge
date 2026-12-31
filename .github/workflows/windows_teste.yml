@@ -66,15 +66,34 @@ jobs:
         run: |
           $dir = "$pwd\build\windows\x64\runner\Release"
           $app = Start-Process "$dir\grooveforge.exe" -WorkingDirectory $dir -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
-          Start-Sleep 45
+          Start-Sleep 40
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $picture.Save("$pwd\tela.png")
-          Write-Output "PNG-BEGIN windows.png"
-          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\tela.png"), 'InsertLineBreaks')
-          Write-Output "PNG-END"
+          Add-Type -Name Mouse -Namespace Test -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(int f, int x, int y, int d, int e);'
+          function Click($x, $y) {
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point $x, $y
+            Start-Sleep -Milliseconds 200
+            [Test.Mouse]::mouse_event(2, 0, 0, 0, 0)
+            Start-Sleep -Milliseconds 150
+            [Test.Mouse]::mouse_event(4, 0, 0, 0, 0)
+          }
+          function Picture($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $picture.Save("$pwd\$name")
+            Write-Output "PNG-BEGIN $name"
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\$name"), 'InsertLineBreaks')
+            Write-Output "PNG-END"
+          }
+          Picture mixer.png
+          # The arranger, a chord on its keyboard, and the second intro.
+          Click 785 70
+          Start-Sleep 8
+          Click 60 540
+          Start-Sleep 1
+          Click 110 670
+          Start-Sleep 3
+          Picture arranger.png
           Get-Content err.txt, out.txt -ErrorAction SilentlyContinue | Select-Object -Last 60
           if ($app.HasExited) { throw "The app closed by itself: $($app.ExitCode)" }
           Stop-Process $app
