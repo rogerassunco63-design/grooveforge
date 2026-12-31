@@ -474,38 +474,6 @@
       }
     }
   },
-  "arrangerTitle": "Arranger",
-  "arrangerIntro": "Intro",
-  "arrangerVariation": "Variation",
-  "arrangerPassage": "Passage",
-  "arrangerFill": "Fill",
-  "arrangerBreak": "Break",
-  "arrangerEnding": "Ending",
-  "arrangerSync": "With chord",
-  "arrangerStart": "START",
-  "arrangerStop": "STOP",
-  "arrangerStyles": "Rhythms",
-  "arrangerLevels": "Levels",
-  "arrangerTap": "Tap",
-  "arrangerFollow": "Chords",
-  "arrangerLeft": "Left hand",
-  "arrangerTempo": "Tempo",
-  "arrangerTranspose": "Transpose",
-  "arrangerSplit": "Split",
-  "arrangerLoading": "Loading the band…",
-  "arrangerNoChord": "Play a chord to the left of {key}",
-  "@arrangerNoChord": {
-    "placeholders": {
-      "key": {
-        "type": "String"
-      }
-    }
-  },
-  "arrangerDrums": "Drums",
-  "arrangerBass": "Bass",
-  "arrangerChords": "Chords",
-  "arrangerPicking": "Picking",
-  "arrangerPad": "Strings",
   "mixerMute": "Mute",
   "mixerSolo": "Solo",
   "mixerLayer": "Play this sound",
