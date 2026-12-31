@@ -1,7 +1,8 @@
 /**
  * Plays the soundfont that the app's tests made of an imported set (see
  * test/services/style_import_test.dart), to be sure that FluidSynth reads it:
- * a kit on program 0 and a looped bass of 65.4 Hz on program 2.
+ * a kit on program 0 and a looped bass on program 2. The loop holds 1891
+ * frames and rises three times: 70 Hz.
  */
 #include <fluidsynth.h>
 #include <math.h>
@@ -53,7 +54,7 @@ int main(int argc, char** argv) {
     printf("drum %.4f, stereo %.4f, absent %.6f, bass %.4f, %d Hz, %d Hz\n",
            drum, stereo, absent, bass, low, high);
     failures += drum < 0.001 || stereo < 0.001 || absent > 0.0001;
-    failures += bass < 0.001 || abs(low - 65) > 6 || abs(high - 131) > 8;
+    failures += bass < 0.001 || abs(low - 70) > 2 || abs(high - 140) > 4;
     delete_fluid_synth(synth);
     delete_fluid_settings(settings);
     puts(failures ? "imported soundfont: FAILED" : "imported soundfont: ok");
