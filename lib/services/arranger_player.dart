@@ -20,6 +20,10 @@ abstract interface class ArrangerPlayer {
   /// channel of its number. While one plays, it goes on to the end of its bar.
   void load(ArrangerStyle style, int synth);
 
+  /// Has [key] of the voice [voice] of the style loaded last play at [percent]
+  /// of its written velocity.
+  void setKey(int voice, int key, int percent);
+
   /// Quarter notes per minute.
   void setTempo(double bpm);
 

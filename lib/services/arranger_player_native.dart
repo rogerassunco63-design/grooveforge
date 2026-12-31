@@ -13,6 +13,9 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
   late final _Bindings _native = _Bindings();
   Pointer<Void> _arranger = nullptr;
 
+  /// The style loaded last, which the arranger keeps until another is.
+  Pointer<Void> _style = nullptr;
+
   @override
   bool get isSupported => Platform.isAndroid;
 
@@ -36,6 +39,12 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
       _native.setPart(native, i, synth, i);
     }
     _native.load(_arranger, native);
+    _style = native;
+  }
+
+  @override
+  void setKey(int voice, int key, int percent) {
+    if (_style != nullptr) _native.setKey(_style, voice, key, percent);
   }
 
   /// Copies the notes of [section] of [style] into the [native] one.
@@ -137,6 +146,9 @@ class _Bindings {
   late final setPart = _lib.lookupFunction<
       Void Function(_Handle, Int32, Int32, Int32),
       void Function(_Handle, int, int, int)>('gf_arr_style_set_part');
+  late final setKey = _lib.lookupFunction<
+      Void Function(_Handle, Int32, Int32, Int32),
+      void Function(_Handle, int, int, int)>('gf_arr_style_set_key');
   late final setTempo = _lib.lookupFunction<Void Function(_Handle, Double),
       void Function(_Handle, double)>('gf_arranger_set_tempo');
   late final setChord = _lib.lookupFunction<

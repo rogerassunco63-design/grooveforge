@@ -45,6 +45,12 @@ class FakeArrangerPlayer implements ArrangerPlayer {
     this.synth = synth;
   }
 
+  /// The percent each key was set to, by voice and key.
+  final Map<(int, int), int> levels = {};
+
+  @override
+  void setKey(int voice, int key, int percent) =>
+      levels[(voice, key)] = percent;
   @override
   void setTempo(double bpm) => tempo = bpm;
   @override
@@ -74,6 +80,11 @@ class FakeBand implements BandSynth {
     return _last;
   }
 
+  /// The keys struck to be heard.
+  final List<int> struck = [];
+
+  @override
+  void strikeBand(int id, int channel, int key) => struck.add(key);
   @override
   Future<void> unloadBandSynth(int id) async => loaded.remove(id);
   @override

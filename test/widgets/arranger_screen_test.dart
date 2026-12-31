@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:grooveforge_plugin_ui/grooveforge_plugin_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -223,6 +224,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(rack.mixer.parts, hasLength(2));
       expect(rack.mixer.parts.last.program, 48);
+    });
+  });
+
+  testWidgets('every drum of the rhythm has its fader', (tester) async {
+    await withArranger(tester,
+        size: const Size(890, 411),
+        count: 2,
+        locale: const Locale('pt'), body: () async {
+      await tester.tap(find.text('Peças'));
+      await tester.pumpAndSettle();
+      expect(find.text('Triângulo'), findsOneWidget);
+      await picture(tester, 'arranger_drums');
+      final kick =
+          arranger.pieces.firstWhere((piece) => piece.gmKey == 36);
+      expect(arranger.levelOf(kick), 100);
+      final fader = find.byWidgetPredicate(
+          (w) => w is GFFader && w.value == 100 && w.label == '100%');
+      await tester.drag(fader.first, const Offset(0, 40));
+      await tester.pumpAndSettle();
+      expect(arranger.pieces.any((p) => arranger.levelOf(p) < 100), isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 }

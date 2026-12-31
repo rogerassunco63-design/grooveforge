@@ -57,11 +57,18 @@ List<int> _tone(int frames, double hertz, {int channels = 1}) {
 }
 
 /// A zone of an instrument.
-List<int> _zone(int key, int frames, {int number = 0, int channels = 1}) =>
+List<int> _zone(
+  int key,
+  int frames, {
+  int number = 0,
+  int channels = 1,
+  String name = '-',
+}) =>
     _table(97, {
       37: 44100, 41: number, 45: frames, 53: 100, 57: 0, //
       69: number == 0 ? 0 : 2, 73: 100, 77: frames - 10,
     }, {
+      for (final (i, byte) in utf8.encode(name).indexed) 2 + i: byte,
       0: key, 1: 32, 33: 0x44, 34: 0xAC, 35: 16, 36: channels, //
     });
 
@@ -80,9 +87,9 @@ Uint8List _set() {
     ..zeros(100)
     ..title('Kit Zabumba')
     ..add(_table(133, {}, {132: 2}))
-    ..add(_zone(36, drum))
+    ..add(_zone(36, drum, name: 'Bumbo'))
     ..add(_tone(drum, 60))
-    ..add(_zone(81, drum, channels: 2))
+    ..add(_zone(81, drum, channels: 2, name: 'Triângulo'))
     ..add(_tone(drum, 4000, channels: 2))
     // A kind the app does not know: skipped, but counted.
     ..title('Flute')
@@ -191,8 +198,8 @@ void main() {
     final style = pack.styles.single;
     expect(style.name, 'Baião de Teste');
     expect(style.tempo, 93);
-    // A fill of two beats: the bars have two.
-    expect((style.beats, style.beatUnit), (2, 4));
+    // 500 to a beat of the tempo: played at 1000, forró ran at twice its speed.
+    expect((style.beats, style.beatUnit), (4, 4));
     expect(style.sections.keys, [ArrangerSection.main, ArrangerSection.fill]);
 
     final main = style.sections[ArrangerSection.main]!;
@@ -202,12 +209,12 @@ void main() {
       unorderedEquals([
         (0, 36, ArrangerPart.drums),
         (0, 36, ArrangerPart.bass),
-        (240, 81, ArrangerPart.drums),
-        (480, 36, ArrangerPart.drums),
-        (720, 43, ArrangerPart.bass),
+        (480, 81, ArrangerPart.drums),
+        (960, 36, ArrangerPart.drums),
+        (1440, 43, ArrangerPart.bass),
       ]),
     );
-    expect(main.notes.first.length, 120);
+    expect(main.notes.first.length, 240);
     expect(style.partNames[ArrangerPart.bass], 'Baixo');
     // The kit plays the fill at half the volume, so softer.
     final fill = style.sections[ArrangerSection.fill]!;
@@ -302,6 +309,15 @@ void main() {
     expect(arranger.has(ArrangerSection.main), isTrue);
     expect(arranger.has(ArrangerSection.ending), isFalse);
 
+    // Its drums are known by their names, each with its level.
+    expect([for (final p in arranger.pieces) p.name], ['Bumbo', 'Triângulo']);
+    arranger.setLevel(arranger.pieces.first, 25);
+    // Half the velocity is a quarter of the sound.
+    expect(player.levels[(0, 36)], 50);
+    expect(player.levels[(0, 81)], 100);
+    arranger.strike(arranger.pieces.last);
+    expect(band.struck, [81]);
+
     // Its levels are its own.
     arranger.setVolume(ArrangerPart.bass, 50);
     final forro = arranger.ownStyles.firstWhere((s) => s.id == 'forro');
@@ -309,6 +325,9 @@ void main() {
     expect(arranger.volumeOf(ArrangerPart.bass), 100);
     await arranger.choose(style);
     expect(arranger.volumeOf(ArrangerPart.bass), 50);
+    expect(arranger.levelOf(arranger.pieces.first), 25);
+    arranger.resetLevels();
+    expect(player.levels[(0, 36)], 100);
 
     await arranger.removePack(pack);
     expect(arranger.packs, isEmpty);

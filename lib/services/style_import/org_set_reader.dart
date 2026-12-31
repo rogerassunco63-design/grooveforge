@@ -39,8 +39,9 @@ class OrgSetReader {
   /// Where the recordings that instruments share begin, after their count.
   static const int _firstShared = 0xc9;
 
-  /// Units of time in a quarter note.
-  static const int _ppq = 1000;
+  /// Units of time in a beat of the tempo: a bar of forró, of two beats, is
+  /// 1000 long.
+  static const int _ppq = 500;
 
   /// A track's volume that sounds as loud as a part can, in percent, and a
   /// recording's. What is above is held there.
@@ -329,13 +330,24 @@ class _Zone {
         rate = data.getUint32(37, Endian.little),
         number = data.getUint32(41, Endian.little),
         frames = data.getUint32(45, Endian.little),
+        name = _nameIn(data),
         volume = data.getInt32(53, Endian.little),
         pan = data.getInt32(57, Endian.little),
         _isLooped = data.getInt32(69, Endian.little) == 2,
         _loopStart = data.getInt32(73, Endian.little),
         _loopEnd = data.getInt32(77, Endian.little);
 
+  static String _nameIn(ByteData data) {
+    final bytes = Uint8List.sublistView(data, 2, 33);
+    final end = bytes.indexOf(0);
+    return utf8
+        .decode(bytes.sublist(0, end == -1 ? bytes.length : end),
+            allowMalformed: true)
+        .trim();
+  }
+
   final int start;
+  final String name;
 
   /// The key at which it sounds as recorded.
   final int key;
@@ -502,6 +514,14 @@ class _Builder {
         for (final voice in _voices.reversed)
           voice.part: _instruments[voice.instrument]!.name,
       },
+      keyNames: {
+        for (final voice in _voices.reversed)
+          if (voice.part.isKit)
+            voice.part: {
+              for (final zone in _instruments[voice.instrument]!.zones)
+                if (zone.name.length > 1) zone.key: zone.name,
+            },
+      },
     );
   }
 
@@ -514,8 +534,8 @@ class _Builder {
   bool _hasNotes(_StyleRecord record) =>
       _tracksOf(record).any((track) => track.notes.isNotEmpty);
 
-  /// The meter is not written: a section of an odd number of half bars shows
-  /// that a bar has two beats, and one of an odd number of beats three.
+  /// The meter is not written: it is told by the lengths of the sections, all
+  /// of them whole bars.
   static int _beats(Iterable<_StyleRecord> sections) {
     bool all(int beats) => sections
         .every((r) => r.length % (beats * OrgSetReader._ppq) == 0);

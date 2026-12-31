@@ -1708,6 +1708,120 @@ abstract class AppLocalizations {
   /// **'Extra 2'**
   String get arrangerExtra2;
 
+  /// No description provided for @arrangerDrumLevels.
+  ///
+  /// In en, this message translates to:
+  /// **'Drums EQ'**
+  String get arrangerDrumLevels;
+
+  /// No description provided for @arrangerDrumsReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset all'**
+  String get arrangerDrumsReset;
+
+  /// No description provided for @drumKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Kick'**
+  String get drumKick;
+
+  /// No description provided for @drumSideStick.
+  ///
+  /// In en, this message translates to:
+  /// **'Side stick'**
+  String get drumSideStick;
+
+  /// No description provided for @drumSnare.
+  ///
+  /// In en, this message translates to:
+  /// **'Snare'**
+  String get drumSnare;
+
+  /// No description provided for @drumClap.
+  ///
+  /// In en, this message translates to:
+  /// **'Clap'**
+  String get drumClap;
+
+  /// No description provided for @drumHiHat.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi-hat'**
+  String get drumHiHat;
+
+  /// No description provided for @drumOpenHiHat.
+  ///
+  /// In en, this message translates to:
+  /// **'Open hi-hat'**
+  String get drumOpenHiHat;
+
+  /// No description provided for @drumTom.
+  ///
+  /// In en, this message translates to:
+  /// **'Toms'**
+  String get drumTom;
+
+  /// No description provided for @drumCrash.
+  ///
+  /// In en, this message translates to:
+  /// **'Crash'**
+  String get drumCrash;
+
+  /// No description provided for @drumRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride'**
+  String get drumRide;
+
+  /// No description provided for @drumTambourine.
+  ///
+  /// In en, this message translates to:
+  /// **'Tambourine'**
+  String get drumTambourine;
+
+  /// No description provided for @drumCowbell.
+  ///
+  /// In en, this message translates to:
+  /// **'Cowbell'**
+  String get drumCowbell;
+
+  /// No description provided for @drumBongo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bongo'**
+  String get drumBongo;
+
+  /// No description provided for @drumConga.
+  ///
+  /// In en, this message translates to:
+  /// **'Conga'**
+  String get drumConga;
+
+  /// No description provided for @drumAgogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Agogo'**
+  String get drumAgogo;
+
+  /// No description provided for @drumShaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Shaker'**
+  String get drumShaker;
+
+  /// No description provided for @drumTriangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get drumTriangle;
+
+  /// No description provided for @drumOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Drum {key}'**
+  String drumOther(int key);
+
   /// No description provided for @mixerMute.
   ///
   /// In en, this message translates to:

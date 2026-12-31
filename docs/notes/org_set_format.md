@@ -18,8 +18,8 @@ repository. Little-endian, unencrypted.
 - **Tracks**: a title, a table of 535 bytes, then events of 24 bytes. In the
   table: the id of the section (0), the instrument, counted from 0 (12), volume
   in percent (159), pan (163), number of events (531). An event: type (0, 2 is a
-  note), key (8), velocity (12), start (16) and length (20), 1000 to a quarter
-  note. Notes are written over C.
+  note), key (8), velocity (12), start (16) and length (20), 500 to a beat
+  of the tempo. Notes are written over C.
 - **Styles**: the end of the file, a count then 72 bytes each: id (0), id of the
   style it belongs to (4), name (9), type (40), length (48), tempo (62). Types:
   0x110 intro, 0x120 variation, 0x130 fill, 0x140 break, 0x150 ending, plus the

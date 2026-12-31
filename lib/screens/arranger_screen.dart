@@ -11,6 +11,16 @@ import '../widgets/arranger/arranger_keyboard.dart';
 import '../widgets/arranger/arranger_look.dart';
 import '../widgets/arranger/arranger_sections.dart';
 import '../widgets/arranger/arranger_style_sheet.dart';
+import '../widgets/arranger/drum_equalizer.dart';
+
+/// What can be shown instead of the display.
+enum _Panel {
+  /// The levels of the band.
+  levels,
+
+  /// The drums, one by one.
+  drums,
+}
 
 /// The arranger: a rhythm and its band under the player's hands, laid out as
 /// on an arranger keyboard. Display with the instruments and the rhythm in the
@@ -32,8 +42,8 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
   late final Arranger _arranger = widget.arranger ?? Arranger.instance;
   late final KeyboardMixer _mixer = context.read<RackState>().mixer;
 
-  /// Whether the levels of the band take the place of the display.
-  bool _showsLevels = false;
+  /// What takes the place of the display, if anything.
+  _Panel? _panel;
 
   /// Width from which the screen is laid out side by side.
   static const double _wide = 600;
@@ -128,13 +138,19 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
         children: [for (final b in buttons) Expanded(child: b)],
       );
 
-  Widget _display() => _showsLevels
-      ? ArrangerLevels(arranger: _arranger)
-      : ArrangerDisplay(
-          arranger: _arranger,
-          mixer: _mixer,
-          onChooseStyle: _chooseStyle,
-        );
+  Widget _display() => switch (_panel) {
+        _Panel.levels => ArrangerLevels(arranger: _arranger),
+        _Panel.drums => DrumEqualizer(arranger: _arranger),
+        null => ArrangerDisplay(
+            arranger: _arranger,
+            mixer: _mixer,
+            onChooseStyle: _chooseStyle,
+          ),
+      };
+
+  /// Opens [panel], or closes it when it is open.
+  void _toggle(_Panel panel) =>
+      setState(() => _panel = _panel == panel ? null : panel);
 
   Widget _keyboard() => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
@@ -153,13 +169,14 @@ class _ArrangerScreenState extends State<ArrangerScreen> {
         ArrangerButton(
           label: l10n.arrangerLevels,
           icon: Icons.tune,
-          isOn: _showsLevels,
-          onPressed: () => setState(() => _showsLevels = !_showsLevels),
+          isOn: _panel == _Panel.levels,
+          onPressed: () => _toggle(_Panel.levels),
         ),
         ArrangerButton(
-          label: l10n.arrangerTap,
-          icon: Icons.touch_app,
-          onPressed: () => _arranger.tap(DateTime.now()),
+          label: l10n.arrangerDrumLevels,
+          icon: Icons.equalizer,
+          isOn: _panel == _Panel.drums,
+          onPressed: () => _toggle(_Panel.drums),
         ),
         ArrangerButton(
           label: l10n.arrangerFollow,

@@ -80,6 +80,13 @@ int gf_arr_style_set(gf_arr_style* style, int section, int bars,
 void gf_arr_style_set_part(gf_arr_style* style, int part, int id, int channel);
 
 /**
+ * Has [key] of [part] play at [percent] of its written velocity, 0 silencing
+ * it. Until set, a key plays as written. May be called while the style plays,
+ * as long as no other has been loaded after it.
+ */
+void gf_arr_style_set_key(gf_arr_style* style, int part, int key, int percent);
+
+/**
  * Hands over [style], which the arranger now owns. A style already playing
  * goes on to the end of its bar.
  */

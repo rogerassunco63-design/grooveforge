@@ -925,6 +925,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get arrangerExtra2 => 'Extra 2';
 
   @override
+  String get arrangerDrumLevels => 'Drums EQ';
+
+  @override
+  String get arrangerDrumsReset => 'Reset all';
+
+  @override
+  String get drumKick => 'Kick';
+
+  @override
+  String get drumSideStick => 'Side stick';
+
+  @override
+  String get drumSnare => 'Snare';
+
+  @override
+  String get drumClap => 'Clap';
+
+  @override
+  String get drumHiHat => 'Hi-hat';
+
+  @override
+  String get drumOpenHiHat => 'Open hi-hat';
+
+  @override
+  String get drumTom => 'Toms';
+
+  @override
+  String get drumCrash => 'Crash';
+
+  @override
+  String get drumRide => 'Ride';
+
+  @override
+  String get drumTambourine => 'Tambourine';
+
+  @override
+  String get drumCowbell => 'Cowbell';
+
+  @override
+  String get drumBongo => 'Bongo';
+
+  @override
+  String get drumConga => 'Conga';
+
+  @override
+  String get drumAgogo => 'Agogo';
+
+  @override
+  String get drumShaker => 'Shaker';
+
+  @override
+  String get drumTriangle => 'Triangle';
+
+  @override
+  String drumOther(int key) {
+    return 'Drum $key';
+  }
+
+  @override
   String get mixerMute => 'Mute';
 
   @override

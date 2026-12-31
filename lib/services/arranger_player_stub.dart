@@ -11,6 +11,8 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
   @override
   void load(ArrangerStyle style, int synth) {}
   @override
+  void setKey(int voice, int key, int percent) {}
+  @override
   void setTempo(double bpm) {}
   @override
   void setChord(HeldChord chord) {}

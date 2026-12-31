@@ -500,6 +500,32 @@
   "arrangerPercussion": "Percussion",
   "arrangerExtra": "Extra 1",
   "arrangerExtra2": "Extra 2",
+  "arrangerDrumLevels": "Drums EQ",
+  "arrangerDrumsReset": "Reset all",
+  "drumKick": "Kick",
+  "drumSideStick": "Side stick",
+  "drumSnare": "Snare",
+  "drumClap": "Clap",
+  "drumHiHat": "Hi-hat",
+  "drumOpenHiHat": "Open hi-hat",
+  "drumTom": "Toms",
+  "drumCrash": "Crash",
+  "drumRide": "Ride",
+  "drumTambourine": "Tambourine",
+  "drumCowbell": "Cowbell",
+  "drumBongo": "Bongo",
+  "drumConga": "Conga",
+  "drumAgogo": "Agogo",
+  "drumShaker": "Shaker",
+  "drumTriangle": "Triangle",
+  "drumOther": "Drum {key}",
+  "@drumOther": {
+    "placeholders": {
+      "key": {
+        "type": "int"
+      }
+    }
+  },
   "mixerMute": "Mute",
   "mixerSolo": "Solo",
   "mixerLayer": "Play this sound",

@@ -164,7 +164,8 @@ class ArrangerDisplay extends StatelessWidget {
       children: [
         Expanded(
           child: _Stepper(
-            name: l10n.arrangerTempo,
+            // Its number is the tap button.
+            name: '${l10n.arrangerTempo} · ${l10n.arrangerTap}',
             value: '${arranger.tempo.round()}',
             onChanged: (step) => arranger.setTempo(arranger.tempo + step),
             onTapValue: () => arranger.tap(DateTime.now()),

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/arranger_style.dart';
+import '../models/drum_piece.dart';
 import '../models/drum_pattern_data.dart';
 import '../models/held_chord.dart';
 import 'arranger_backing.dart';
@@ -20,6 +22,9 @@ abstract interface class BandSynth {
 
   /// Lets go of the synth [id].
   Future<void> unloadBandSynth(int id);
+
+  /// Strikes [key] on [channel] of the synth [id] once, to hear what it is.
+  void strikeBand(int id, int channel, int key);
 
   /// Puts [sound] on [channel] of the synth [id].
   Future<void> setBandSound(int id, int channel, BandSound sound);
@@ -53,7 +58,7 @@ class Arranger extends ChangeNotifier {
   /// Loudest a part can be, the top of a MIDI volume.
   static const int maxVolume = 127;
 
-  static const double minTempo = 40;
+  static const double minTempo = 30;
   static const double maxTempo = 240;
 
   /// Keys below this one are the left hand's, unless changed: F sharp 3, as
@@ -82,6 +87,10 @@ class Arranger extends ChangeNotifier {
 
   final Map<ArrangerPart, int> _volumes = {};
   final Set<ArrangerPart> _muted = {};
+
+  /// Levels of the drums moved from as recorded, by their id, in percent.
+  final Map<String, int> _drumLevels = {};
+  List<DrumPiece>? _pieces;
 
   /// Keys the left hand holds, and those that were kept from sounding.
   final Set<int> _leftKeys = {};
@@ -217,6 +226,12 @@ class Arranger extends ChangeNotifier {
   /// Reads the levels of the style chosen: an imported one has its own.
   void _restoreVolumes(SharedPreferences prefs) {
     _muted.clear();
+    _pieces = null;
+    _drumLevels.clear();
+    for (final piece in pieces) {
+      final level = prefs.getInt(_drumKeyOf(piece));
+      if (level != null) _drumLevels[piece.id] = level;
+    }
     for (final part in ArrangerPart.values) {
       _volumes[part] = prefs.getInt(_volumeKeyOf(part)) ??
           (_isImported ? _importedVolume : _ownVolumes[part]) ??
@@ -301,6 +316,7 @@ class Arranger extends ChangeNotifier {
     _player
       ..load(style, synth)
       ..setTempo(_tempo);
+    pieces.forEach(_sendPiece);
   }
 
   /// The synth that plays [soundfont], loaded if needed. Of the imported ones
@@ -325,14 +341,15 @@ class Arranger extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Takes one tap of the tempo, at [time]: two or more set it.
+  /// Takes one tap of the tempo, at [time]: three or more set it.
   void tap(DateTime time) {
     final isNew =
         _taps.isNotEmpty && time.difference(_taps.last).inMilliseconds > 2000;
     if (isNew) _taps.clear();
     _taps.add(time);
     if (_taps.length > 5) _taps.removeAt(0);
-    if (_taps.length < 2) return;
+    // Two could be a slip of the finger.
+    if (_taps.length < 3) return;
     final span = _taps.last.difference(_taps.first).inMicroseconds;
     if (span > 0) setTempo(60e6 * (_taps.length - 1) / span);
   }
@@ -343,6 +360,48 @@ class Arranger extends ChangeNotifier {
     _sendVolume(part);
     notifyListeners();
     unawaited(_saveInt(_volumeKeyOf(part), _volumes[part]!));
+  }
+
+  // ─── The drums, one by one ────────────────────────────────────────────────
+
+  /// The drums and percussion that the style plays, each with its own level.
+  List<DrumPiece> get pieces =>
+      _pieces ??= _style == null ? const [] : DrumPiece.of(_style!);
+
+  /// The level of [piece], in percent: 100 as the style has it.
+  int levelOf(DrumPiece piece) => _drumLevels[piece.id] ?? 100;
+
+  /// Sets the level of [piece], from 0 to [DrumPiece.maxLevel].
+  void setLevel(DrumPiece piece, int level) {
+    _drumLevels[piece.id] = level.clamp(0, DrumPiece.maxLevel);
+    if (isReady) _sendPiece(piece);
+    notifyListeners();
+    unawaited(_saveInt(_drumKeyOf(piece), _drumLevels[piece.id]!));
+  }
+
+  /// Brings every drum back to as the style has it.
+  void resetLevels() {
+    for (final piece in pieces) {
+      if (levelOf(piece) != 100) setLevel(piece, 100);
+    }
+  }
+
+  /// Plays [piece] once, so the player knows which drum it is.
+  void strike(DrumPiece piece) {
+    if (isReady) _band?.strikeBand(_synth, piece.voices.first, piece.keys.first);
+  }
+
+  String _drumKeyOf(DrumPiece piece) =>
+      'arranger_drum_${_style!.id}_${piece.id}';
+
+  void _sendPiece(DrumPiece piece) {
+    // What is heard goes with the square of the velocity.
+    final percent = (100 * math.sqrt(levelOf(piece) / 100)).round();
+    for (final voice in piece.voices) {
+      for (final key in piece.keys) {
+        _player.setKey(voice, key, percent);
+      }
+    }
   }
 
   /// Silences [part], or brings it back.

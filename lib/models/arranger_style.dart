@@ -150,6 +150,7 @@ class ArrangerStyle {
     required this.sections,
     this.soundfont,
     this.partNames = const {},
+    this.keyNames = const {},
     this.isImported = false,
   });
 
@@ -177,6 +178,14 @@ class ArrangerStyle {
         partNames: {
           for (final MapEntry(:key, :value) in (json['parts'] as Map).entries)
             ArrangerPart.values.byName(key as String): value as String,
+        },
+        keyNames: {
+          for (final MapEntry(:key, :value)
+              in (json['keys'] as Map? ?? const {}).entries)
+            ArrangerPart.values.byName(key as String): {
+              for (final name in (value as Map).entries)
+                int.parse(name.key as String): name.value as String,
+            },
         },
         soundfont: soundfont,
         isImported: true,
@@ -207,6 +216,9 @@ class ArrangerStyle {
   /// What the style's author called the sound of each part.
   final Map<ArrangerPart, String> partNames;
 
+  /// And the recording on each key of its kits.
+  final Map<ArrangerPart, Map<int, String>> keyNames;
+
   /// Whether the player brought it in from a file.
   final bool isImported;
 
@@ -235,6 +247,12 @@ class ArrangerStyle {
         'parts': {
           for (final MapEntry(:key, :value) in partNames.entries)
             key.name: value,
+        },
+        'keys': {
+          for (final MapEntry(:key, :value) in keyNames.entries)
+            key.name: {
+              for (final name in value.entries) '${name.key}': name.value,
+            },
         },
       };
 }

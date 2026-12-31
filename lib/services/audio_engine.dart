@@ -3360,6 +3360,13 @@ class AudioEngine extends ChangeNotifier implements BandSynth {
       );
 
   @override
+  void strikeBand(int id, int channel, int key) {
+    final native = AudioInputFFI()..gfNativeNoteOn(id, channel, key, 110);
+    Timer(const Duration(milliseconds: 300),
+        () => native.gfNativeNoteOff(id, channel, key));
+  }
+
+  @override
   Future<void> unloadBandSynth(int id) => _midiPro.unloadSoundfont(id);
 
   @override

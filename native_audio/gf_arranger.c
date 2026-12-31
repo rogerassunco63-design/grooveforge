@@ -25,6 +25,8 @@ struct gf_arr_style {
     int32_t barTicks;
     Section sections[GF_ARR_SECTIONS];
     struct { int id, channel; } parts[GF_ARR_PARTS];
+    /** How far each key's velocity is from as written, in percent: 0. */
+    _Atomic int16_t moves[GF_ARR_PARTS][128];
 };
 
 /** A key the arranger holds down. */
@@ -94,6 +96,12 @@ void gf_arr_style_set_part(gf_arr_style* style, int part, int id, int channel) {
     if (!style || part < 0 || part >= GF_ARR_PARTS) return;
     style->parts[part].id = id;
     style->parts[part].channel = channel & 15;
+}
+
+void gf_arr_style_set_key(gf_arr_style* style, int part, int key, int percent) {
+    if (!style || part < 0 || part >= GF_ARR_PARTS) return;
+    if (key < 0 || key > 127 || percent < 0 || percent > 400) return;
+    atomic_store(&style->moves[part][key], (int16_t)(percent - 100));
 }
 
 /* ── Orders from the other thread ───────────────────────────────────────── */
@@ -207,6 +215,12 @@ static void start(gf_arranger* a, const gf_arr_event* event) {
     const int id = a->style->parts[event->part].id;
     const int channel = a->style->parts[event->part].channel;
     if (id == 0) return;
+    /* As the player set this drum. */
+    const int percent = 100 + atomic_load(&a->style->moves[event->part][event->note & 127]);
+    if (percent == 0) return;
+    int velocity = (event->velocity * percent + 50) / 100;
+    if (velocity < 1) velocity = 1;
+    if (velocity > 127) velocity = 127;
     const int key = keyUnder(event, a->heardChord);
     /* The same key pressed again: let go first, or its release would cut
      * the new note short. */
@@ -217,7 +231,8 @@ static void start(gf_arranger* a, const gf_arr_event* event) {
     a->voices[a->voiceCount++] = (Voice){ id, channel, key,
                                           event->length > 0 ? event->length : 1,
                                           *event };
-    if (key >= 0) a->note(id, channel, key, event->velocity);
+    a->voices[a->voiceCount - 1].source.velocity = (uint8_t)velocity;
+    if (key >= 0) a->note(id, channel, key, velocity);
 }
 
 /** Moves the notes held to [chord], so a pad changes along with the hand. */

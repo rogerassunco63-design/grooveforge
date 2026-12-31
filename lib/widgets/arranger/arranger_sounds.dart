@@ -90,38 +90,56 @@ class _SoundCard extends StatelessWidget {
       color: color,
       isOn: isOn,
       onTap: () => showInstrumentBank(context, mixer, part.id),
-      child: Stack(
-        children: [
-          Positioned(
-            left: 8,
-            bottom: 4,
-            child: Icon(
-              instrumentIcon(name),
-              size: 26,
-              color: isOn ? Colors.white : Colors.white38,
-            ),
-          ),
-          Positioned(
-            left: 8,
-            right: 8,
-            top: 5,
-            child: Text(
-              name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.1,
-                fontWeight: FontWeight.bold,
-                color: isOn ? Colors.white : Colors.white60,
-              ),
-            ),
-          ),
-          Positioned(right: 0, bottom: 0, child: _switch(context, color, isOn)),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final icon = Icon(
+            instrumentIcon(name),
+            size: constraints.maxHeight < _tall ? 20 : 26,
+            color: isOn ? Colors.white : Colors.white38,
+          );
+          final button = _switch(context, color, isOn);
+          return constraints.maxHeight < _tall
+              ? _flat(icon, _name(name, isOn), button)
+              : _stacked(icon, _name(name, isOn), button);
+        },
       ),
     );
   }
+
+  /// Height from which the picture fits under the name.
+  static const double _tall = 58;
+
+  /// All in one line, on a phone lying on its side.
+  static Widget _flat(Widget icon, Widget name, Widget button) => Row(
+        children: [
+          const SizedBox(width: 6),
+          icon,
+          const SizedBox(width: 6),
+          Expanded(child: name),
+          button,
+        ],
+      );
+
+  /// The name above the picture and the switch.
+  static Widget _stacked(Widget icon, Widget name, Widget button) => Stack(
+        children: [
+          Positioned(left: 8, bottom: 6, child: icon),
+          Positioned(left: 8, right: 8, top: 5, child: name),
+          Positioned(right: 0, bottom: 0, child: button),
+        ],
+      );
+
+  static Widget _name(String name, bool isOn) => Text(
+        name,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12.5,
+          height: 1.1,
+          fontWeight: FontWeight.bold,
+          color: isOn ? Colors.white : Colors.white60,
+        ),
+      );
 
   /// Turns the instrument on or off, as its switch in the mixer does.
   Widget _switch(BuildContext context, Color color, bool isOn) => InkResponse(

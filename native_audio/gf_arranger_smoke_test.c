@@ -16,10 +16,12 @@ static long now;                 /* Frames played so far. */
 static int held[128][16];        /* Keys down, by channel. */
 static struct { long at; int channel, key; } log_[4096];
 static int logged;
+static int lastDrum;             /* Velocity of the last drum. */
 
 static void onNote(int id, int channel, int key, int velocity) {
     (void)id;
     held[key][channel] = velocity > 0;
+    if (velocity > 0 && channel == 9) lastDrum = velocity;
     if (velocity > 0 && logged < 4096) {
         log_[logged].at = now;
         log_[logged].channel = channel;
@@ -143,6 +145,20 @@ int main(void) {
     gf_arranger_stop(a);
     play(a, 0.01);
     CHECK(gf_arranger_section(a) == -1 && heldCount() == 0);
+
+    /* A drum turned down, then silenced, while it plays. */
+    gf_arr_style* s = makeStyle(0);
+    gf_arranger_load(a, s);
+    gf_arranger_play(a, GF_ARR_MAIN, 0);
+    play(a, 0.5);
+    CHECK(lastDrum == 100);
+    gf_arr_style_set_key(s, 0, GF_ARR_MAIN, 50);
+    play(a, 0.5);
+    CHECK(lastDrum == 50);
+    gf_arr_style_set_key(s, 0, GF_ARR_MAIN, 0);
+    const int before = logged;
+    play(a, 0.9);
+    CHECK(logged == before);
 
     gf_arranger_free(a);
     printf(failures ? "%d failures\n" : "arranger: ok\n", failures);
