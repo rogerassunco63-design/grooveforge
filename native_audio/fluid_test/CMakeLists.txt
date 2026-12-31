@@ -32,3 +32,9 @@ add_executable(gf_imported_sf2_smoke_test ../gf_imported_sf2_smoke_test.c)
 target_include_directories(gf_imported_sf2_smoke_test PRIVATE
     ${FluidSynth_SOURCE_DIR}/include ${FluidSynth_BINARY_DIR}/include)
 target_link_libraries(gf_imported_sf2_smoke_test PRIVATE libfluidsynth m)
+
+add_executable(gf_band_smoke_test
+    ../gf_band_smoke_test.c ../gf_band.c ../gf_arranger.c)
+target_include_directories(gf_band_smoke_test PRIVATE
+    ${FluidSynth_SOURCE_DIR}/include ${FluidSynth_BINARY_DIR}/include)
+target_link_libraries(gf_band_smoke_test PRIVATE libfluidsynth m)

@@ -22,6 +22,7 @@ import 'package:grooveforge/models/usb_direct_output_status.dart';
 import 'package:grooveforge/models/arranger_style.dart';
 import 'package:grooveforge/services/arranger.dart';
 import 'package:grooveforge/services/audio_input_ffi.dart';
+import 'package:grooveforge/services/desktop_band.dart';
 import 'package:grooveforge/services/live_input_feedback_guard.dart';
 import 'package:grooveforge/plugins/gf_stylophone_plugin.dart';
 import 'package:grooveforge_plugin_api/grooveforge_plugin_api.dart';
@@ -575,6 +576,7 @@ class AudioEngine extends ChangeNotifier implements BandSynth {
     debugPrint('AudioEngine: gain changed to ${fluidSynthGain.value.toStringAsFixed(2)}');
     if (!kIsWeb && (Platform.isLinux || Platform.isMacOS || Platform.isWindows)) {
       AudioInputFFI().keyboardSetGain(fluidSynthGain.value);
+      if (_desktopBand.isSupported) _desktopBand.setGain(fluidSynthGain.value);
     } else {
       MidiPro().setGain(fluidSynthGain.value);
     }
@@ -3333,13 +3335,19 @@ class AudioEngine extends ChangeNotifier implements BandSynth {
 
   // ─── Arranger ─────────────────────────────────────────────────────────────
 
+  /// The band's synths on a computer. On Android they are on the audio bus.
+  final DesktopBand _desktopBand = DesktopBand.instance;
+
   /// Loads a soundfont for the arranger alone, the default one unless [path]
   /// is given: its band needs channels of its own beside the mixer's parts.
   @override
   Future<int> loadBandSynth([String? path]) async {
-    if (kIsWeb || !Platform.isAndroid) return -1;
+    if (kIsWeb || !(Platform.isAndroid || _desktopBand.isSupported)) return -1;
     path ??= loadedSoundfonts.where(_isDefaultSoundfont).firstOrNull;
     if (path == null) return -1;
+    if (_desktopBand.isSupported) {
+      return _desktopBand.load(path, fluidSynthGain.value);
+    }
     try {
       final synth = await _midiPro.loadSoundfontFile(filePath: path);
       if (synth != -1) applyFluidSynthGain();
@@ -3351,29 +3359,56 @@ class AudioEngine extends ChangeNotifier implements BandSynth {
   }
 
   @override
-  Future<void> setBandSound(int id, int channel, BandSound sound) =>
-      _midiPro.selectInstrument(
-        sfId: id,
-        channel: channel,
-        bank: sound.bank,
-        program: sound.program,
-      );
-
-  @override
-  void strikeBand(int id, int channel, int key) {
-    final native = AudioInputFFI()..gfNativeNoteOn(id, channel, key, 110);
-    Timer(const Duration(milliseconds: 300),
-        () => native.gfNativeNoteOff(id, channel, key));
+  Future<void> setBandSound(int id, int channel, BandSound sound) async {
+    if (_desktopBand.isSupported) {
+      _desktopBand.setProgram(id, channel, sound.bank, sound.program);
+      return;
+    }
+    await _midiPro.selectInstrument(
+      sfId: id,
+      channel: channel,
+      bank: sound.bank,
+      program: sound.program,
+    );
   }
 
   @override
-  Future<void> unloadBandSynth(int id) => _midiPro.unloadSoundfont(id);
+  void strikeBand(int id, int channel, int key) {
+    void play(int velocity) {
+      if (_desktopBand.isSupported) {
+        _desktopBand.playNote(id, channel, key, velocity);
+      } else if (velocity > 0) {
+        AudioInputFFI().gfNativeNoteOn(id, channel, key, velocity);
+      } else {
+        AudioInputFFI().gfNativeNoteOff(id, channel, key);
+      }
+    }
+
+    play(110);
+    Timer(const Duration(milliseconds: 300), () => play(0));
+  }
 
   @override
-  void setBandLevel(int id, int channel, {required int volume, int pan = 64}) =>
+  Future<void> unloadBandSynth(int id) async {
+    if (_desktopBand.isSupported) {
+      _desktopBand.unload(id);
+    } else {
+      await _midiPro.unloadSoundfont(id);
+    }
+  }
+
+  @override
+  void setBandLevel(int id, int channel, {required int volume, int pan = 64}) {
+    if (_desktopBand.isSupported) {
+      _desktopBand
+        ..setControl(id, channel, volumeCc, volume)
+        ..setControl(id, channel, panCc, pan);
+    } else {
       AudioInputFFI()
         ..gfNativeCc(id, channel, volumeCc, volume)
         ..gfNativeCc(id, channel, panCc, pan);
+    }
+  }
 
   // ─── Mixer ────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,90 @@
+name: Windows de teste
+
+# Builds the Windows app, opens it once to see that it starts, and makes an
+# installer.
+on:
+  push:
+    branches: [apk-de-teste]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-teste-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cache VST3 SDK
+        id: vst3
+        uses: actions/cache@v4
+        with:
+          path: packages/flutter_vst3/vst3sdk
+          key: vst3sdk-recurse-${{ hashFiles('packages/flutter_vst3/dart_vst_host/windows/CMakeLists.txt') }}
+      - name: Clone VST3 SDK
+        if: steps.vst3.outputs.cache-hit != 'true'
+        run: git clone --depth=1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git packages/flutter_vst3/vst3sdk
+      - name: Cache FluidSynth
+        id: fluidsynth
+        uses: actions/cache@v4
+        with:
+          path: native_audio/fluidsynth_win64
+          key: fluidsynth-win64-v2.5.2-cpp11
+      - name: Download FluidSynth
+        if: steps.fluidsynth.outputs.cache-hit != 'true'
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/FluidSynth/fluidsynth/releases/download/v2.5.2/fluidsynth-v2.5.2-win10-x64-cpp11.zip" -OutFile fluidsynth.zip
+          Expand-Archive fluidsynth.zip native_audio/fluidsynth_tmp
+          Move-Item native_audio/fluidsynth_tmp/fluidsynth-v2.5.2-win10-x64-cpp11 native_audio/fluidsynth_win64
+          Remove-Item -Recurse native_audio/fluidsynth_tmp, fluidsynth.zip
+      - name: Ensure unzip for flutter-action
+        shell: bash
+        run: command -v unzip || choco install unzip --no-progress -y
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release --build-number ${{ github.run_number }}
+        env:
+          VST3_SDK_DIR: ${{ github.workspace }}/packages/flutter_vst3/vst3sdk
+      # The app must run on a computer without Visual Studio.
+      - name: Add the Visual C++ runtime
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          Copy-Item "$($crt.FullName)\*.dll" build\windows\x64\runner\Release
+          Get-ChildItem build\windows\x64\runner\Release | Select-Object Name, Length
+      - name: Open the app
+        shell: pwsh
+        run: |
+          $dir = "$pwd\build\windows\x64\runner\Release"
+          $app = Start-Process "$dir\grooveforge.exe" -WorkingDirectory $dir -PassThru -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+          Start-Sleep 45
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $picture.Save("$pwd\tela.png")
+          Write-Output "PNG-BEGIN windows.png"
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd\tela.png"), 'InsertLineBreaks')
+          Write-Output "PNG-END"
+          Get-Content err.txt, out.txt -ErrorAction SilentlyContinue | Select-Object -Last 60
+          if ($app.HasExited) { throw "The app closed by itself: $($app.ExitCode)" }
+          Stop-Process $app
+      - name: Make the installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc "/DBundle=$pwd\build\windows\x64\runner\Release" "/DOutput=$pwd\installer" "/DNumber=${{ github.run_number }}" tools\windows\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrooveForge-Teste-Windows-${{ github.run_number }}
+          path: installer/*.exe
+          if-no-files-found: error

@@ -6,9 +6,10 @@ import 'package:ffi/ffi.dart';
 import '../models/arranger_style.dart';
 import '../models/held_chord.dart';
 import 'arranger_player.dart';
+import 'desktop_band_native.dart';
 
-/// The arranger through FFI. On Android only: elsewhere the instruments do
-/// not go through the audio bus it plays on.
+/// The arranger through FFI, on Android and Windows: where a band is there
+/// for it to play.
 class PlatformArrangerPlayer implements ArrangerPlayer {
   late final _Bindings _native = _Bindings();
   Pointer<Void> _arranger = nullptr;
@@ -17,7 +18,7 @@ class PlatformArrangerPlayer implements ArrangerPlayer {
   Pointer<Void> _style = nullptr;
 
   @override
-  bool get isSupported => Platform.isAndroid;
+  bool get isSupported => Platform.isAndroid || Platform.isWindows;
 
   @override
   bool open() {
@@ -129,7 +130,8 @@ typedef _Handle = Pointer<Void>;
 
 /// The functions of `gf_arranger.h`, looked up once.
 class _Bindings {
-  final DynamicLibrary _lib = DynamicLibrary.open('libnative-lib.so');
+  final DynamicLibrary _lib = DynamicLibrary.open(
+      Platform.isWindows ? DesktopBand.library : 'libnative-lib.so');
 
   late final open = _lib.lookupFunction<Int32 Function(), int Function()>(
       'gf_native_arranger_open');

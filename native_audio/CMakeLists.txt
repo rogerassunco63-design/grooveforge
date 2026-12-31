@@ -96,6 +96,16 @@ elseif (WIN32)
           "Run the setup script or download the cpp11 build from "
           "https://github.com/FluidSynth/fluidsynth/releases")
     endif()
+    # The arranger and its band, which on Android belong to the audio bus.
+    # They use C11 atomics, which Visual Studio still calls experimental.
+    target_sources(audio_input PRIVATE gf_arranger.c gf_band.c)
+    if(MSVC)
+        set_source_files_properties(gf_arranger.c gf_band.c PROPERTIES
+            COMPILE_OPTIONS "/std:c11;/experimental:c11atomics")
+    endif()
+    # gf_arranger.h has no export marks of its own.
+    set_target_properties(audio_input PROPERTIES
+        WINDOWS_EXPORT_ALL_SYMBOLS ON)
     # miniaudio's WASAPI backend needs COM + multimedia libs.
     target_link_libraries(audio_input PRIVATE ole32 winmm ksuser avrt)
     target_compile_definitions(audio_input PRIVATE NOMINMAX)

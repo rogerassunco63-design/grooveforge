@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [X.x.x]
 
 ### Added
-- Arranger, on Android, opened from the mixer: a rhythm with its bass and accompaniment that follow the chord of the left hand, on a controller or on the screen. Three intros, four variations with their fills, a break, three endings, a start that waits for the first chord, tempo with tap, and a level for each part of the band.
+- Arranger, on Android and Windows, opened from the mixer: a rhythm with its bass and accompaniment that follow the chord of the left hand, on a controller or on the screen. Three intros, four variations with their fills, a break, three endings, a start that waits for the first chord, tempo with tap, and a level for each part of the band.
 - Arranger: rhythms can be imported, with their own sounds from the .Set and .Music files of ORG 2024, and on the app's sounds from Yamaha styles (.sty, .prs and the like). They stay on the device.
 - Arranger: the first four instruments of the mixer are cards on its display. A touch opens the bank of all the instruments in the app.
 - Arranger: every drum of the rhythm has a level of its own, kept with the rhythm. A touch on its name plays it.

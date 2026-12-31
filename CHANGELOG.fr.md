@@ -8,7 +8,7 @@ et ce projet adhère à la [Gestion Sémantique de Version](https://semver.org/l
 ## [X.x.x]
 
 ### Ajouté
-- Arrangeur, sur Android, ouvert depuis le mixeur : un rythme avec sa basse et son accompagnement qui suivent l'accord de la main gauche, sur un contrôleur ou à l'écran. Trois intros, quatre variations avec leurs relances, un break, trois fins, un départ qui attend le premier accord, le tempo avec tap, et un niveau pour chaque partie du groupe.
+- Arrangeur, sur Android et Windows, ouvert depuis le mixeur : un rythme avec sa basse et son accompagnement qui suivent l'accord de la main gauche, sur un contrôleur ou à l'écran. Trois intros, quatre variations avec leurs relances, un break, trois fins, un départ qui attend le premier accord, le tempo avec tap, et un niveau pour chaque partie du groupe.
 - Arrangeur : des rythmes peuvent être importés, avec leurs propres sons depuis les fichiers .Set et .Music d'ORG 2024, et sur les sons de l'application depuis les styles Yamaha (.sty, .prs et similaires). Ils restent sur l'appareil.
 - Arrangeur : les quatre premiers instruments de la table de mixage sont des cartes sur son écran. Un toucher ouvre la banque de tous les instruments de l'application.
 - Arrangeur : chaque pièce de la batterie a son propre niveau, gardé avec le rythme. Un toucher sur son nom la joue.
